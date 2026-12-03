@@ -147,7 +147,7 @@ export function PasswordField({ className, controlClassName, toggleLabel, ...pro
   return (
     <TextField
       {...props}
-      className={cn('pr-10', className)}
+      className={cn('pr-9', className)}
       controlClassName={cn('relative', controlClassName)}
       endAdornment={(
         <PlayOnHover>
@@ -155,7 +155,7 @@ export function PasswordField({ className, controlClassName, toggleLabel, ...pro
             type='button'
             aria-label={toggleLabel ?? t('form.togglePassword')}
             aria-pressed={isVisible}
-            className='absolute top-1/2 right-1 inline-flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[min(var(--radius-md),10px)] text-muted-foreground transition-colors outline-none select-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50'
+            className='absolute top-1/2 right-1 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors outline-none select-none hover:bg-foreground/10 hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50'
             onClick={() => setIsVisible(value => !value)}
           >
             {isVisible ? <EyeOffIcon className='size-4' /> : <EyeIcon className='size-4' />}
