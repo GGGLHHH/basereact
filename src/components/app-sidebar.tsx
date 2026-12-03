@@ -267,7 +267,7 @@ export function AppSidebar({
       <SidebarHeader>
         <TeamSwitcher />
       </SidebarHeader>
-      <SidebarContent className='scroll-fade-y'>
+      <SidebarContent className='scroll-fade-y group-data-[collapsible=icon]:scrollbar-none group-data-[collapsible=icon]:overflow-y-auto'>
         <NavAdminRoutes />
       </SidebarContent>
       <SidebarFooter>
