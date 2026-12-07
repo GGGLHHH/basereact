@@ -1171,7 +1171,7 @@ export interface components {
             city?: string | null;
             country?: string | null;
             event_type: components["schemas"]["AuthEventType"];
-            failure_reason?: null | components["schemas"]["FailureReason"];
+            failure_reason?: components["schemas"]["FailureReason"] | null;
             /** Format: uuid */
             id: string;
             identifier_attempted?: string | null;
@@ -1588,7 +1588,7 @@ export interface components {
             permissions: components["schemas"]["Perm"][];
             /** @description token claim 里的**平台角色**名(闭集,生成前端 union)。 */
             roles: components["schemas"]["RoleName"][];
-            tenant?: null | components["schemas"]["CurrentTenantView"];
+            tenant?: components["schemas"]["CurrentTenantView"] | null;
             /** @description 当前租户内的角色名(平台上下文 → 空)。 */
             tenant_roles: components["schemas"]["RoleName"][];
         };
@@ -1704,7 +1704,7 @@ export interface components {
                 city?: string | null;
                 country?: string | null;
                 event_type: components["schemas"]["AuthEventType"];
-                failure_reason?: null | components["schemas"]["FailureReason"];
+                failure_reason?: components["schemas"]["FailureReason"] | null;
                 /** Format: uuid */
                 id: string;
                 identifier_attempted?: string | null;
@@ -1825,7 +1825,7 @@ export interface components {
                 created_at: string;
                 /** @description 原审计主体标识(actor id 字符串),保留以便排错/审计。 */
                 created_by?: string | null;
-                created_by_user?: null | components["schemas"]["UserBrief"];
+                created_by_user?: components["schemas"]["UserBrief"] | null;
                 /** Format: uuid */
                 id: string;
                 name: string;
@@ -2236,7 +2236,7 @@ export interface components {
             created_at: string;
             /** @description 原审计主体标识(actor id 字符串),保留以便排错/审计。 */
             created_by?: string | null;
-            created_by_user?: null | components["schemas"]["UserBrief"];
+            created_by_user?: components["schemas"]["UserBrief"] | null;
             /** Format: uuid */
             id: string;
             name: string;
@@ -2386,6 +2386,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description 认证事件分页列表 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2394,6 +2395,7 @@ export interface operations {
                     "application/json": components["schemas"]["Page_AuthEventRow"];
                 };
             };
+            /** @description 未认证 */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2443,6 +2445,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description 认证审计统计(时间序列、各维度分组计数、KPI) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2451,6 +2454,7 @@ export interface operations {
                     "application/json": components["schemas"]["AuthStats"];
                 };
             };
+            /** @description 未认证 */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2497,6 +2501,7 @@ export interface operations {
                     "text/event-stream": components["schemas"]["AuthEventRow"];
                 };
             };
+            /** @description 未认证 */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -2585,6 +2590,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description 当前登录用户 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2593,6 +2599,7 @@ export interface operations {
                     "application/json": components["schemas"]["UserResponse"];
                 };
             };
+            /** @description 未认证 */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3274,6 +3281,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description 该用户的认证事件分页列表 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3282,6 +3290,7 @@ export interface operations {
                     "application/json": components["schemas"]["Page_AuthEventRow"];
                 };
             };
+            /** @description 未认证 */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3675,6 +3684,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description 历史趋势(各进程的曲线、范围合计,以及接口 / 数据库操作的明细) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3728,6 +3738,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description 日志分页列表 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4256,6 +4267,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description 未认证 */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4275,6 +4287,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description 当前登录用户 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4283,6 +4296,7 @@ export interface operations {
                     "application/json": components["schemas"]["UserResponse"];
                 };
             };
+            /** @description 未认证 */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4306,6 +4320,7 @@ export interface operations {
             };
         };
         responses: {
+            /** @description 已更新 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4314,6 +4329,7 @@ export interface operations {
                     "application/json": components["schemas"]["UserResponse"];
                 };
             };
+            /** @description 未认证 */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -4500,6 +4516,7 @@ export interface operations {
                     "application/json": components["schemas"]["MyTenantView"][];
                 };
             };
+            /** @description 未认证 */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6222,6 +6239,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description 进程存活,固定返回 ok */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6241,6 +6259,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description 进程存活,固定返回 ok */
             200: {
                 headers: {
                     [name: string]: unknown;
