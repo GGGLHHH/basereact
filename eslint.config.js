@@ -106,5 +106,11 @@ export default antfu(
     // just single. This also restores what oxfmt's `jsxSingleQuote: true` gave
     // us before the move to eslint.
     'style/jsx-quotes': ['error', 'prefer-single'],
+
+    // Added by @antfu/eslint-config 10 (once a list wraps, one argument /
+    // element / property per line). Off on purpose: it is formatting only, and
+    // turning it on rewrites 777 places in 115 files — a diff every project
+    // derived from this base would then have to resolve on its next merge.
+    'antfu/reasonable-newline': 'off',
   },
 })
