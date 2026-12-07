@@ -7,7 +7,7 @@
 # (nginx/traefik/ingress) in front of this container.
 
 # --- builder: install deps + build (offline; codegen is dev-only) ---
-FROM node:22-slim AS builder
+FROM node:24-slim AS builder
 WORKDIR /app
 ENV CI=1
 # Optional npm registry mirror (passed by baserust-stack scripts/prod/build.sh when
@@ -19,7 +19,11 @@ RUN if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi
 RUN corepack enable
 
 # Lockfile-first so the deps layer caches across source-only changes.
-COPY package.json pnpm-lock.yaml ./
+# pnpm-workspace.yaml 也放在这一层:它是 pnpm 的配置(trustPolicy、minimumReleaseAge 豁免、
+# onlyBuiltDependencies)。装依赖时没有它,这些策略不生效;等后面 COPY . . 才把它带进来,pnpm 发现
+# 配置变了,`pnpm run build` 就要先联网把整份 lockfile 重新校验一遍 —— 每次构建多花几十秒,
+# 而且这一步在源码层之后,吃不到层缓存。
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm --version && pnpm install --frozen-lockfile
 
 COPY . .
@@ -34,7 +38,7 @@ RUN pnpm run build
 # node runtime only — no shell, no package manager, runs as nonroot (uid 65532).
 # Safe here: .output is pure JS with zero native .node addons (Nitro bundles deps
 # into the server .mjs). ENTRYPOINT is already `node`, so CMD is just the script.
-FROM gcr.io/distroless/nodejs22-debian12:nonroot AS runner
+FROM gcr.io/distroless/nodejs24-debian12:nonroot AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000

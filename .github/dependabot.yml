@@ -1,0 +1,40 @@
+# Dependabot 版本更新:三个生态都是每周一次。
+# 只动版本号和 lockfile;合不合由 CI(lint / tsc / test / build)和人来定。
+version: 2
+updates:
+  # 前端依赖。pnpm 项目在 Dependabot 里也归 npm 生态(读 package.json + pnpm-lock.yaml)。
+  # minor 和 patch 合成一个 PR;major 不进组,每个包单独一个 PR,单独评估。
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+
+  # .github/workflows 里用到的 action,全部合成一个 PR。
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+
+  # Dockerfile 的基础镜像。
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # Node 大版本要三处一起换(本文件管不到另外两处):Dockerfile 的 builder(node:<N>-slim)、
+      # runner(distroless/nodejs<N>,版本在镜像名里,Dependabot 不会提)和 ci.yml 的 node-version。
+      # 只让它提 builder 的大版本升级,会造成构建和运行的 Node 不一致。
+      - dependency-name: node
+        update-types:
+          - 'version-update:semver-major'

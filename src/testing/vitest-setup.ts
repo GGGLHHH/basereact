@@ -29,7 +29,14 @@ MotionGlobalConfig.skipAnimations = true
 const AnimationCtor = (globalThis as { Animation?: typeof Animation }).Animation
 if (AnimationCtor) {
   const proto = AnimationCtor.prototype
-  const nativeCancel = Object.getOwnPropertyDescriptor(proto, 'cancel')?.value as (this: Animation) => void
+  // 原方法要沿原型链取:happy-dom 20 的 window.Animation 是按窗口生成的子类,cancel 定义在父类的
+  // 原型上。只看 Animation.prototype 自身(getOwnPropertyDescriptor)拿到的是 undefined,下面的
+  // .call 每次都抛 TypeError —— 动画没取消成,还把错误抛进了 React 的卸载流程。
+  const nativeCancel: unknown = Reflect.get(proto, 'cancel')
+  if (typeof nativeCancel !== 'function') {
+    // 取不到就在这里停下,别再静默失效:happy-dom 的实现变了,这个补丁要跟着改。
+    throw new TypeError('vitest-setup: Animation.prototype.cancel is not a function; update this patch for the installed happy-dom')
+  }
   proto.cancel = function (this: Animation) {
     this.finished.catch(() => {})
     nativeCancel.call(this)
