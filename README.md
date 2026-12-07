@@ -47,3 +47,6 @@ CI(`.github/workflows/ci.yml`)依次跑 lint、tsc、test、build。
 `Dockerfile` 构建 Nitro 自包含 server(`.output/server/index.mjs`,监听 `$PORT`,默认 3000)。容器本身不处理 `/api`:
 生产由前面的 nginx 把 `/api` 转给后端、其余转给本容器(见 baserust-stack 的 `compose.yaml` 和 `deploy/`)。
 构建时传 `APP_RELEASE` 会作为前端版本号随错误上报带给后端。
+
+静态资源在构建时预压缩:`.output/public` 里 ≥ 1 KB 的 js / css 等各带一份 `.br` 和 `.gz`(`vite.config.ts` 里 Nitro 的
+`compressPublicAssets`),server 按请求的 `Accept-Encoding` 直接发预压缩文件。SSR 出的 HTML 文档不压缩,要压得在 nginx 上开。

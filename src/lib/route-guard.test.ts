@@ -45,6 +45,11 @@ function freshClient() {
   })
 }
 
+// 早于默认 staleTime(5min)的写入时间:让种进缓存的数据一上来就是「过期」的。
+function staleAt(): number {
+  return Date.now() - 10 * 60 * 1000
+}
+
 async function caught(promise: Promise<unknown>): Promise<unknown> {
   try {
     await promise
@@ -137,6 +142,43 @@ describe('requireAdmin', () => {
     expect(error).toBe(boom)
   })
 
+  it('returns a stale cached me at once and revalidates it in the background', async () => {
+    const stale = { id: 'u1', roles: ['admin'], username: 'root' }
+    const fresh = { id: 'u1', roles: ['admin'], username: 'renamed' }
+    let finishProbe: (value: unknown) => void = () => {}
+    mocks.adminGetMe.mockReturnValue(new Promise((resolve) => {
+      finishProbe = resolve
+    }))
+    const queryClient = freshClient()
+    queryClient.setQueryData(queryKeys.admin.auth.me(), stale, { updatedAt: staleAt() })
+
+    // 探针还悬着,守卫已经拿缓存里的用户放行:壳内导航不被探针往返阻塞。
+    await expect(requireAdmin(queryClient, adminHome)).resolves.toEqual({ me: stale })
+    expect(mocks.adminGetMe).toHaveBeenCalledTimes(1)
+
+    // 后台再验落地后写回缓存。
+    finishProbe(fresh)
+    await vi.waitFor(() => {
+      expect(queryClient.getQueryData(queryKeys.admin.auth.me())).toEqual(fresh)
+    })
+  })
+
+  it('swallows a failed background revalidation and keeps the cached me', async () => {
+    const stale = { id: 'u1', roles: ['admin'], username: 'root' }
+    mocks.adminGetMe.mockRejectedValue(new ApiErrorClass('unauthorized', { status: 401 }))
+    const queryClient = freshClient()
+    queryClient.setQueryData(queryKeys.admin.auth.me(), stale, { updatedAt: staleAt() })
+
+    // 后台再验的 401 不归守卫管(没有重定向,也不冒成未处理的 rejection):
+    // 真正的会话死亡由下一个真实 API 调用的刷新梯兜底。
+    await expect(requireAdmin(queryClient, adminHome)).resolves.toEqual({ me: stale })
+    await vi.waitFor(() => {
+      expect(queryClient.isFetching()).toBe(0)
+    })
+    expect(mocks.adminGetMe).toHaveBeenCalledTimes(1)
+    expect(queryClient.getQueryData(queryKeys.admin.auth.me())).toEqual(stale)
+  })
+
   it('never fetches permissions when no matched route declares access', async () => {
     mocks.adminGetMe.mockResolvedValue({ id: 'u1', roles: ['admin'], username: 'root' })
     mocks.matchRoutes.mockReturnValue([{ staticData: { titleKey: 'adminHome' } }])
@@ -174,6 +216,32 @@ describe('requireAdmin', () => {
 
     // 新鲜缓存复用:第二次导航不重发权限请求。
     await requireAdmin(queryClient, adminWidgets)
+    expect(mocks.getMyPermissions).toHaveBeenCalledTimes(1)
+  })
+
+  it('judges by stale cached permissions at once and revalidates them in the background', async () => {
+    mocks.adminGetMe.mockResolvedValue({ id: 'u1', roles: ['admin'], username: 'root' })
+    mocks.getMyPermissions.mockResolvedValue({ permissions: ['contents:read'], roles: ['ops'] })
+    mocks.matchRoutes.mockReturnValue([{ staticData: { accessPolicyKeys: ['adminListWidgets'] } }])
+    const queryClient = freshClient()
+    queryClient.setQueryData(
+      queryKeys.admin.auth.permissions(),
+      { permissions: ['widgets:read', 'admin:login'], roles: ['admin'] },
+      { updatedAt: staleAt() },
+    )
+
+    // 本次导航按缓存里(已过期)的权限集判定 → 放行;后台取回的新权限集留给下一次导航。
+    await expect(requireAdmin(queryClient, adminHome)).resolves.toMatchObject({ me: { id: 'u1' } })
+    expect(mocks.getMyPermissions).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => {
+      expect(queryClient.getQueryData(queryKeys.admin.auth.permissions())).toEqual({
+        permissions: ['contents:read'],
+        roles: ['ops'],
+      })
+    })
+
+    const error = await caught(requireAdmin(queryClient, adminHome))
+    expect(redirectTarget(error)).toBe('/admin/403')
     expect(mocks.getMyPermissions).toHaveBeenCalledTimes(1)
   })
 
@@ -248,6 +316,39 @@ describe('requireUser', () => {
       | { headers?: Record<string, string> }
       | undefined
     expect(requestOptions?.headers?.[AUTH_PROBE_HEADER]).toBe('1')
+  })
+
+  it('returns a stale cached me at once and revalidates it in the background', async () => {
+    const stale = { id: 'u1', username: 'alice' }
+    const fresh = { id: 'u1', username: 'alice2' }
+    let finishProbe: (value: unknown) => void = () => {}
+    mocks.getMe.mockReturnValue(new Promise((resolve) => {
+      finishProbe = resolve
+    }))
+    const queryClient = freshClient()
+    queryClient.setQueryData(queryKeys.auth.me(), stale, { updatedAt: staleAt() })
+
+    await expect(requireUser(queryClient)).resolves.toEqual({ me: stale })
+    expect(mocks.getMe).toHaveBeenCalledTimes(1)
+
+    finishProbe(fresh)
+    await vi.waitFor(() => {
+      expect(queryClient.getQueryData(queryKeys.auth.me())).toEqual(fresh)
+    })
+  })
+
+  it('swallows a failed background revalidation and keeps the cached me', async () => {
+    const stale = { id: 'u1', username: 'alice' }
+    mocks.getMe.mockRejectedValue(new ApiErrorClass('unauthorized', { status: 401 }))
+    const queryClient = freshClient()
+    queryClient.setQueryData(queryKeys.auth.me(), stale, { updatedAt: staleAt() })
+
+    await expect(requireUser(queryClient)).resolves.toEqual({ me: stale })
+    await vi.waitFor(() => {
+      expect(queryClient.isFetching()).toBe(0)
+    })
+    expect(mocks.getMe).toHaveBeenCalledTimes(1)
+    expect(queryClient.getQueryData(queryKeys.auth.me())).toEqual(stale)
   })
 
   it('redirects to the frontend login on 401 and writes the anonymous marker', async () => {

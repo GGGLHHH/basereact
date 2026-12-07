@@ -9,7 +9,7 @@ export const ROLE_LABEL_KEYS = {
   user: 'members.roles.user',
 } as const satisfies Record<RoleName, string>
 
-// 角色闭集的取值(给 URL search 的 zod 校验用),从上面的穷尽表派生,不手写第二份 union。
+// 角色闭集的取值(给 URL search 的校验用),从上面的穷尽表派生,不手写第二份 union。
 export const ROLE_NAMES = Object.keys(ROLE_LABEL_KEYS) as [RoleName, ...RoleName[]]
 
 // 哪些是平台角色(与后端 RoleName::scope 对齐;穷尽表,加角色必须表态)。

@@ -5,7 +5,7 @@ import type { MyTenantView } from '@/generated/api-types'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ForbiddenScreen } from './error-state'
+import { ForbiddenScreen } from './forbidden-screen'
 
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),

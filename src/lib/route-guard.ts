@@ -1,7 +1,8 @@
-import type { QueryClient } from '@tanstack/react-query'
+import type { DefaultError, QueryClient, QueryExecuteOptions, QueryKey } from '@tanstack/react-query'
 
 import type { ParsedLocation } from '@tanstack/react-router'
 import type { UserResponse } from '@/generated/api-types'
+import { noop } from '@tanstack/react-query'
 import { redirect } from '@tanstack/react-router'
 
 import { myPermissionsQueryOptions } from '@/api/auth'
@@ -23,6 +24,25 @@ export type GuardLocation = Pick<ParsedLocation, 'pathname' | 'search'>
 // undefined=未知,发探针。staleTime 走 QueryClient 全局默认(5min),不另设真源。
 
 /**
+ * 缓存里有数据就立刻用(哪怕已过期),同时在后台再验;缓存里没有才等请求。
+ * 即已弃用的 ensureQueryData({ revalidateIfStale: true }),按 query-core 的弃用说明
+ * 改用 queryClient.query,两步与原实现一一对应:
+ * - 有缓存 → 不带 staleTime 再调一次:按 QueryClient 默认 staleTime 判断,过期才真的
+ *   发请求,结果写回缓存,失败吞掉(原 prefetchQuery);新鲜则零请求。
+ * - staleTime: 'static' → 有数据永不重取、直接返回缓存(上一步的后台请求还在途也不等它);
+ *   没有数据才发请求并等它。
+ */
+function cachedOrFetched<TQueryFnData, TQueryKey extends QueryKey>(
+  queryClient: QueryClient,
+  options: QueryExecuteOptions<TQueryFnData, DefaultError, TQueryFnData, TQueryFnData, TQueryKey>,
+): Promise<TQueryFnData> {
+  if (queryClient.getQueryData(options.queryKey) !== undefined) {
+    void queryClient.query(options).catch(noop)
+  }
+  return queryClient.query({ ...options, staleTime: 'static' })
+}
+
+/**
  * admin 区准入闸(_shell beforeLoad)。两级:
  * 1) 登录/角色门:探针 = adminGetMe(后端 gate:当前租户角色或平台角色里有后台权限),
  *    前端不自行推角色——200 放行 / 401 转登录 / 403 tenant_required 转「还没加入任何组织」/
@@ -32,7 +52,7 @@ export type GuardLocation = Pick<ParsedLocation, 'pathname' | 'search'>
  * 探针带 AUTH_PROBE_HEADER:刷新梯照常续期重试,但终态 401 不做命令式跳转,
  * redirect 单一归属这里——hover 预加载跑到本函数时,抛出的 redirect 会被
  * preload 语义吞掉,用户不会被悬停拽走。
- * ensureQueryData + revalidateIfStale:缓存过期时即刻放行、后台再验,
+ * 探针与权限集都走 cachedOrFetched:缓存过期时即刻放行、后台再验,
  * 壳内导航不被探针往返阻塞;真正的会话死亡由下一个真实 API 调用的刷新梯兜底。
  */
 export async function requireAdmin(
@@ -45,10 +65,9 @@ export async function requireAdmin(
   }
 
   try {
-    const me = await queryClient.ensureQueryData({
+    const me = await cachedOrFetched(queryClient, {
       queryFn: () => adminGetMe({}, { headers: { [AUTH_PROBE_HEADER]: '1' } }),
       queryKey: queryKeys.admin.auth.me(),
-      revalidateIfStale: true,
     })
 
     // 细粒度权限:匹配链上有声明才取权限集(懒取,未声明的路由零额外请求)。
@@ -60,10 +79,7 @@ export async function requireAdmin(
       .map(match => match.staticData)
       .filter(staticData => declaresAccessPolicy(staticData))
     if (declared.length > 0) {
-      const { permissions } = await queryClient.ensureQueryData({
-        ...myPermissionsQueryOptions,
-        revalidateIfStale: true,
-      })
+      const { permissions } = await cachedOrFetched(queryClient, myPermissionsQueryOptions)
       if (!declared.every(staticData => isStaticDataGranted(staticData, permissions))) {
         throw redirect({ to: '/admin/403' })
       }
@@ -115,10 +131,9 @@ export async function requireUser(queryClient: QueryClient): Promise<{ me: UserR
   }
 
   try {
-    const me = await queryClient.ensureQueryData({
+    const me = await cachedOrFetched(queryClient, {
       queryFn: () => getMe({}, { headers: { [AUTH_PROBE_HEADER]: '1' } }),
       queryKey: queryKeys.auth.me(),
-      revalidateIfStale: true,
     })
     return { me }
   }

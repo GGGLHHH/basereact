@@ -44,7 +44,13 @@ const config = defineConfig(({ command, mode }) => {
       // server.proxy 的 /api 转发到后端;Nitro dev server 不认 Vite proxy,挂了 /api
       // 就落到 SSR handler 返回 HTML(500 Only HTML requests are supported here)。
       // 测试环境也排除:nitro 会在 vitest teardown 时挂住句柄(close timed out)。
-      ...(command === 'build' && process.env.VITEST !== 'true' ? [nitro()] : []),
+      // compressPublicAssets:构建时给 .output/public 里 ≥ 1 KB 的可压缩文件(js / css / svg ……,
+      // woff2 这类已压缩的不算)各出一份 .br 和 .gz,Nitro 的静态处理按请求的 Accept-Encoding
+      // 直接发预压缩文件(br 优先),运行时零压缩开销。前面的 nginx 没开 gzip,压缩全靠这里。
+      // SSR 出的 HTML 文档不在此列(不是静态文件),仍是不压缩的。
+      ...(command === 'build' && process.env.VITEST !== 'true'
+        ? [nitro({ compressPublicAssets: { brotli: true, gzip: true } })]
+        : []),
       codeInspectorPlugin({
         bundler: 'vite',
         dev: () => process.env.NODE_ENV === 'development' && process.env.VITEST !== 'true',

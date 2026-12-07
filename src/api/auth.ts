@@ -32,7 +32,7 @@ import { broadcastSessionChanged, leaveEndedSession, refreshSession } from '@/li
 // ---- admin surface (admin/auth/*) ----
 // beforeLoad 守卫的探针在 lib/route-guard.ts(带 AUTH_PROBE_HEADER,不走 hook)。
 
-// 有效权限集(role 展开 ∩ scope,wire 串)。守卫(ensureQueryData)与菜单裁剪
+// 有效权限集(role 展开 ∩ scope,wire 串)。守卫(lib/route-guard.ts 的 cachedOrFetched)与菜单裁剪
 // (useQuery)共用同一份缓存。探针头:会话死亡时终态 401 只抛错,跳转归守卫。
 export const myPermissionsQueryOptions = queryOptions({
   queryFn: () => getMyPermissionsApi({}, { headers: { [AUTH_PROBE_HEADER]: '1' } }),

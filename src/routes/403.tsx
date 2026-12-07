@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { ForbiddenScreen } from '@/components/error-state'
+import { ForbiddenScreen } from '@/components/forbidden-screen'
 
 export const Route = createFileRoute('/403')({
   component: ForbiddenScreen,
