@@ -31,7 +31,7 @@
     "@tanstack/react-start": "^1.169.7",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
-    "i18next": "^26.4.4",
+    "i18next": "^27.2.11",
     "i18next-resources-to-backend": "^1.2.3",
     "ky": "^2.2.0",
     "motion": "^14.14.0",
