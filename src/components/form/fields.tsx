@@ -12,11 +12,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@gedatou/cadenza-ui'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useTranslation } from 'react-i18next'
 import { Field, FieldError, FieldLabel } from '@/components/field'
 import { PlayOnHover } from '@/components/icon-motion'
+import { useHydrated } from '@/hooks/use-hydrated'
 
 import { cn } from '@/lib/utils'
 
@@ -38,7 +39,7 @@ interface TextFieldProps
   BaseAppFieldProps,
   Omit<
     ComponentProps<typeof Input>,
-      'aria-describedby' | 'aria-invalid' | 'id' | 'name' | 'onBlur' | 'onChange' | 'value'
+      'aria-describedby' | 'aria-invalid' | 'id' | 'name' | 'onBlur' | 'onChange' | 'ref' | 'value'
   > {
   endAdornment?: ReactNode
   startAdornment?: ReactNode
@@ -78,9 +79,25 @@ export function TextField({
 }: TextFieldProps) {
   const field = useFieldContext<string>()
   const { controlId, errorId, invalid } = useFieldIds(field)
+  // 把「脚本接管之前就写进输入框的字」接进表单 state。SSR 的页面上,用户手快、或者密码管理器在加载时自动填充,
+  // 都发生在水合之前:DOM 里有值,受控输入的 state 还是初始值 —— 看着填了,提交却报必填。
+  // 挂载后对一次:DOM 有值而 state 是空的,以 DOM 为准。只对一次(之后 DOM 一直跟着 state 走)。
+  const inputRef = useRef<HTMLInputElement>(null)
+  const prefillCheckedRef = useRef(false)
+  useEffect(() => {
+    if (prefillCheckedRef.current) {
+      return
+    }
+    prefillCheckedRef.current = true
+    const prefilled = inputRef.current?.value ?? ''
+    if (prefilled !== '' && (field.state.value ?? '') === '') {
+      field.handleChange(prefilled)
+    }
+  })
   const input = (
     <Input
       {...props}
+      ref={inputRef}
       id={controlId}
       name={field.name}
       className={className}
@@ -247,6 +264,9 @@ export function SelectField({
 
 export function SubmitButton({ children, disabled, pending, pendingLabel, ...props }: SubmitButtonProps) {
   const form = useFormContext()
+  // SSR 出来的页面在脚本接管之前就能点:那时 onSubmit 还没挂上,点下去是浏览器的原生表单提交
+  // (GET,字段值进地址栏 —— 登录表单的话就是密码)。水合完成前按钮保持禁用,回车提交也一并挡住。
+  const hydrated = useHydrated()
 
   return (
     <form.Subscribe selector={state => state.isSubmitting}>
@@ -256,7 +276,7 @@ export function SubmitButton({ children, disabled, pending, pendingLabel, ...pro
           // button must opt back in or clicks won't submit the form.
           type='submit'
           {...props}
-          disabled={disabled || pending || isSubmitting}
+          disabled={disabled || pending || isSubmitting || !hydrated}
         >
           {(pending || isSubmitting) && hasNode(pendingLabel) ? pendingLabel : children}
         </Button>

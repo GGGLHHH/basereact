@@ -83,7 +83,12 @@ export function LoginForm({
           <CardDescription>{t('auth.login.description')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <form {...formProps(form)}>
+          {/* method='post':公开站的登录页是 SSR 的,脚本接管前的原生提交不许是 GET(账号密码会进地址栏)。
+              正常路径由 formProps 的 onSubmit 接管,不走原生提交;提交按钮在水合前也是禁用的。 */}
+          <form
+            method='post'
+            {...formProps(form)}
+          >
             <FieldGroup>
               <form.AppField name='identifier'>
                 {field => (

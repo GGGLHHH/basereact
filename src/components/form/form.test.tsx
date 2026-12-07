@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -329,6 +330,85 @@ describe('tanStack app form fields', () => {
     await waitFor(() => {
       expect(handleSubmit).toHaveBeenCalledTimes(1)
     })
+  })
+
+  it('renders SubmitButton disabled on the server and enables it once hydrated', async () => {
+    function DemoForm() {
+      const form = useAppForm({
+        defaultValues: {
+          name: 'ok',
+        },
+        onSubmit: vi.fn(),
+      })
+
+      return (
+        <form {...formProps(form)}>
+          <form.AppForm>
+            <form.SubmitButton>Save</form.SubmitButton>
+          </form.AppForm>
+        </form>
+      )
+    }
+
+    // 服务端渲染出来的 HTML:脚本还没接管、onSubmit 还没挂上。这时按钮必须点不动,
+    // 否则浏览器按原生表单提交(GET,字段值进地址栏 —— 登录表单的话就是密码)。
+    const container = document.createElement('div')
+    container.innerHTML = renderToString(<DemoForm />)
+    document.body.appendChild(container)
+    expect(container.querySelector('button')?.hasAttribute('disabled')).toBe(true)
+
+    // 水合完成后恢复可点。
+    render(<DemoForm />, { container, hydrate: true })
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(false)
+    })
+    container.remove()
+  })
+
+  it('adopts text entered into a server-rendered field before hydration', async () => {
+    const handleSubmit = vi.fn()
+
+    function DemoForm() {
+      const form = useAppForm({
+        defaultValues: {
+          name: '',
+        },
+        onSubmit: ({ value }) => {
+          handleSubmit(value)
+        },
+      })
+
+      return (
+        <form {...formProps(form)}>
+          <form.AppField name='name'>{field => <field.TextField label='Name' />}</form.AppField>
+          <form.AppForm>
+            <form.SubmitButton>Save</form.SubmitButton>
+          </form.AppForm>
+        </form>
+      )
+    }
+
+    // SSR 的 HTML 已经在页面上:用户手快、或者密码管理器在加载时自动填充,都发生在脚本接管之前。
+    // 那时 DOM 里有值,受控输入的 state 还是初始值 —— 不接回来就是「看着填了,提交却报必填」。
+    const container = document.createElement('div')
+    container.innerHTML = renderToString(<DemoForm />)
+    document.body.appendChild(container)
+    const input = container.querySelector('input')
+    if (input === null) {
+      throw new Error('server markup should contain the input')
+    }
+    input.value = 'typed early'
+
+    render(<DemoForm />, { container, hydrate: true })
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save' }).hasAttribute('disabled')).toBe(false)
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => {
+      expect(handleSubmit).toHaveBeenCalledWith({ name: 'typed early' })
+    })
+    container.remove()
   })
 
   it('toggles password field visibility from the trailing icon button', () => {
