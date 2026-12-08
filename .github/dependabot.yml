@@ -22,9 +22,10 @@ updates:
       - dependency-name: '@types/node'
         update-types:
           - 'version-update:semver-major'
-      # motion 要和 @gedatou/cadenza-ui / cadenza-icons 用同一个大版本(0.10.0 依赖 motion ^14)。只升这里,
-      # 两个版本会各打包一份:实测客户端 JS 多 146 KB(gzip 多 52 KB)。等 cadenza 发出用 motion 15 的版本,
-      # 和 cadenza 一起升。
+      # motion 要和 @gedatou/cadenza-ui / cadenza-icons 用同一个大版本(现在是 ^14)。只升这里,两个版本会各
+      # 打包一份:实测客户端 JS 多 146 KB(gzip 多 52 KB)。cadenza 自己也升不了:它的动效底座
+      # @animate-ui/react 的 peer 只到 motion ^14(cadenza 0.11.0 误配过 15,0.11.1 退回)。等 cadenza 发出
+      # 用 motion 15 的版本,和 cadenza 一起升。
       - dependency-name: motion
         update-types:
           - 'version-update:semver-major'

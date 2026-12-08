@@ -173,14 +173,14 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@gedatou/cadenza-form':
-        specifier: ^0.10.0
-        version: 0.10.0(@tanstack/react-start@1.170.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.4.0)(supports-color@10.2.2)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1)))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^0.11.1
+        version: 0.11.1(@tanstack/react-start@1.170.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.4.0)(supports-color@10.2.2)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1)))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gedatou/cadenza-icons':
-        specifier: ^0.10.0
-        version: 0.10.0(@base-ui/react@1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@floating-ui/react@0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@shadcn/react@0.3.1(@types/react@19.3.3)(react@19.3.1))(input-otp@1.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria-components@1.23.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^0.11.1
+        version: 0.11.1(@base-ui/react@1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@floating-ui/react@0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@shadcn/react@0.3.1(@types/react@19.3.3)(react@19.3.1))(input-otp@1.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria-components@1.23.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gedatou/cadenza-ui':
-        specifier: ^0.10.0
-        version: 0.10.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)(tw-animate-css@1.4.0)
+        specifier: ^0.11.1
+        version: 0.11.1(@date-fns/tz@1.5.0)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)(tw-animate-css@1.4.0)
       '@tabler/icons-react':
         specifier: ^3.55.0
         version: 3.55.0(react@19.3.1)
@@ -767,27 +767,27 @@ packages:
   '@fontsource-variable/inter@5.3.1':
     resolution: {integrity: sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ==}
 
-  '@gedatou/cadenza-form@0.10.0':
-    resolution: {integrity: sha512-+t0ebkMXxLUJ6UNXNacjNc0YXcirTJIhP63udIVQ2GQ5vmkzGNB9yoWEft3hw+Cf+S4ZW+lgUeETp+UnamKo1A==}
+  '@gedatou/cadenza-form@0.11.1':
+    resolution: {integrity: sha512-1b8bvoTC245z4JTOb3rRC60+Vhry+Qz0RsdpufKFgpSC/oqGc+NcZbYFGMpOCutmS2H8MQQgVFHzLvT5Cw/IFA==}
     peerDependencies:
       react: '>=19'
 
-  '@gedatou/cadenza-icons@0.10.0':
-    resolution: {integrity: sha512-GYQzJhjJP8zFxDm3maV83dtJl2I+Cb0AFp687ugUMUI0GjPfS2apN/23fNHw46vpPTKjKvLQ+TolKQJH7uXz+g==}
+  '@gedatou/cadenza-icons@0.11.1':
+    resolution: {integrity: sha512-q4LKu5FJLcu6iWTdZhCMOQ2oiRu1H5lFwLloKhYpgpgnB6vNeqJomOJmdoTlTuRIxwKGdx3hPM/xzhId9If2SA==}
     peerDependencies:
       react: '>=19'
       react-dom: '>=19'
 
-  '@gedatou/cadenza-ui@0.10.0':
-    resolution: {integrity: sha512-CCyARnwCw7iU2XX6aR8NUo2I2s1y2a+vxVpnFhpq5HDvgomARIwYKkogE5PdcuNnqFSODMakGgtIJlTfaTHYAg==}
+  '@gedatou/cadenza-ui@0.11.1':
+    resolution: {integrity: sha512-dBrB17YdFdHN5V/ceLoezsVhsh0AfYjeEU+BgPyX9E4A+KThdQzY5xxY26F5RDvwcvT0MBmiW1w0Y1eNcxzXTw==}
     peerDependencies:
       react: '>=19'
       react-dom: '>=19'
       tailwindcss: '>=4'
       tw-animate-css: '>=1'
 
-  '@gedatou/cadenza-utils@0.10.0':
-    resolution: {integrity: sha512-YONIDGI9jpN99Mz9WYHbc2gCNSTX4YVPXQ8dw/qrUD304AF/w1fpopqQSiCV2Ud2ObKFXNRPmtcXEMSgQKR2Bg==}
+  '@gedatou/cadenza-utils@0.11.1':
+    resolution: {integrity: sha512-33ho/wLFxbKKDPdbQHZJxRySb+n7G0kig1jA7fW444zoA33OyilUGVYpCkxDM4pvFFyXPJ5ocD9EU9nHMYYFcg==}
     peerDependencies:
       react: '>=19'
 
@@ -5153,7 +5153,7 @@ snapshots:
 
   '@fontsource-variable/inter@5.3.1': {}
 
-  '@gedatou/cadenza-form@0.10.0(@tanstack/react-start@1.170.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.4.0)(supports-color@10.2.2)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1)))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gedatou/cadenza-form@0.11.1(@tanstack/react-start@1.170.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.4.0)(supports-color@10.2.2)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1)))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@tanstack/react-form': 1.33.6(@tanstack/react-start@1.170.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.4.0)(supports-color@10.2.2)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1)))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
@@ -5162,7 +5162,7 @@ snapshots:
       - '@types/react'
       - react-dom
 
-  '@gedatou/cadenza-icons@0.10.0(@base-ui/react@1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@floating-ui/react@0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@shadcn/react@0.3.1(@types/react@19.3.3)(react@19.3.1))(input-otp@1.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria-components@1.23.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gedatou/cadenza-icons@0.11.1(@base-ui/react@1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@floating-ui/react@0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@shadcn/react@0.3.1(@types/react@19.3.3)(react@19.3.1))(input-otp@1.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria-components@1.23.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@animate-ui/react': 2.4.6(@base-ui/react@1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@floating-ui/react@0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@shadcn/react@0.3.1(@types/react@19.3.3)(react@19.3.1))(input-otp@1.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(motion@14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria-components@1.23.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       motion: 14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -5180,13 +5180,13 @@ snapshots:
       - remix
       - shiki
 
-  '@gedatou/cadenza-ui@0.10.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)(tw-animate-css@1.4.0)':
+  '@gedatou/cadenza-ui@0.11.1(@date-fns/tz@1.5.0)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)(tw-animate-css@1.4.0)':
     dependencies:
       '@animate-ui/react': 2.4.6(@base-ui/react@1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@floating-ui/react@0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@shadcn/react@0.3.1(@types/react@19.3.3)(react@19.3.1))(input-otp@1.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(motion@14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria-components@1.23.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@floating-ui/react': 0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@gedatou/cadenza-icons': 0.10.0(@base-ui/react@1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@floating-ui/react@0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@shadcn/react@0.3.1(@types/react@19.3.3)(react@19.3.1))(input-otp@1.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria-components@1.23.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@gedatou/cadenza-utils': 0.10.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@gedatou/cadenza-icons': 0.11.1(@base-ui/react@1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@floating-ui/react@0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@shadcn/react@0.3.1(@types/react@19.3.3)(react@19.3.1))(input-otp@1.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria-components@1.23.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@gedatou/cadenza-utils': 0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@shadcn/react': 0.3.1(@types/react@19.3.3)(react@19.3.1)
       '@tabler/icons-react': 3.55.0(react@19.3.1)
       '@tanstack/react-virtual': 3.14.32(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -5212,7 +5212,7 @@ snapshots:
       - remix
       - shiki
 
-  '@gedatou/cadenza-utils@0.10.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gedatou/cadenza-utils@0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       ahooks: 3.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
