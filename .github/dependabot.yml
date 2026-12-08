@@ -1,4 +1,4 @@
-# Dependabot 版本更新:三个生态都是每周一次。
+# Dependabot 版本更新:三个生态都是每月一次。
 # 只动版本号和 lockfile;合不合由 CI(lint / tsc / test / build)和人来定。
 version: 2
 updates:
@@ -7,7 +7,7 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     groups:
       minor-and-patch:
         patterns:
@@ -40,7 +40,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     groups:
       github-actions:
         patterns:
@@ -50,7 +50,7 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     ignore:
       # Node 大版本要三处一起换(本文件管不到另外两处):Dockerfile 的 builder(node:<N>-slim)、
       # runner(distroless/nodejs<N>,版本在镜像名里,Dependabot 不会提)和 ci.yml 的 node-version。
