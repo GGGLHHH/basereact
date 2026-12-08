@@ -15,6 +15,25 @@ updates:
         update-types:
           - minor
           - patch
+    # 这几个包的大版本不是改个版本号就能升的,先不让它提;条件满足、开始做的时候删掉对应的一条。
+    ignore:
+      # 类型跟着运行时走:Node 是 24(Dockerfile、ci.yml 的 node-version、package.json 的 engines),
+      # @types/node 也留在 24。换 Node 大版本时和那三处一起改。
+      - dependency-name: '@types/node'
+        update-types:
+          - 'version-update:semver-major'
+      # motion 要和 @gedatou/cadenza-ui / cadenza-icons 用同一个大版本(0.10.0 依赖 motion ^14)。只升这里,
+      # 两个版本会各打包一份:实测客户端 JS 多 146 KB(gzip 多 52 KB)。等 cadenza 发出用 motion 15 的版本,
+      # 和 cadenza 一起升。
+      - dependency-name: motion
+        update-types:
+          - 'version-update:semver-major'
+      # code-inspector-plugin 2 带进 node-pty,安装时要编译原生代码。pnpm 不跑没批准的构建脚本
+      # (ERR_PNPM_IGNORED_BUILDS);为一个只在开发时用的「点击跳到源码」插件放行它,CI、镜像构建和每台
+      # 开发机都得有编译工具,不值得。
+      - dependency-name: code-inspector-plugin
+        update-types:
+          - 'version-update:semver-major'
 
   # .github/workflows 里用到的 action,全部合成一个 PR。
   - package-ecosystem: github-actions
