@@ -1,0 +1,49 @@
+# AGENTS.md — basereact
+
+baserust 全家桶的前端**脚手架**:提供可复用的范式(不是业务逻辑)。业务项目从它派生,新页面照范式加、别另起炉灶。
+
+- 人看的运行 / 命令 / 目录 / 部署 → `README.md`
+- **怎么干活 → 本文 + `.claude/skills/`**
+
+## 在这干活的铁律
+
+1. **做有 skill 的事,先读对应 skill**(`.claude/skills/`):
+   - 加 / 挪 / 重构后台页面路由 → **`structuring-route-sections`**(嵌套、菜单与面包屑标题、准入声明放哪)
+   - 路由文件里的页面组件要被测试或别处引用 → **`tanstack-route-page-split`**(`-` 前缀文件;路由文件只导出 `Route`)
+   - 任何跳转 → **`navigate-via-router`**(不用 `window.location` / `history`)
+   - 增删改之后缓存怎么跟上 → **`optimistic-cache-updates`**
+   - 通用组件要留可定制区域 → **`composable-slots`**(插槽,不加 `xxxLabel` props)
+2. **每个改动过 `pnpm lint && pnpm tsc && pnpm test`**(`pnpm check` = 自动修复 + 后两个)。改了构建、SSR、依赖再跑 `pnpm build`。
+3. **提交需许可**:未经明确同意不要 commit / push。
+4. `AGENTS.md` 和 `CLAUDE.md` 内容必须逐字节相同,改一份就同步另一份(`src/agents-md.test.ts` 守着)。
+
+## 不手改的文件
+
+- `src/generated/*`:`pnpm generate` 从运行中的后端生成。接口类型、路径、闭集枚举、准入策略都从这里来,**不手写平行的类型**。
+- `src/routeTree.gen.ts`:`pnpm dev` / `pnpm build` 自动重生成。
+- `src/components/ui/*`:shadcn 源码,被 `ui-lock.test.ts` 钉住哈希。新组件用 `@gedatou/cadenza-ui`,不往这里加。
+
+## 固定做法
+
+- **分层**:`src/routes`(路由定义 + 页面组合)→ `src/business/<资源>`(表格、弹窗、表单分区)→ `src/api/<资源>.ts`(TanStack Query hooks)→
+  `src/generated`。跨目录一律 `@/` 导入。`src/components` 不认识业务。
+- **列表页**:照 `src/routes/admin/_shell/-widgets-page.tsx`。分页在 URL search(`pagedSearchParsers` + `stripSearchParams(PAGED_SEARCH_DEFAULTS)`),
+  表格用 `PagedDataTable`,`{...pagedTableState(query)}` 和 `{...pageHandlers(update)}` 展开给它 —— 加载、失败重试、总数、翻页都接好了,
+  自己只写列定义和「没有数据」的文案。`update` 是**合并**补丁(`{ ...prev, ...patch }`)。
+- **二次确认**:`ConfirmDialog`。目标会被清空的,文案用 `useOpenSnapshot` 取快照。
+- **路由文件里不引 zod**:`validateSearch` 随入口块在每个页面首屏加载,用 `src/lib/search-params.ts` 的函数。表单校验照用 zod。
+- **请求**:都经 `src/lib/api-client.ts`(401 自动刷新并重试,刷新不了才跳登录页)。面向用户的错误文案用 `getErrorMessage(error)`。
+  EventSource 走不了它,断线要自己探会话再重连,照 `-auth-log/use-live.ts`。
+- **会话结束**(登出、改密码、注销):走 `src/api/auth.ts` 里现成的 hook。顺序必须是先导航再清缓存(`leaveEndedSession`),反过来会打出一串 401。
+- **准入**:菜单、守卫、按钮都按后端 operation 名判断(路由 `staticData.accessPolicyKeys`、`usePolicyGranted`),不按角色名。真正的拦截在后端。
+- **多语言**:文案全部走 i18next,`en-US` 是基准(key 类型从它推导),两种语言的 key 必须一致(`src/i18n/locales.test.ts`)。
+  首屏语言由服务端按 cookie / `Accept-Language` 定,所以渲染期不要读 `navigator.language` 或 `localStorage`。
+  组件里用 `useTranslation`;服务端会执行的代码不要用全局 `i18next.t`(那是浏览器的单例)。
+- **SSR**:`frontend/` 服务端渲染,`admin/` 纯客户端。首屏共用的代码(根路由、`router.tsx`、api-client)引什么就给每个页面加什么体积。
+- **颜色**只用 `src/styles/tokens.css` 里的主题变量,不写原始调色板类(lint 会拦)。
+- **依赖**升级由底座统一做;有意压住的大版本和原因写在 `.github/dependabot.yml`。
+
+## 测试
+
+Vitest + Testing Library,文件和被测代码放一起。按可读文案查询(测试环境内联了真实的 `en-US` 资源)。整站流程的冒烟在上一级 baserust-stack 的 `e2e/`。
+修 bug 先写会失败的测试。
