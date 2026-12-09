@@ -5,9 +5,7 @@ import type { LogRecordView } from '@/generated/api-types'
 import {
   Badge,
   Button,
-  DataTable,
   DataTableEmpty,
-  DataTableLoadingOverlay,
   Dialog,
   DialogHeader,
   DialogPopup,
@@ -24,7 +22,8 @@ import { getRouteApi } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { AppDataPagination } from '@/components/table/app-data-pagination'
+import { PagedDataTable } from '@/components/table/paged-data-table'
+import { pagedTableState, pageHandlers } from '@/components/table/pagination'
 
 import { useMonitoringLogs } from './data'
 import { hm, ms, stamp } from './format'
@@ -267,9 +266,6 @@ export function LogsPanel() {
     // eslint-disable-next-line react/exhaustive-deps -- update 每次渲染新建,但只读最新 search,不影响列定义
     [t],
   )
-  const pageInfo = logs.data?.page_info
-  const total = pageInfo?.mode === 'offset' ? (pageInfo.total ?? 0) : 0
-  const items = logs.data?.items ?? []
 
   const levelItems = [
     { value: 'all', label: t('monitoring.logs.allLevels') },
@@ -404,26 +400,19 @@ export function LogsPanel() {
         </Button>
       </div>
 
-      <DataTable
+      <PagedDataTable
+        {...pagedTableState(logs)}
+        {...pageHandlers(update)}
         aria-label={t('monitoring.logs.title')}
         columns={cols}
-        items={items}
         getRowId={r => String(r.id)}
-        isLoading={logs.isPending}
+        limit={search.size}
         maxHeight={40 + ROW_H * search.size}
+        page={search.page}
         onRowAction={setSelected}
       >
         <DataTableEmpty>{t('monitoring.logs.empty')}</DataTableEmpty>
-        <DataTableLoadingOverlay>{t('loading.loading')}</DataTableLoadingOverlay>
-      </DataTable>
-      <AppDataPagination
-        limit={search.size}
-        page={search.page}
-        total={total}
-        count={items.length}
-        onLimitChange={size => update({ size })}
-        onPageChange={page => void navigate({ resetScroll: false, search: prev => ({ ...prev, page }) })}
-      />
+      </PagedDataTable>
       <LogDetail
         log={selected}
         onClose={() => setSelected(null)}

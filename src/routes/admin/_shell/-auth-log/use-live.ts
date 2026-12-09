@@ -1,4 +1,4 @@
-// 实时:SSE(/admin/auth/auth-events/stream)。EventSource 同源走 httponly cookie 鉴权,自动重连。
+// 实时:SSE(/admin/auth/auth-events/stream)。EventSource 同源走 httponly cookie 鉴权,断线重连见 useAuthEventStream。
 // 新事件置顶 tape;KPI/图表/分布 = stats 快照 + 快照之后的 SSE 事件逐条叠加(见 useLiveStats)。
 
 import type { MappedStats } from './data'
@@ -7,9 +7,10 @@ import type { AuthEvent } from './types'
 
 import type { AuthEventRow } from '@/generated/api-types'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 
 import { streamAuthEvents } from '@/generated/api'
+import { getMyPermissions } from '@/generated/client'
 
 import { API_BASE_URL } from '@/lib/api-client'
 import { toAuthEvent } from './data'
@@ -19,40 +20,45 @@ import { toAuthEvent } from './data'
 const STREAM_URL = `${API_BASE_URL}/${streamAuthEvents()}`
 const CAP = 120
 
+/** 断线重连的等待:1 秒起,每失败一次翻倍,封顶 30 秒。 */
+export const RECONNECT_MIN_MS = 1000
+export const RECONNECT_MAX_MS = 30_000
+
 export interface AuthEventStream {
   /** 自连接以来收到的事件,新的在前,封顶 CAP 条(见 useLiveStats 的说明)。 */
   events: AuthEvent[]
   freshId: string | null
+  /** 流此刻是通的。没通又没暂停 = 正在连 / 正在重连,界面要说清楚,不能还显示「实时」。 */
   connected: boolean
   paused: boolean
   togglePaused: () => void
-  /**
-   * 连续失败次数,每次成功 open 清零——EventSource 原生 API 拿不到响应状态码,分不清
-   *  网络抖一下还是会话真死了,页面拿这个数去判断"该不该借道 ky 探一次会话"。
-   */
-  errorStreak: number
 }
 
-export function useAuthEventStream(): AuthEventStream {
+/**
+ * 登录日志的事件流。`onResumed` 在断线(或暂停)后重新连上时调一次:中间漏掉的事件 SSE 不会补发,
+ * 由调用方重取快照补上。
+ *
+ * 重连自己管,不靠 EventSource 内建的:它只在网络断开时自动重连,响应不是 200(会话过期的 401、网关的
+ * 502)就永久关闭,而且拿不到状态码。这里一出错就关掉、退避等待,再用一个普通接口探一次 ——
+ * 探测走 api-client,access token 过期会顺带续上(会话真的没了则由它跳登录页);探测通过才重建连接。
+ */
+export function useAuthEventStream({ onResumed }: { onResumed: () => void }): AuthEventStream {
   const [events, setEvents] = useState<AuthEvent[]>([])
   const [connected, setConnected] = useState(false)
   const [paused, setPaused] = useState(false)
-  const [errorStreak, setErrorStreak] = useState(0)
   const freshIdRef = useRef<string | null>(null)
+  const everConnectedRef = useRef(false)
+  const notifyResumed = useEffectEvent(onResumed)
 
   useEffect(() => {
     if (paused) {
       return
     }
-    const es = new EventSource(STREAM_URL, { withCredentials: true })
-    es.onopen = () => {
-      setConnected(true)
-      setErrorStreak(0)
-    }
-    es.onerror = () => {
-      setConnected(false) // EventSource 自动重连
-      setErrorStreak(n => n + 1)
-    }
+    let source: EventSource | undefined
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let disposed = false
+    let failures = 0
+
     // SSE 帧的 data 永远是文本(MessageEvent<string>),标出来 JSON.parse 才不是在吃 any。
     const onAuthEvent = (e: MessageEvent<string>) => {
       let row: AuthEventRow
@@ -66,10 +72,50 @@ export function useAuthEventStream(): AuthEventStream {
       freshIdRef.current = ev.id
       setEvents(prev => [ev, ...prev].slice(0, CAP))
     }
-    es.addEventListener('auth_event', onAuthEvent)
+
+    function scheduleReconnect() {
+      const wait = Math.min(RECONNECT_MIN_MS * 2 ** failures, RECONNECT_MAX_MS)
+      failures += 1
+      timer = setTimeout(() => {
+        getMyPermissions({}).then(
+          () => {
+            if (!disposed)
+              connect()
+          },
+          () => {
+            if (!disposed)
+              scheduleReconnect()
+          },
+        )
+      }, wait)
+    }
+
+    function connect() {
+      const es = new EventSource(STREAM_URL, { withCredentials: true })
+      source = es
+      es.onopen = () => {
+        failures = 0
+        setConnected(true)
+        if (everConnectedRef.current)
+          notifyResumed()
+        everConnectedRef.current = true
+      }
+      es.onerror = () => {
+        es.close()
+        setConnected(false)
+        scheduleReconnect()
+      }
+      // 监听器跟着连接一起没:出错、暂停、卸载都会 close() 掉它。
+      // eslint-disable-next-line react/web-api-no-leaked-event-listener
+      es.addEventListener('auth_event', onAuthEvent)
+    }
+
+    connect()
     return () => {
-      es.removeEventListener('auth_event', onAuthEvent)
-      es.close()
+      disposed = true
+      clearTimeout(timer)
+      source?.close()
+      setConnected(false)
     }
   }, [paused])
 
@@ -79,7 +125,6 @@ export function useAuthEventStream(): AuthEventStream {
     connected,
     paused,
     togglePaused: () => setPaused(p => !p),
-    errorStreak,
   }
 }
 

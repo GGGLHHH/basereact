@@ -12,7 +12,7 @@ import { RemoveMemberDialog } from '@/business/member/remove-member-dialog'
 import { MemberTable } from '@/business/member/table'
 import { canManageMember } from '@/business/user/roles'
 import { PlayOnHover } from '@/components/icon-motion'
-import { toDataPagination } from '@/components/table/pagination'
+import { pagedTableState, pageHandlers } from '@/components/table/pagination'
 import { useMyPermissions, usePolicyGranted } from '@/lib/use-access-policy'
 import { useCurrentUserId } from '@/lib/use-current-session'
 
@@ -20,11 +20,14 @@ import { useCurrentUserId } from '@/lib/use-current-session'
 const routeApi = getRouteApi('/admin/_shell/members')
 
 export function MembersPage() {
-  const { page, size, q } = routeApi.useSearch()
+  const search = routeApi.useSearch()
+  const { page, size, q } = search
   const navigate = routeApi.useNavigate()
+  // 翻页 / 搜索 / 筛选只换 search,留在原位(见 router.tsx 的滚动约定);合并补丁,别的条件不动。
+  const update = (patch: Partial<typeof search>) =>
+    void navigate({ resetScroll: false, search: prev => ({ ...prev, ...patch }) })
   const { t } = useTranslation('common')
-  const { data, isPending } = useMembers({ page, size, q })
-  const { total } = toDataPagination(data?.page_info)
+  const members = useMembers({ page, size, q })
 
   // 按钮级准入(真正的拦截在后端):没有 members:admin 只能看。
   const canAdd = usePolicyGranted('addMember')
@@ -54,9 +57,7 @@ export function MembersPage() {
           defaultValue={q}
           placeholder={t('members.searchPlaceholder')}
           // q 变即回第 1 页;SearchField 已归一化(trim 后空串 → undefined)。
-          onQueryValueChange={(next) => {
-            void navigate({ resetScroll: false, search: prev => ({ ...prev, page: 1, q: next }) })
-          }}
+          onQueryValueChange={next => update({ page: 1, q: next })}
         />
         {canAdd
           ? (
@@ -70,20 +71,13 @@ export function MembersPage() {
           : null}
       </div>
       <MemberTable
+        {...pagedTableState(members)}
+        {...pageHandlers(update)}
         canManage={canManage}
         currentUserId={currentUserId}
-        data={data?.items ?? []}
-        isLoading={isPending}
         limit={size}
         page={page}
-        total={total}
         onEditRoles={canSetRoles ? setRolesTarget : undefined}
-        onLimitChange={(limit) => {
-          void navigate({ resetScroll: false, search: prev => ({ ...prev, page: 1, size: limit }) })
-        }}
-        onPageChange={(nextPage) => {
-          void navigate({ resetScroll: false, search: prev => ({ ...prev, page: nextPage }) })
-        }}
         onRemove={canRemove ? setRemoveTarget : undefined}
       />
       <AddMemberDialog

@@ -29,7 +29,7 @@ import { AccountStamp, FieldRow } from '@/business/user/user-badges'
 import { Field } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
 import { PlayOnHover } from '@/components/icon-motion'
-import { toDataPagination } from '@/components/table/pagination'
+import { pagedTableState, pageHandlers } from '@/components/table/pagination'
 import { getErrorMessage } from '@/lib/api-client'
 import { formatDateTime } from '@/lib/datetime'
 import { useMyPermissions, usePolicyGranted } from '@/lib/use-access-policy'
@@ -180,10 +180,8 @@ function RenameTenantForm({ tenant }: { tenant: TenantView }) {
 function TenantMembersCard({ tenantId }: { tenantId: string }) {
   const { t } = useTranslation('common')
   // 成员表的分页只在这张卡片里有意义,放局部 state(URL search 留给页面主数据)。
-  const [page, setPage] = useState(1)
-  const [size, setSize] = useState(20)
-  const { data, isPending } = useTenantMembers(tenantId, { page, size })
-  const { total } = toDataPagination(data?.page_info)
+  const [paging, setPaging] = useState({ page: 1, size: 20 })
+  const members = useTenantMembers(tenantId, paging)
   const put = usePutTenantMember()
   const remove = useRemoveTenantMember()
   const currentUserId = useCurrentUserId()
@@ -216,20 +214,14 @@ function TenantMembersCard({ tenantId }: { tenantId: string }) {
       </CardHeader>
       <CardContent className='flex flex-col gap-2'>
         <MemberTable
+          {...pagedTableState(members)}
+          {...pageHandlers(patch => setPaging(prev => ({ ...prev, ...patch })))}
           canManage={member => canManageMember(member, permissions)}
           currentUserId={currentUserId}
-          data={data?.items ?? []}
-          isLoading={isPending}
-          limit={size}
+          limit={paging.size}
           maxHeight={MEMBER_TABLE_MAX_HEIGHT}
-          page={page}
-          total={total}
+          page={paging.page}
           onEditRoles={setRolesTarget}
-          onLimitChange={(limit) => {
-            setPage(1)
-            setSize(limit)
-          }}
-          onPageChange={setPage}
           onRemove={setRemoveTarget}
         />
       </CardContent>

@@ -10,16 +10,19 @@ import { CreateTenantDialog } from '@/business/tenant/create-tenant-dialog'
 import { TenantTable } from '@/business/tenant/table'
 import { TenantStatusDialog } from '@/business/tenant/tenant-status-dialog'
 import { PlayOnHover } from '@/components/icon-motion'
-import { toDataPagination } from '@/components/table/pagination'
+import { pagedTableState, pageHandlers } from '@/components/table/pagination'
 
 const routeApi = getRouteApi('/admin/_shell/tenants/')
 
 export function TenantsPage() {
-  const { page, size } = routeApi.useSearch()
+  const search = routeApi.useSearch()
+  const { page, size } = search
   const navigate = routeApi.useNavigate()
+  // 翻页 / 搜索 / 筛选只换 search,留在原位(见 router.tsx 的滚动约定);合并补丁,别的条件不动。
+  const update = (patch: Partial<typeof search>) =>
+    void navigate({ resetScroll: false, search: prev => ({ ...prev, ...patch }) })
   const { t } = useTranslation('common')
-  const { data, isPending } = useTenants({ page, size })
-  const { total } = toDataPagination(data?.page_info)
+  const tenants = useTenants({ page, size })
 
   const [createOpen, setCreateOpen] = useState(false)
   // 待停用 / 恢复的目标即确认框开合信号。
@@ -39,18 +42,11 @@ export function TenantsPage() {
         </PlayOnHover>
       </div>
       <TenantTable
-        data={data?.items ?? []}
-        isLoading={isPending}
+        {...pagedTableState(tenants)}
+        {...pageHandlers(update)}
         limit={size}
         page={page}
-        total={total}
-        onLimitChange={(limit) => {
-          void navigate({ resetScroll: false, search: prev => ({ ...prev, page: 1, size: limit }) })
-        }}
         onManage={goDetail}
-        onPageChange={(nextPage) => {
-          void navigate({ resetScroll: false, search: prev => ({ ...prev, page: nextPage }) })
-        }}
         onRowClick={goDetail}
         onToggleStatus={setStatusTarget}
       />

@@ -1,20 +1,8 @@
 import type { MemberView } from '@/generated/api-types'
-import {
-  AlertDialog,
-  AlertDialogClose,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogPopup,
-  AlertDialogTitle,
-  Button,
-} from '@gedatou/cadenza-ui'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
+import { ConfirmDialog } from '@/components/feedback/confirm-dialog'
 import { useOpenSnapshot } from '@/hooks/use-open-snapshot'
-import { getErrorMessage } from '@/lib/api-client'
 
 interface RemoveMemberDialogProps {
   member: Pick<MemberView, 'display_name' | 'id' | 'username'> | null
@@ -24,61 +12,22 @@ interface RemoveMemberDialogProps {
   onConfirm: () => Promise<unknown>
 }
 
-/** 移出租户的二次确认(账号本身保留)。结构同 DeleteUserDialog。 */
+/** 移出租户的二次确认(账号本身保留)。 */
 export function RemoveMemberDialog({ member: memberProp, open, onOpenChange, onConfirm }: RemoveMemberDialogProps) {
   const { t } = useTranslation('common')
   // 打开时快照:关闭时调用方把目标清成 null,关闭动画期间名字不该变空。
   const member = useOpenSnapshot(open, memberProp)
-  const [pending, setPending] = useState(false)
   const name = member ? (member.display_name ?? '') || member.username : ''
 
-  async function handleConfirm() {
-    setPending(true)
-    try {
-      await onConfirm()
-    }
-    catch (error) {
-      toast.error(getErrorMessage(error))
-      return
-    }
-    finally {
-      setPending(false)
-    }
-    toast.success(t('members.remove.success'))
-    onOpenChange(false)
-  }
-
   return (
-    <AlertDialog
-      // cadenza 的 AlertDialog 默认点外面就关(见 DeleteUserDialog),确认框要显式关掉这条。
-      disablePointerDismissal
+    <ConfirmDialog
+      confirmLabel={t('members.remove.confirm')}
+      description={t('members.remove.description', { name })}
       open={open}
+      successMessage={t('members.remove.success')}
+      title={t('members.remove.title')}
+      onConfirm={onConfirm}
       onOpenChange={onOpenChange}
-    >
-      <AlertDialogPopup size='sm'>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t('members.remove.title')}</AlertDialogTitle>
-          <AlertDialogDescription>{t('members.remove.description', { name })}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogClose
-            disabled={pending}
-            render={<Button variant='outline' />}
-          >
-            {t('action.cancel')}
-          </AlertDialogClose>
-          {/* 确认键不是 AlertDialogClose:失败要留在原地重试,成功由 handleConfirm 关。 */}
-          <Button
-            onClick={() => {
-              void handleConfirm()
-            }}
-            pending={pending}
-            variant='destructive'
-          >
-            {t('members.remove.confirm')}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogPopup>
-    </AlertDialog>
+    />
   )
 }

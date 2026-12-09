@@ -41,7 +41,9 @@ function renderTable(handlers: Handlers, data: AdminUserView[] = [fakeUser()]) {
   return render(
     <UserTable
       data={data}
+      isError={false}
       isLoading={false}
+      onRetry={noop}
       limit={20}
       page={1}
       total={1}

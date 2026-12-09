@@ -47,11 +47,14 @@ function TapeRow({ e, fresh }: { e: AuthEvent, fresh: boolean }) {
 }
 
 export function EventTape({
+  connected,
   events,
   paused,
   onTogglePaused,
   freshId,
 }: {
+  /** 事件流此刻是通的;没通又没暂停时按「连接中」显示。 */
+  connected: boolean
   events: AuthEvent[]
   paused: boolean
   onTogglePaused: () => void
@@ -75,7 +78,7 @@ export function EventTape({
           className='flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-[0.7rem] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
           aria-pressed={!paused}
         >
-          {!paused
+          {!paused && connected
             ? (
                 <span className='relative flex size-2'>
                   <span className='absolute inline-flex size-full animate-ping rounded-full bg-auth-success opacity-70 motion-reduce:hidden' />
@@ -83,9 +86,11 @@ export function EventTape({
                 </span>
               )
             : (
-                <span className='size-2 rounded-full bg-muted-foreground' />
+                <span className={cn('size-2 rounded-full bg-muted-foreground', !paused && 'motion-safe:animate-pulse')} />
               )}
-          {!paused ? t('authLog.tape.live') : t('authLog.tape.paused')}
+          {paused
+            ? t('authLog.tape.paused')
+            : connected ? t('authLog.tape.live') : t('authLog.tape.connecting')}
         </button>
       </CardHeader>
 

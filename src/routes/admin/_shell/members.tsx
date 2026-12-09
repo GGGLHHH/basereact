@@ -1,26 +1,22 @@
 import type { SearchSchemaInput } from '@tanstack/react-router'
+import type { PagedSearch } from '@/lib/search-params'
 import { UsersRoundIcon } from '@gedatou/cadenza-icons'
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 
-import { intInRange, nonBlank, parseSearch } from '@/lib/search-params'
+import { nonBlank, PAGED_SEARCH_DEFAULTS, pagedSearchParsers, parseSearch } from '@/lib/search-params'
 
 import { MembersPage } from './-members-page'
 
-const SEARCH_DEFAULTS = { page: 1, size: 20 }
-
-interface MembersSearch {
-  page: number
-  size: number
+interface MembersSearch extends PagedSearch {
   q?: string
 }
 
-// 非法、缺失一律回默认值;size 上限对齐后端 clamp [1,100]。
+// 非法、缺失一律回默认值。
 // q = 用户名 + 显示名模糊搜索(走 search 投影;未接 search 后端时后端 422)。
 // 不用 zod,原因见 lib/search-params.ts。
 function validateMembersSearch(search: Partial<MembersSearch> & SearchSchemaInput): MembersSearch {
   return parseSearch<MembersSearch>(search, {
-    page: value => intInRange(value, { fallback: SEARCH_DEFAULTS.page, min: 1 }),
-    size: value => intInRange(value, { fallback: SEARCH_DEFAULTS.size, max: 100, min: 1 }),
+    ...pagedSearchParsers,
     q: nonBlank,
   })
 }
@@ -32,7 +28,7 @@ function validateMembersSearch(search: Partial<MembersSearch> & SearchSchemaInpu
 export const Route = createFileRoute('/admin/_shell/members')({
   component: MembersPage,
   search: {
-    middlewares: [stripSearchParams(SEARCH_DEFAULTS)],
+    middlewares: [stripSearchParams(PAGED_SEARCH_DEFAULTS)],
   },
   validateSearch: validateMembersSearch,
   staticData: {

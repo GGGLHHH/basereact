@@ -38,6 +38,24 @@ export function intInRange(
   return value >= min && value <= max ? value : fallback
 }
 
+/** 数字分页列表的 search:页码 + 每页行数。 */
+export interface PagedSearch {
+  page: number
+  size: number
+}
+
+/**
+ * 分页 search 的默认值。解析(下面的 pagedSearchParsers)与路由的 `stripSearchParams` 用同一份 ——
+ * 两处对不上的话,URL 里的默认参数就清不掉。
+ */
+export const PAGED_SEARCH_DEFAULTS: PagedSearch = { page: 1, size: 20 }
+
+/** 给 {@link parseSearch} 展开用的 page / size 两键。size 上限对齐后端 clamp [1,100]。 */
+export const pagedSearchParsers: { [K in keyof PagedSearch]: (value: unknown) => number } = {
+  page: value => intInRange(value, { fallback: PAGED_SEARCH_DEFAULTS.page, min: 1 }),
+  size: value => intInRange(value, { fallback: PAGED_SEARCH_DEFAULTS.size, max: 100, min: 1 }),
+}
+
 /** 是 options 之一才取用,否则回 fallback。 */
 export function oneOf<const T extends string>(value: unknown, options: readonly T[], fallback: T): T {
   const allowed: readonly unknown[] = options

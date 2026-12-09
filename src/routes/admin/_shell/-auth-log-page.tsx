@@ -2,10 +2,11 @@ import type { AuthOutcome } from './-auth-log/types'
 import { ClockIcon } from '@gedatou/cadenza-icons'
 import { SearchField, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@gedatou/cadenza-ui'
 import { getRouteApi } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AuthEventTable } from '@/business/auth-log/table'
+import { pagedTableState, pageHandlers } from '@/components/table/pagination'
 
 import { ActivityChart } from './-auth-log/activity-chart'
 import { Breakdowns } from './-auth-log/breakdowns'
@@ -28,16 +29,13 @@ export function AuthLogPage() {
   const { t } = useTranslation('common')
   const stats = useAuthEventsStats()
   const list = useAuthEventsList(80)
-  const stream = useAuthEventStream()
-
-  // EventSource 拿不到响应状态码,连续失败几次分不清是网络抖一下还是会话真死了。借道
-  // 一个已有的 ky 请求(stats.refetch)探一次——401 会走 api-client.ts 现成的刷新/跳登录
-  // 梯子,SSE 自己的自动重连也会跟着恢复;真只是网络问题,这次探测也就白打一次,不影响什么。
-  useEffect(() => {
-    if (stream.errorStreak >= 3) {
+  const stream = useAuthEventStream({
+    // 断线期间的事件流里没有:重取快照,数字和列表才接得上。
+    onResumed: () => {
       void stats.refetch()
-    }
-  }, [stream.errorStreak, stats])
+      void list.refetch()
+    },
+  })
 
   // tape 用 stream.events 原始未节流,事件到达即刻上 tape(乐观、不等)。
   // KPI/图表/分布这层重算+重渲染较贵,吃节流后的版本(见 use-live.ts 的 useThrottledEvents)。
@@ -56,7 +54,8 @@ export function AuthLogPage() {
   // 事件表:**服务端**过滤(`q` 联合模糊搜 actor/identifier/ip + `outcome` 状态)+ offset 分页 + total
   // ——全历史检索,取代对近期流的内存过滤。page/size 进 URL search(同 users 路由);q/outcome 本地态
   // (不进 URL),`q` 由 SearchField 去抖后回填。表纯展示,数据由这层注入。
-  const { page, size } = routeApi.useSearch()
+  const search = routeApi.useSearch()
+  const { page, size } = search
   const navigate = routeApi.useNavigate()
   const [outcome, setOutcome] = useState<'all' | AuthOutcome>('all')
   const [q, setQ] = useState('')
@@ -68,12 +67,11 @@ export function AuthLogPage() {
 
   // 过滤变化回第一页;保留 size。翻页 / 改每页行数只换 search,resetScroll:false 留在原地,
   // 不让路由把后台主滚动区拉回顶部(新页面才回顶,见 router.tsx 的 scrollToTopSelectors)。
-  const goPage = (p: number) => void navigate({ resetScroll: false, search: prev => ({ ...prev, page: p }) })
+  const update = (patch: Partial<typeof search>) =>
+    void navigate({ resetScroll: false, search: prev => ({ ...prev, ...patch }) })
 
   const table = useAuthEventsPage({ page, size, q, outcome })
   const pageRows = useMemo(() => (table.data?.items ?? []).map(toAuthEvent), [table.data])
-  const pageInfo = table.data?.page_info
-  const total = pageInfo?.mode === 'offset' ? (pageInfo.total ?? 0) : 0
 
   return (
     <div className='flex flex-col gap-4'>
@@ -115,6 +113,7 @@ export function AuthLogPage() {
           <div className='lg:absolute lg:inset-0'>
             <EventTape
               events={recent}
+              connected={stream.connected}
               paused={stream.paused}
               onTogglePaused={stream.togglePaused}
               freshId={stream.freshId}
@@ -132,7 +131,7 @@ export function AuthLogPage() {
             <SearchField
               onQueryValueChange={(v) => {
                 setQ(v ?? '')
-                goPage(1)
+                update({ page: 1 })
               }}
               placeholder={t('authLog.table.search')}
               className='w-44'
@@ -147,7 +146,7 @@ export function AuthLogPage() {
                 if (v === null)
                   return
                 setOutcome(v)
-                goPage(1)
+                update({ page: 1 })
               }}
             >
               <SelectTrigger
@@ -170,15 +169,11 @@ export function AuthLogPage() {
           </div>
         </div>
         <AuthEventTable
+          {...pagedTableState(table)}
+          {...pageHandlers(update)}
           data={pageRows}
-          isLoading={table.isPending}
           limit={size}
           page={page}
-          total={total}
-          onLimitChange={(l) => {
-            void navigate({ resetScroll: false, search: { page: 1, size: l } })
-          }}
-          onPageChange={goPage}
         />
       </div>
     </div>

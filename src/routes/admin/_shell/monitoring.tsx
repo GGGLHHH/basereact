@@ -1,9 +1,10 @@
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import type { Service } from '@/generated/api-types'
+import type { PagedSearch } from '@/lib/search-params'
 import { ActivityIcon } from '@gedatou/cadenza-icons'
 import { createFileRoute } from '@tanstack/react-router'
 
-import { intInRange, oneOf, parseSearch, stringOr } from '@/lib/search-params'
+import { oneOf, pagedSearchParsers, parseSearch, stringOr } from '@/lib/search-params'
 
 import { MonitoringPage } from './-monitoring-page'
 
@@ -14,7 +15,7 @@ const LEVELS = ['all', 'ERROR'] as const
 const SERVICE_FILTERS = ['all', 'app', 'idm', 'web'] as const satisfies readonly ('all' | Service)[]
 const SPANS = ['1h', '24h', '7d', '15d'] as const
 
-interface MonitoringSearch {
+interface MonitoringSearch extends PagedSearch {
   tab: (typeof TABS)[number]
   range: (typeof RANGES)[number]
   level: (typeof LEVELS)[number]
@@ -24,8 +25,6 @@ interface MonitoringSearch {
   span: (typeof SPANS)[number]
   from?: string
   to?: string
-  page: number
-  size: number
 }
 
 // 标签页 / 时间范围 / 日志筛选都进 URL search:能分享、能后退,刷新不丢。非法、缺失都回默认。
@@ -41,8 +40,7 @@ function validateMonitoringSearch(search: Partial<MonitoringSearch> & SearchSche
     span: value => oneOf(value, SPANS, '24h'),
     from: value => stringOr(value, undefined),
     to: value => stringOr(value, undefined),
-    page: value => intInRange(value, { fallback: 1, min: 1 }),
-    size: value => intInRange(value, { fallback: 20, max: 100, min: 1 }),
+    ...pagedSearchParsers,
   })
 }
 

@@ -1,20 +1,9 @@
 import type { TenantView } from '@/generated/api-types'
-import {
-  AlertDialog,
-  AlertDialogClose,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogPopup,
-  AlertDialogTitle,
-  Button,
-} from '@gedatou/cadenza-ui'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
 import { useUpdateTenant } from '@/api/tenants'
+import { ConfirmDialog } from '@/components/feedback/confirm-dialog'
 import { useOpenSnapshot } from '@/hooks/use-open-snapshot'
-import { getErrorMessage } from '@/lib/api-client'
 import { DEFAULT_TENANT_ID } from '@/lib/default-tenant'
 import { useCurrentTenantId } from '@/lib/use-current-session'
 
@@ -46,71 +35,36 @@ export function TenantStatusDialog({ tenant: tenantProp, open, onOpenChange }: T
         ? t('tenants.suspend.warningCurrent')
         : null
 
-  async function handleConfirm() {
-    if (!tenant) {
-      return
-    }
-    try {
-      await update.mutateAsync({
-        id: tenant.id,
-        request: { name: tenant.name, status: suspending ? 'suspended' : 'active' },
-      })
-    }
-    catch (error) {
-      toast.error(getErrorMessage(error))
-      return
-    }
-    toast.success(suspending ? t('tenants.suspend.success') : t('tenants.resume.success'))
-    onOpenChange(false)
-  }
-
   return (
-    <AlertDialog
-      // cadenza 的 AlertDialog 默认点外面就关(见 DeleteUserDialog),确认框要显式关掉这条。
-      disablePointerDismissal
+    <ConfirmDialog
+      confirmLabel={suspending ? t('tenants.suspend.confirm') : t('tenants.resume.confirm')}
+      description={suspending
+        ? t('tenants.suspend.description', { name })
+        : t('tenants.resume.description', { name })}
       open={open}
+      successMessage={suspending ? t('tenants.suspend.success') : t('tenants.resume.success')}
+      title={suspending ? t('tenants.suspend.title') : t('tenants.resume.title')}
+      variant={suspending ? 'destructive' : 'default'}
+      onConfirm={async () => {
+        if (tenant) {
+          await update.mutateAsync({
+            id: tenant.id,
+            request: { name: tenant.name, status: suspending ? 'suspended' : 'active' },
+          })
+        }
+      }}
       onOpenChange={onOpenChange}
     >
-      <AlertDialogPopup size='sm'>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            {suspending ? t('tenants.suspend.title') : t('tenants.resume.title')}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {suspending
-              ? t('tenants.suspend.description', { name })
-              : t('tenants.resume.description', { name })}
-          </AlertDialogDescription>
-          {warning === null
-            ? null
-            : (
-                <p
-                  className='rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive'
-                  role='alert'
-                >
-                  {warning}
-                </p>
-              )}
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogClose
-            disabled={update.isPending}
-            render={<Button variant='outline' />}
-          >
-            {t('action.cancel')}
-          </AlertDialogClose>
-          {/* 确认键不是 AlertDialogClose:失败留在原地重试,成功由 handleConfirm 关。 */}
-          <Button
-            onClick={() => {
-              void handleConfirm()
-            }}
-            pending={update.isPending}
-            variant={suspending ? 'destructive' : 'default'}
-          >
-            {suspending ? t('tenants.suspend.confirm') : t('tenants.resume.confirm')}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogPopup>
-    </AlertDialog>
+      {warning === null
+        ? null
+        : (
+            <p
+              className='rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive'
+              role='alert'
+            >
+              {warning}
+            </p>
+          )}
+    </ConfirmDialog>
   )
 }

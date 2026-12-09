@@ -11,7 +11,7 @@ import { DeleteUserDialog } from '@/business/user/delete-user-dialog'
 import { canManageAccount, PLATFORM_ROLE_NAMES, ROLE_LABEL_KEYS } from '@/business/user/roles'
 import { UserTable } from '@/business/user/table'
 import { HostHoverIcon, PlayOnHover } from '@/components/icon-motion'
-import { toDataPagination } from '@/components/table/pagination'
+import { pagedTableState, pageHandlers } from '@/components/table/pagination'
 import { Separator } from '@/components/ui/separator'
 import { useMyPermissions } from '@/lib/use-access-policy'
 import { cn } from '@/lib/utils'
@@ -21,20 +21,21 @@ import { cn } from '@/lib/utils'
 const routeApi = getRouteApi('/admin/_shell/users/')
 
 export function UsersPage() {
-  const { page, size, q, role } = routeApi.useSearch()
+  const search = routeApi.useSearch()
+  const { page, size, q, role } = search
   const navigate = routeApi.useNavigate()
+  // 翻页 / 搜索 / 筛选只换 search,留在原位(见 router.tsx 的滚动约定);合并补丁,别的条件不动。
+  const update = (patch: Partial<typeof search>) =>
+    void navigate({ resetScroll: false, search: prev => ({ ...prev, ...patch }) })
   const { t } = useTranslation('common')
   // role 存角色名:直接喂后端 filter(RoleName),也是选择器候选的键。
-  const { data, isPending } = useUsers({ page, size, q, role })
+  const users = useUsers({ page, size, q, role })
   // 角色筛选的候选 = 全部平台角色(账号列表的角色列就是平台角色),不用 /roles 目录 —— 那只列
   // 「调用者能授出的」,平台管理员拿到的是空目录,却仍要能按 superadmin / 平台管理员筛。
   const roleFilterOptions = useMemo<RoleView[]>(
     () => PLATFORM_ROLE_NAMES.map(name => ({ display_name: t(ROLE_LABEL_KEYS[name]), id: name, name })),
     [t],
   )
-  // PageInfo(union)→ 分页器 total 走 ACL(见 table/pagination),免手搓 union 窄化。
-  const { total } = toDataPagination(data?.page_info)
-
   const roleCount = role?.length ?? 0
 
   // 待删目标即弹窗开合信号;删除成功由列表失效自动刷新(DeleteUserDialog 内 invalidate)。
@@ -58,9 +59,7 @@ export function UsersPage() {
             placeholder={t('users.searchPlaceholder')}
             defaultValue={q}
             // q 变即回第 1 页;SearchField 已归一化(trim 后空串 → undefined)。
-            onQueryValueChange={(next) => {
-              void navigate({ resetScroll: false, search: prev => ({ ...prev, page: 1, q: next }) })
-            }}
+            onQueryValueChange={next => update({ page: 1, q: next })}
           />
           <RoleInfiniteSelect
             commitOnClose
@@ -70,14 +69,7 @@ export function UsersPage() {
             // 候选的 id 就是角色名(固定闭集)→ 直接存名字。
             onValueChange={(items) => {
               const picked = items.map(r => r.name)
-              void navigate({
-                resetScroll: false,
-                search: prev => ({
-                  ...prev,
-                  page: 1,
-                  role: picked.length > 0 ? picked : undefined,
-                }),
-              })
+              update({ page: 1, role: picked.length > 0 ? picked : undefined })
             }}
             slots={(
               <InfiniteSelectFooter>
@@ -116,23 +108,14 @@ export function UsersPage() {
         </PlayOnHover>
       </div>
       <UserTable
-        data={data?.items ?? []}
-        isLoading={isPending}
+        {...pagedTableState(users)}
+        {...pageHandlers(update)}
         limit={size}
         page={page}
-        total={total}
         canManage={canManage}
         onDelete={setDeleteTarget}
         onEdit={(user) => {
           void navigate({ params: { userId: user.id }, to: '/admin/users/$userId/edit' })
-        }}
-        onLimitChange={(limit) => {
-          // 必须 spread prev:整体替换 search 会把搜索词与筛选条件一起抹掉
-          // (下面的 onPageChange 一直是对的,这条一直不是)。
-          void navigate({ resetScroll: false, search: prev => ({ ...prev, page: 1, size: limit }) })
-        }}
-        onPageChange={(nextPage) => {
-          void navigate({ resetScroll: false, search: prev => ({ ...prev, page: nextPage }) })
         }}
         onRowClick={goDetail}
         onView={goDetail}
