@@ -263,6 +263,27 @@ describe('session changes are broadcast to other tabs', () => {
     expect(h.broadcast.mock.calls).toEqual([['logout'], ['logout'], ['logout']])
   })
 
+  // 先清缓存再离开的话,还挂着的组件会以失效的会话重新取数:一串 401,再触发刷新。
+  it.each([
+    ['logout', undefined, '/admin/login'],
+    ['logout to a public page', '/frontend/home' as const, '/frontend/home'],
+  ])('%s leaves the page before clearing the cache', async (_name, to, target) => {
+    vi.mocked(logout).mockResolvedValue(undefined)
+    const client = makeClient()
+    client.setQueryData(queryKeys.widgets.list(), { items: ['row-of-ended-session'] })
+    let cachedAtNavigate: unknown
+    h.navigate.mockImplementation(async () => {
+      cachedAtNavigate = client.getQueryData(queryKeys.widgets.list())
+    })
+
+    await renderHook(() => useLogout({ to }), { wrapper: wrapper(client) }).result.current.mutateAsync()
+
+    expect(h.navigate).toHaveBeenCalledExactlyOnceWith({ to: target })
+    expect(cachedAtNavigate).toEqual({ items: ['row-of-ended-session'] })
+    expect(client.getQueryData(queryKeys.widgets.list())).toBeUndefined()
+    expect(client.getQueryData(queryKeys.admin.auth.me())).toBeNull()
+  })
+
   it('does not broadcast when login or logout fails', async () => {
     vi.mocked(adminLogin).mockRejectedValue(new Error('bad credentials'))
     vi.mocked(logout).mockRejectedValue(new Error('network'))
@@ -272,6 +293,8 @@ describe('session changes are broadcast to other tabs', () => {
       renderHook(() => useAdminLogin(), { wrapper: wrapper(client) }).result.current.mutateAsync({ identifier: 'a', password: 'b' }),
     ).rejects.toThrow()
     await expect(renderHook(() => useLogout(), { wrapper: wrapper(client) }).result.current.mutateAsync()).rejects.toThrow()
+    // 没登出成:会话还在,也不跳走。
+    expect(h.navigate).not.toHaveBeenCalled()
 
     expect(h.broadcast).not.toHaveBeenCalled()
   })

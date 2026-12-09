@@ -3,10 +3,12 @@ import { DropdownMenu, DropdownMenuGroup, DropdownMenuGroupLabel, DropdownMenuIt
 import { useNavigate } from '@tanstack/react-router'
 
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { useLogout } from '@/api/auth'
 import { useMyProfile } from '@/api/profile'
 import { PlayOnHover } from '@/components/icon-motion'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { getErrorMessage } from '@/lib/api-client'
 import { nameInitials } from '@/lib/display-name'
 
 export function NavUser({
@@ -31,11 +33,8 @@ export function NavUser({
   const fallback = nameInitials(displayName === '' ? user.name : displayName)
 
   function handleLogout() {
-    // 登出接口失败也照样去登录页:本地会话状态已不可信。
-    void logout
-      .mutateAsync()
-      .catch(() => undefined)
-      .finally(() => void navigate({ to: '/admin/login' }))
+    // 成功后的清理和跳转由 useLogout 负责;失败时会话还在,留在原页说明原因。
+    logout.mutate(undefined, { onError: error => toast.error(getErrorMessage(error)) })
   }
 
   return (

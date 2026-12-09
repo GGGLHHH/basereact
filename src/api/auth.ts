@@ -7,6 +7,7 @@ import type {
   RegisterRequest,
   UserResponse,
 } from '@/generated/api-types'
+import type { SessionExit } from '@/lib/session-sync'
 
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
@@ -160,53 +161,40 @@ export function useRegister() {
   })
 }
 
-export function useLogout() {
+/**
+ * 本账号的会话已在后端结束(登出 / 全部登出 / 改密码 / 注销账号):广播给其他标签页,再按 leaveEndedSession 的
+ * 顺序离开当前页(先导航再清缓存,理由见 lib/session-sync.ts)。跳转由这里负责,调用方不必再 navigate。
+ */
+function useLeaveSession(to?: SessionExit): () => Promise<void> {
   const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: () => logoutApi({}),
-    onSuccess: () => {
-      queryClient.clear()
-      // 显式匿名标记:守卫见 null 直接转登录,不再发探针(避免登出后 401→refresh 连环)。
-      queryClient.setQueryData(queryKeys.admin.auth.me(), null)
-      // 共享 cookie 已清:其他标签页也回登录页。
-      broadcastSessionChanged('logout')
-    },
-  })
+  const router = useRouter()
+  return async () => {
+    // 共享 cookie 已清:其他标签页也回登录页。
+    broadcastSessionChanged('logout')
+    await leaveEndedSession(queryClient, router, to)
+  }
+}
+
+/** 登出。成功后离开当前页:默认回所在 surface 的登录页,前台这类要留在公开页的给 `to`。失败时会话还在,不跳转。 */
+export function useLogout({ to }: { to?: SessionExit } = {}) {
+  return useMutation({ mutationFn: () => logoutApi({}), onSuccess: useLeaveSession(to) })
 }
 
 export function useLogoutAll() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: () => logoutAllApi({}),
-    onSuccess: () => {
-      queryClient.clear()
-      queryClient.setQueryData(queryKeys.admin.auth.me(), null)
-      broadcastSessionChanged('logout')
-    },
-  })
+  return useMutation({ mutationFn: () => logoutAllApi({}), onSuccess: useLeaveSession() })
 }
 
 /**
  * 改密码:后端撤销该账号的**全部**会话并清掉 auth cookie —— 本页的会话也随之结束,同登出。
- * 成功后广播 logout(其他标签页回登录页),本页按 leaveEndedSession 的顺序离开:先写匿名标记 →
- * 回所在 surface 的登录页(卸掉当前页面)→ 再清缓存。先 clear() 的话,导航途中重渲染的组件会以
- * 已失效的会话再发请求,401 触发刷新梯和「会话过期」提示(见 lib/session-sync.ts)。
- * 跳转由本 hook 负责,调用方不必再 navigate。
  *
  * 旧密码错:后端回 401 `invalid_credentials`(不是会话过期的 `unauthorized`),拦截器原样交给调用方 ——
  * 不刷新、不跳登录页、不清缓存,会话照旧;调用方从 mutation 的 error 里拿到它自己提示
  * (`error.code === INVALID_CREDENTIALS_CODE`,见 lib/api-client.ts)。
  */
 export function useChangePassword() {
-  const queryClient = useQueryClient()
-  const router = useRouter()
   return useMutation({
     mutationFn: (request: ChangePasswordRequest) => changePasswordApi({ body: request }),
-    onSuccess: async () => {
-      // 共享 cookie 已清:其他标签页也回登录页。
-      broadcastSessionChanged('logout')
-      await leaveEndedSession(queryClient, router)
-    },
+    onSuccess: useLeaveSession(),
   })
 }
 
@@ -214,14 +202,8 @@ export function useChangePassword() {
  * 注销账号(要密码确认)。密码错同改密码:401 `invalid_credentials` 交给调用方,会话照旧、不跳转。
  */
 export function useDeleteMe() {
-  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (request: DeleteMeRequest) => deleteMeApi({ body: request }),
-    onSuccess: () => {
-      queryClient.clear()
-      queryClient.setQueryData(queryKeys.admin.auth.me(), null)
-      // 账号没了,会话随之结束:同登出。
-      broadcastSessionChanged('logout')
-    },
+    onSuccess: useLeaveSession(),
   })
 }

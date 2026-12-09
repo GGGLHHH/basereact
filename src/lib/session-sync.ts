@@ -94,14 +94,18 @@ export async function refreshSession(
 
 const FRONTEND_LOGIN_ROUTE = '/frontend/login' satisfies LinkProps['to']
 
+/** 会话结束后能去的页面,都是匿名可达的。 */
+export type SessionExit = Extract<LinkProps['to'], '/frontend/home' | typeof FRONTEND_LOGIN_ROUTE | typeof LOGIN_ROUTE>
+
 function markAnonymous(queryClient: QueryClient): void {
   queryClient.setQueryData(queryKeys.admin.auth.me(), null)
   queryClient.setQueryData(queryKeys.auth.me(), null)
 }
 
 /**
- * 会话已在别的标签页结束(登出 / 全部登出 / 注销账号):回所在 surface 的登录页,丢掉全部缓存,
- * 留下显式匿名标记(守卫见 null 直转登录,不再发注定 401 的探针)。
+ * 会话已经结束(本页或别的标签页登出 / 全部登出 / 改密码 / 注销账号):离开当前页,丢掉全部缓存,
+ * 留下显式匿名标记(守卫见 null 直转登录,不再发注定 401 的探针)。默认去所在 surface 的登录页,
+ * 前台登出这类要留在公开页的用 `to` 指定。
  *
  * 顺序有讲究:先写匿名标记(登录页的 guest 闸见到缓存里的旧用户会把人弹回首页)→ 导航(卸掉
  * 当前页面,上一个会话的数据离开屏幕)→ 再 clear()。反过来先 clear() 的话,导航途中重渲染的
@@ -109,12 +113,13 @@ function markAnonymous(queryClient: QueryClient): void {
  */
 export async function leaveEndedSession(
   queryClient: QueryClient,
-  router: { navigate: (options: { to: typeof LOGIN_ROUTE | typeof FRONTEND_LOGIN_ROUTE }) => Promise<unknown>, state: { location: { pathname: string } } },
+  router: { navigate: (options: { to: SessionExit }) => Promise<unknown>, state: { location: { pathname: string } } },
+  to?: SessionExit,
 ): Promise<void> {
   await queryClient.cancelQueries()
   markAnonymous(queryClient)
   const pathname = router.state.location.pathname
-  const target = pathname.startsWith('/frontend') ? FRONTEND_LOGIN_ROUTE : LOGIN_ROUTE
+  const target = to ?? (pathname.startsWith('/frontend') ? FRONTEND_LOGIN_ROUTE : LOGIN_ROUTE)
   if (pathname !== target) {
     await router.navigate({ to: target })
   }

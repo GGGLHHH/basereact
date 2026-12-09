@@ -1,9 +1,11 @@
 import { Button } from '@gedatou/cadenza-ui'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { useLogout } from '@/api/auth'
 import { NoTenantView } from '@/components/no-tenant-state'
+import { getErrorMessage } from '@/lib/api-client'
 
 // 后台的「没有当前组织」:在 _shell 之外(壳的准入探针对这种账号就是 403
 // tenant_required,进不了壳)。属于组织(平台上下文里只属于 1 个时没有切换器)→ 列出来选一个进入;
@@ -15,11 +17,8 @@ export function AdminNoTenantPage() {
   const logout = useLogout()
 
   function handleLogout() {
-    // 登出接口失败也照样去登录页:本地会话状态已不可信(同 NavUser)。
-    void logout
-      .mutateAsync()
-      .catch(() => undefined)
-      .finally(() => void navigate({ to: '/admin/login' }))
+    // 同 NavUser:成功后的清理和跳转由 useLogout 负责;失败时会话还在,留在原页说明原因。
+    logout.mutate(undefined, { onError: error => toast.error(getErrorMessage(error)) })
   }
 
   return (

@@ -15,7 +15,7 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('@/api/auth', () => ({
-  useLogout: () => ({ isPending: false, mutateAsync: h.logout }),
+  useLogout: () => ({ isPending: false, mutate: h.logout }),
   useMyTenants: (options?: unknown) => {
     h.tenantsOptions(options)
     return h.tenants
@@ -51,13 +51,12 @@ describe('adminNoTenantPage', () => {
     expect(h.tenantsOptions).toHaveBeenCalledWith({ soft: true })
   })
 
-  it('logs out and returns to the login page', async () => {
-    h.logout.mockResolvedValue(undefined)
+  // 登出后的清理和跳转在 useLogout 里(api/auth.test.tsx 测)。
+  it('offers logging out', () => {
     render(<AdminNoTenantPage />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
 
-    await waitFor(() => expect(h.navigate).toHaveBeenCalledWith({ to: '/admin/login' }))
     expect(h.logout).toHaveBeenCalledTimes(1)
   })
 

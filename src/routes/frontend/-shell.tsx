@@ -1,15 +1,17 @@
 import { Button } from '@gedatou/cadenza-ui'
 import { useQuery } from '@tanstack/react-query'
-import { Link, Outlet, useNavigate } from '@tanstack/react-router'
+import { Link, Outlet } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 
 import { meSoftQueryOptions, useLogout } from '@/api/auth'
+import { getErrorMessage } from '@/lib/api-client'
 
 export function FrontendShell() {
   const { t } = useTranslation(['common', 'route'])
-  const navigate = useNavigate()
   const { data: me } = useQuery(meSoftQueryOptions)
-  const logout = useLogout()
+  // 登出后离开可能已失权的当前页(如 about),回公开首页。
+  const logout = useLogout({ to: '/frontend/home' })
 
   return (
     <div className='flex min-h-svh flex-col'>
@@ -38,11 +40,8 @@ export function FrontendShell() {
                   <Button
                     variant='outline'
                     size='sm'
-                    onClick={() =>
-                      // 登出后离开可能已失权的当前页(如 about),回公开首页。
-                      logout.mutate(undefined, {
-                        onSuccess: () => void navigate({ to: '/frontend/home' }),
-                      })}
+                    disabled={logout.isPending}
+                    onClick={() => logout.mutate(undefined, { onError: error => toast.error(getErrorMessage(error)) })}
                   >
                     {t('frontend.logout')}
                   </Button>
