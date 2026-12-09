@@ -12,6 +12,7 @@ import { formProps, useAppForm } from '@/components/form'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { getErrorMessage } from '@/lib/api-client'
 import { nameInitials } from '@/lib/display-name'
+import { MAX_UPLOAD_MB } from '@/lib/upload-limit'
 
 import { EditSectionCard } from './section-card'
 
@@ -167,7 +168,7 @@ function ProfileForm({ userId, profile }: { userId: string, profile: ProfileResp
           >
             {t('users.form.changeAvatar')}
           </Button>
-          <p className='text-xs text-muted-foreground'>{t('users.form.avatarHint')}</p>
+          <p className='text-xs text-muted-foreground'>{t('users.form.avatarHint', { max: MAX_UPLOAD_MB })}</p>
         </div>
         <input
           accept='image/*'

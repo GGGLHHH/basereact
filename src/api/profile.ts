@@ -5,6 +5,7 @@ import type {
 } from '@/generated/api-types'
 
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import i18next from 'i18next'
 
 import { patchUserInLists } from '@/api/users'
 import {
@@ -19,6 +20,7 @@ import {
 } from '@/generated/client'
 import { requestJson } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from '@/lib/upload-limit'
 
 // 资料/头像改动会改到 AdminUserView 的富化列(display_name/avatar_url),故也要让用户
 // 列表乐观反映 + 失活:补 detail(userId) 的同时补列表行、再 invalidate(users.all)。
@@ -100,17 +102,25 @@ export function useUpdateUserProfile() {
   })
 }
 
+// 头像表单。超限在这里就拦下,不白传一遍再等 413;抛出的文案直接给用户看(调用方 toast error.message)。
+function avatarForm(file: File): FormData {
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error(i18next.t('upload.tooLarge', { max: MAX_UPLOAD_MB }))
+  }
+  const form = new FormData()
+  form.append('file', file)
+  return form
+}
+
 // 后台传他人头像(POST /admin/auth/users/{id}/avatar,users:admin,multipart)。上传即绑定
 // (auto-bind:后端上传 content(owner=目标用户)+ 立即绑资料),返回更新后的 ProfileResponse。
 // 生成的 setUserAvatar 把 multipart 误当 JSON,故绕过它直接用 requestJson 送 FormData(ky 原生支持)。
 export function useUploadUserAvatar(userId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (file: File) => {
-      const form = new FormData()
-      form.append('file', file)
+    mutationFn: async (file: File) => {
       return requestJson<ProfileResponse>(buildSetUserAvatarPath({ id: userId }), {
-        body: form,
+        body: avatarForm(file),
         method: 'POST',
       })
     },
@@ -128,11 +138,9 @@ export function useUploadUserAvatar(userId: string) {
 export function useUploadAvatar() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (file: File) => {
-      const form = new FormData()
-      form.append('file', file)
+    mutationFn: async (file: File) => {
       return requestJson<ProfileResponse>(buildUploadMyAvatarPath(), {
-        body: form,
+        body: avatarForm(file),
         method: 'POST',
       })
     },

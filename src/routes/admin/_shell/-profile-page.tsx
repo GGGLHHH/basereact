@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { getErrorMessage } from '@/lib/api-client'
 import { nameInitials } from '@/lib/display-name'
+import { MAX_UPLOAD_MB } from '@/lib/upload-limit'
 
 // 页面组件独立成非路由文件(`-` 前缀不进路由生成),路由文件保持薄:既能
 // 被测试直接 import,又不触发 tanstack-router 的"路由文件多导出破坏代码分割"告警。
@@ -126,7 +127,7 @@ export function ProfilePage() {
             >
               {t('profile.changeAvatar')}
             </Button>
-            <p className='text-xs text-muted-foreground'>{t('profile.avatarHint')}</p>
+            <p className='text-xs text-muted-foreground'>{t('profile.avatarHint', { max: MAX_UPLOAD_MB })}</p>
           </div>
           <input
             ref={fileInputRef}

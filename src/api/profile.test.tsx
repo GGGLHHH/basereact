@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getMyProfile, putMyProfile } from '@/generated/client'
 import { requestJson } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
+import { MAX_UPLOAD_BYTES } from '@/lib/upload-limit'
 
 import { profileQueryOptions, useMyProfile, useUpdateProfile, useUploadAvatar } from './profile'
 
@@ -116,5 +117,14 @@ describe('useUploadAvatar', () => {
     // 上传即绑定:返回的就是更新后的资料,侧栏头像即刻换新。
     expect(out).toBe(bound)
     expect(client.getQueryData(queryKeys.profile.me())).toEqual(bound)
+  })
+
+  it('rejects a file over the limit without uploading it', async () => {
+    const { result } = renderHook(() => useUploadAvatar(), { wrapper: wrapper(makeClient()) })
+    const file = new File(['x'], 'big.png', { type: 'image/png' })
+    Object.defineProperty(file, 'size', { value: MAX_UPLOAD_BYTES + 1 })
+
+    await expect(result.current.mutateAsync(file)).rejects.toThrow('The limit is 10 MB')
+    expect(requestJson).not.toHaveBeenCalled()
   })
 })

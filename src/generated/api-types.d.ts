@@ -246,7 +246,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 后台传某用户头像(multipart 表单,`file` 部分为图片)。上传即绑定(auto-bind):
+         * 后台传某用户头像(multipart 表单,`file` 部分为图片,**最大 10 MiB**)。上传即绑定(auto-bind):
          *     content owner = 目标用户,保留现有 display_name/phone,返回更新后的资料。归 `users:admin`。
          */
         post: operations["set_user_avatar"];
@@ -578,8 +578,8 @@ export interface paths {
         put?: never;
         /**
          * 一次性上传(multipart/form-data):建 content + object 行、推字节、同步元数据、翻状态。需 `contents:write`。
-         *     表单字段:`file`(必填,带 filename + content-type)、`name`、`tags`(逗号分隔)、`document_type`。
-         *     内容落当前租户(令牌里的租户)。
+         *     表单字段:`file`(必填,带 filename + content-type,**最大 10 MiB**)、`name`、`tags`(逗号分隔)、`document_type`。
+         *     内容落当前租户(令牌里的租户)。更大的文件走两步上传(`contents/upload-url`,字节直传对象存储)。
          */
         post: operations["upload_content"];
         delete?: never;
@@ -781,7 +781,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * 传**自己**的头像(multipart 表单,`file` 部分为栅格图)。仅登录,零 perm,不要当前租户。
+         * 传**自己**的头像(multipart 表单,`file` 部分为栅格图,**最大 10 MiB**)。仅登录,零 perm,不要当前租户。
          *     存成个人内容(`ContentScope::Personal`,owner = 本人,不属于任何租户)并立即绑定(保留 display_name / phone),
          *     返回更新后的资料。换下来的旧头像(本人的个人内容)会被 best-effort 软删(见 `upload_and_bind_avatar`)。
          */
@@ -1374,7 +1374,7 @@ export interface components {
          * @description 错误机器码闭集(前端按它分支;闭集生成前端 union,见 closed-enums skill)。
          * @enum {string}
          */
-        ErrorCode: "not_found" | "validation" | "bad_request" | "unauthorized" | "invalid_credentials" | "conflict" | "forbidden" | "tenant_required" | "account_not_found" | "internal" | "timeout" | "rate_limited";
+        ErrorCode: "not_found" | "validation" | "bad_request" | "payload_too_large" | "unauthorized" | "invalid_credentials" | "conflict" | "forbidden" | "tenant_required" | "account_not_found" | "internal" | "unavailable" | "timeout" | "rate_limited";
         /**
          * @description 失败原因闭集。同上头注;`account_locked`/`rate_limited` 目前 emit 侧未产出(预留取值,
          *     闭集只增不改 —— 出现才炸,不提前拒绝合法但暂未使用的取值)。
@@ -3386,6 +3386,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description 文件超过 10 MiB(payload_too_large) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description 缺 file 部分 / 非 image */
             422: {
                 headers: {
@@ -4675,6 +4684,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description 文件超过 10 MiB(payload_too_large) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
             /** @description 缺 file 部分 */
             422: {
                 headers: {
@@ -5398,6 +5416,15 @@ export interface operations {
             };
             /** @description 未认证 */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 文件超过 10 MiB(payload_too_large) */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

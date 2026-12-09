@@ -18,6 +18,7 @@
     },
     "tape": {
       "title": "Event stream",
+      "connecting": "Connecting…",
       "live": "Live",
       "paused": "Paused"
     },
@@ -97,7 +98,8 @@
     "summary": "Showing {{count}} of {{total}}"
   },
   "upload": {
-    "failedWithStatus": "Upload failed with status {{status}}"
+    "failedWithStatus": "Upload failed with status {{status}}",
+    "tooLarge": "The file is too large. The limit is {{max}} MB."
   },
   "form": {
     "togglePassword": "Toggle password visibility"
@@ -137,7 +139,7 @@
     }
   },
   "profile": {
-    "avatarHint": "PNG/JPG, up to a few MB.",
+    "avatarHint": "PNG, JPG, GIF or WebP, up to {{max}} MB.",
     "avatarUploadFailed": "Avatar upload failed",
     "changeAvatar": "Change avatar",
     "description": "Update your name, phone and avatar.",
@@ -195,7 +197,7 @@
     "empty": "No accounts yet",
     "filterRoles": "Roles",
     "form": {
-      "avatarHint": "JPG, PNG, or GIF.",
+      "avatarHint": "PNG, JPG, GIF or WebP, up to {{max}} MB.",
       "avatarUploadFailed": "Avatar upload failed",
       "changeAvatar": "Change avatar",
       "displayNamePlaceholder": "Shown across the app",

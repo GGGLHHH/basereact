@@ -18,6 +18,7 @@
     },
     "tape": {
       "title": "事件流",
+      "connecting": "连接中…",
       "live": "实时",
       "paused": "已暂停"
     },
@@ -97,7 +98,8 @@
     "summary": "本页 {{count}} · 共 {{total}} 条"
   },
   "upload": {
-    "failedWithStatus": "上传失败,状态码 {{status}}"
+    "failedWithStatus": "上传失败,状态码 {{status}}",
+    "tooLarge": "文件太大,上限是 {{max}} MB。"
   },
   "form": {
     "togglePassword": "切换密码可见"
@@ -137,7 +139,7 @@
     }
   },
   "profile": {
-    "avatarHint": "PNG/JPG,最大几 MB。",
+    "avatarHint": "支持 PNG、JPG、GIF、WebP,最大 {{max}} MB。",
     "avatarUploadFailed": "头像上传失败",
     "changeAvatar": "更换头像",
     "description": "更新你的姓名、电话和头像。",
@@ -195,7 +197,7 @@
     "empty": "暂无账号",
     "filterRoles": "角色",
     "form": {
-      "avatarHint": "支持 JPG、PNG 或 GIF。",
+      "avatarHint": "支持 PNG、JPG、GIF、WebP,最大 {{max}} MB。",
       "avatarUploadFailed": "头像上传失败",
       "changeAvatar": "更换头像",
       "displayNamePlaceholder": "全站展示的名称",
