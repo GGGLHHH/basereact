@@ -24,7 +24,9 @@ RUN corepack enable
 # 配置变了,`pnpm run build` 就要先联网把整份 lockfile 重新校验一遍 —— 每次构建多花几十秒,
 # 而且这一步在源码层之后,吃不到层缓存。
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm --version && pnpm install --frozen-lockfile
+# store 挂成构建缓存:lockfile 变了这一层要重跑,但没变的包不用再下载。
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm --version && pnpm install --frozen-lockfile --store-dir /pnpm/store
 
 COPY . .
 # 前端版本号,随错误上报带给后端(baserust-stack 的 build.sh 传前端仓库的提交号;不传就不带)
@@ -33,6 +35,12 @@ ENV VITE_APP_RELEASE=$APP_RELEASE
 # openapi codegen only runs on `vite dev` (command === 'serve'); `vite build`
 # compiles the committed src/generated/* — no backend needed at build time.
 RUN pnpm run build
+
+# --- sourcemaps: 浏览器端的 sourcemap,按版本归档用,不进运行镜像 ---
+# docker build --target sourcemaps --output type=local,dest=<目录> .
+# 各 .map 保持 assets/ 相对路径;用法见 README「还原线上错误的调用栈」。
+FROM scratch AS sourcemaps
+COPY --from=builder /app/.sourcemaps /
 
 # --- runner: distroless (smallest + hardened) ---
 # node runtime only — no shell, no package manager, runs as nonroot (uid 65532).

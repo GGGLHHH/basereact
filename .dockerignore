@@ -1,6 +1,7 @@
 # deps / build output — rebuilt inside the image
 node_modules
 .output
+.sourcemaps
 dist
 dist-ssr
 

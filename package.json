@@ -12,6 +12,7 @@
     "generate": "vg",
     "build": "vite build",
     "start": "node .output/server/index.mjs",
+    "resolve-stack": "node scripts/resolve-stack.mjs",
     "lint": "eslint",
     "fix": "eslint --fix",
     "tsc": "tsc --noEmit",

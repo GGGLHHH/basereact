@@ -23,6 +23,7 @@ pnpm dev               # http://localhost:7621,/api 代理到 BACKEND_ORIGIN(默
 | `pnpm lint` / `pnpm fix` | ESLint 检查 / 自动修复 |
 | `pnpm tsc` | 类型检查 |
 | `pnpm test` | Vitest 单元 / 组件测试(happy-dom) |
+| `pnpm resolve-stack <目录>` | 用 sourcemap 还原线上前端错误的调用栈,见下 |
 | `pnpm check` | `fix` + `tsc` + `test` |
 | `pnpm generate` | 从运行中的后端(`${BACKEND_ORIGIN}/api-docs/openapi.json`)重新生成 `src/generated/*` |
 | `pnpm generate-routes` | 重新生成 `src/routeTree.gen.ts`(`pnpm dev` / `pnpm build` 也会自动重生成) |
@@ -38,9 +39,10 @@ CI(`.github/workflows/ci.yml`)依次跑 lint、tsc、test、build。
 | `src/business/` | 业务组件(表格、弹窗、表单分区) |
 | `src/components/` | 通用组件;`ui/` 是 shadcn 生成、被 `ui-lock.test.ts` 钉住哈希的少数几个,新组件用 cadenza-ui |
 | `src/lib/` | api-client(ky + 401 刷新梯)、路由守卫、菜单、会话同步、错误上报等 |
-| `src/i18n/` | i18next,`en-US` 是基准语言(key 类型从它推导),另有 `zh-CN` |
+| `src/i18n/` | i18next,`en-US` 是基准语言(key 类型从它推导),另有 `zh-CN`。首屏语言由服务端按 cookie / `Accept-Language` 定 |
 | `src/generated/`、`src/routeTree.gen.ts` | 生成文件,不手改 |
-| `.claude/skills/` | 本仓库的写法约定(路由拆分、缓存同步、组件插槽、导航) |
+| `scripts/` | 构建与排错脚本(sourcemap 归档、调用栈还原) |
+| `AGENTS.md`(= `CLAUDE.md`)、`.claude/skills/` | 本仓库的写法约定 |
 
 ## 部署
 
@@ -50,3 +52,15 @@ CI(`.github/workflows/ci.yml`)依次跑 lint、tsc、test、build。
 
 静态资源在构建时预压缩:`.output/public` 里 ≥ 1 KB 的 js / css 等各带一份 `.br` 和 `.gz`(`vite.config.ts` 里 Nitro 的
 `compressPublicAssets`),server 按请求的 `Accept-Encoding` 直接发预压缩文件。SSR 出的 HTML 文档不压缩,要压得在 nginx 上开。
+
+### 还原线上错误的调用栈
+
+后台「系统监控 → 日志」里的前端错误带的是压缩后的调用栈。构建会给浏览器端产物生成 sourcemap,放在 `.sourcemaps/`,
+**不进** `.output/public`(里面是完整源码,不能对外)。用部署包发布时,baserust-stack 的 `scripts/prod/build.sh` 会按前端版本号把它归档到本机;
+单独导出:`docker build --target sourcemaps --output type=local,dest=<目录> .`。
+
+把日志详情里的调用栈存成文件,用同一版本(日志里的 `release`)的 sourcemap 还原:
+
+```bash
+pnpm --silent resolve-stack <sourcemap 目录> < stack.txt
+```

@@ -12,11 +12,14 @@ import { nitro } from 'nitro/vite'
 import { defineConfig, loadEnv } from 'vite'
 import { openapiCodegen } from 'vite-plugin-openapi-codegen'
 
+import { privateSourcemaps } from './scripts/private-sourcemaps.ts'
+
 // 端口不写死:读仓库根的 .env(没有该文件也行,?? 后的兜底即原来的值)。见 .env.example。
 // envDir 用本文件所在目录而非 cwd —— vitest.config.ts 也调本函数,不能假定 cwd。
 // prefix 传 '' = 连非 VITE_ 前缀的也读到(只用于配 dev server / codegen,不进客户端产物)。
 const config = defineConfig(({ command, mode }) => {
-  const env = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), '')
+  const root = fileURLToPath(new URL('.', import.meta.url))
+  const env = loadEnv(mode, root, '')
   const backend = env.BACKEND_ORIGIN ?? 'http://localhost:8137'
 
   return {
@@ -56,6 +59,7 @@ const config = defineConfig(({ command, mode }) => {
         dev: () => process.env.NODE_ENV === 'development' && process.env.VITEST !== 'true',
       }),
       viteReact(),
+      privateSourcemaps(root),
     ],
     server: {
       port: Number(env.FRONTEND_DEV_PORT ?? 7621),
