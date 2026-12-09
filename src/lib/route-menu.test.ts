@@ -4,6 +4,7 @@ import { BlocksIcon, HouseIcon } from '@gedatou/cadenza-icons'
 import { QueryClient } from '@tanstack/react-query'
 
 import { createMemoryHistory, createRouter, isRedirect } from '@tanstack/react-router'
+import i18next from 'i18next'
 import { describe, expect, it } from 'vitest'
 
 import { routeTree } from '../routeTree.gen'
@@ -49,7 +50,7 @@ const routesById = {
 // 登录页/错误页意外混进菜单、嵌套层级构建错位,只有真树能暴露。
 describe('buildAdminMenu with the real route tree', () => {
   const router = createRouter({
-    context: { queryClient: new QueryClient() },
+    context: { i18n: i18next, queryClient: new QueryClient() },
     history: createMemoryHistory(),
     routeTree,
   })

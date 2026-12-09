@@ -2,31 +2,24 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 import { HeadContent, Scripts } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Toaster } from '@/components/feedback/toaster'
 
 import { ThemeProvider } from '@/components/theme-provider'
-import i18next from '@/i18n'
-import { detectInitialLocale } from '@/i18n/config'
+import { migrateStoredLocale } from '@/i18n/config'
 import { installErrorReporting } from '@/lib/error-reporting'
 import { SessionSync } from '@/lib/session-sync'
 
-// SSR 恒以 DEFAULT_LOCALE 出首屏;hydration 后按 localStorage/浏览器语言切换,
-// 避免服务端-客户端首帧不一致(hydration mismatch)。
-function LocaleSync() {
+// 旧版把语言选择存在 localStorage,服务端看不到:搬进 cookie,和这次渲染的语言不同就切过去。
+function StoredLocaleMigration() {
+  const { i18n } = useTranslation()
   useEffect(() => {
-    const locale = detectInitialLocale()
-    if (locale === i18next.language) {
-      return
+    const locale = migrateStoredLocale()
+    if (locale !== undefined && locale !== i18n.language) {
+      void i18n.changeLanguage(locale)
     }
-    // 推迟到 hydration commit 之后:changeLanguage 触发 react-i18next 全树重渲,
-    // 若落在 hydration 的 startTransition 窗口里,会对尚未挂载的组件 setState 而告警。
-    // 宏任务(setTimeout 0)确保此刻全树已挂载,语言切换退化成普通更新。
-    const timer = setTimeout(() => {
-      void i18next.changeLanguage(locale)
-    }, 0)
-    return () => clearTimeout(timer)
-  }, [])
+  }, [i18n])
 
   return null
 }
@@ -38,13 +31,14 @@ function ErrorReporting() {
 }
 
 export function RootDocument({ children }: { children: React.ReactNode }) {
+  const { i18n } = useTranslation()
   return (
     // translate='no' + notranslate:界面有自己的 i18n(中 / 英),禁止浏览器整页机翻。
-    // SSR 首屏按 DEFAULT_LOCALE(英文)出,Chrome 据此判成英文页、对中文用户自动翻译;
+    // 界面语言和浏览器语言不一致时(用户自己选的)Chrome 会自动翻译;
     // 翻译会替换文字节点,之后 React 对这些节点的更新全部丢失(分页显示「本页 0 · 共 0 条」
     // 一直停在首帧)。
     <html
-      lang='en'
+      lang={i18n.language}
       translate='no'
       suppressHydrationWarning
     >
@@ -57,7 +51,7 @@ export function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <ThemeProvider>
-          <LocaleSync />
+          <StoredLocaleMigration />
           <ErrorReporting />
           {/* 别的标签页切了组织 / 登录 / 登出:按新会话刷新或回登录页(见 lib/session-sync.ts)。 */}
           <SessionSync />

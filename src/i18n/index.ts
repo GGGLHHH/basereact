@@ -1,10 +1,11 @@
-import type { ResourceLanguage } from 'i18next'
+import type { i18n, ResourceLanguage } from 'i18next'
+import type { AppLocale } from './config'
 
 import i18next from 'i18next'
 import resourcesToBackend from 'i18next-resources-to-backend'
 import { initReactI18next } from 'react-i18next'
 
-import { DEFAULT_LOCALE, normalizeLocale, SUPPORTED_LOCALES, syncHtmlLanguage } from './config'
+import { DEFAULT_LOCALE, normalizeLocale, SUPPORTED_LOCALES } from './config'
 
 const localeModules = import.meta.glob<{ default: ResourceLanguage }>('./locales/*/*.json')
 
@@ -21,22 +22,16 @@ async function loadLocaleResource(language: string, namespace: string): Promise<
   return resourceModule.default
 }
 
-// ponytail: 模块级单例。SSR 侧永远只渲染 DEFAULT_LOCALE(语言切换只发生在客户端
-// hydration 之后,见 __root 的 LocaleSync),所以跨请求无语言泄漏;要按
-// Accept-Language 出首屏时再改 per-request createInstance。
-// 幂等:已初始化则不再 init(测试里 vitest-setup 先用内联 en 资源同步初始化了同一
-// 单例;此处若再走异步 backend 会把同步资源清空,让 i18next.t() 退化成回显 key)。
-if (!i18next.isInitialized) {
-  void i18next
+async function init(instance: i18n, locale: AppLocale): Promise<i18n> {
+  await instance
     .use(
       resourcesToBackend((language: string, namespace: string) =>
         loadLocaleResource(language, namespace),
       ),
     )
-    .use(initReactI18next)
     .init({
-      debug: import.meta.env.DEV && import.meta.env.MODE !== 'test',
-      lng: DEFAULT_LOCALE,
+      debug: import.meta.env.DEV && import.meta.env.MODE !== 'test' && !import.meta.env.SSR,
+      lng: locale,
       fallbackLng: DEFAULT_LOCALE,
       supportedLngs: SUPPORTED_LOCALES,
       load: 'currentOnly',
@@ -47,17 +42,31 @@ if (!i18next.isInitialized) {
         escapeValue: false,
       },
       react: {
-        // SSR 下不挂 Suspense:命名空间未就绪时先出 key 再水合,避免服务端悬挂
+        // 资源在渲染之前就装好了(setupI18n 等它),用不着挂起。
         useSuspense: false,
       },
     })
+  return instance
 }
 
-// 只同步 <html lang>。持久化不挂这里:init 阶段 i18next 会先 languageChanged(DEFAULT_LOCALE),
-// 若在此 persist 就把用户存的偏好覆盖成默认,盖过 LocaleSync 的恢复(刷新后回退 en-US)。
-// 持久化改由用户显式点选时做,见 components/language-switcher.tsx。
-void i18next.on('languageChanged', (language) => {
-  syncHtmlLanguage(language)
-})
+const serverInstances = new Map<AppLocale, Promise<i18n>>()
 
-export default i18next
+/**
+ * 装好 `locale` 的文案,返回渲染要用的 i18next 实例。渲染之前等它完成,首屏就是对的语言、对的文案。
+ *
+ * - 服务端:**每种语言一个实例**,跨请求复用,从不在上面切语言 —— 并发的中英文请求各用各的,不会串。
+ * - 浏览器:就用全局单例。组件之外的代码(api-client 的错误文案、toast)直接调 `i18next.t`,得是同一个。
+ *
+ * 组件拿哪个实例由 router.tsx 的 I18nextProvider 决定,不靠 react-i18next 的全局默认。
+ */
+export async function setupI18n(locale: AppLocale): Promise<i18n> {
+  if (import.meta.env.SSR) {
+    let instance = serverInstances.get(locale)
+    if (!instance) {
+      instance = init(i18next.createInstance(), locale)
+      serverInstances.set(locale, instance)
+    }
+    return instance
+  }
+  return i18next.isInitialized ? i18next : init(i18next.use(initReactI18next), locale)
+}
