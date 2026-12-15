@@ -19,6 +19,7 @@ import {
 } from '@/generated/client'
 import { SOFT_AUTH_HEADER } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
+import { PUBLIC_SITE } from '@/site'
 
 import {
   frontendLandingAfterLogin,
@@ -285,7 +286,7 @@ describe('session changes are broadcast to other tabs', () => {
   // 先清缓存再离开的话,还挂着的组件会以失效的会话重新取数:一串 401,再触发刷新。
   it.each([
     ['logout', undefined, '/admin/login'],
-    ['logout to a public page', '/frontend/home' as const, '/frontend/home'],
+    ['logout to a public page', PUBLIC_SITE.home, PUBLIC_SITE.home],
   ])('%s leaves the page before clearing the cache', async (_name, to, target) => {
     vi.mocked(logout).mockResolvedValue(undefined)
     const client = makeClient()
@@ -375,7 +376,7 @@ describe('useChangePassword ends the session like logout', () => {
     const { result } = renderHook(() => useChangePassword(), { wrapper: wrapper(client) })
     await result.current.mutateAsync({ current_password: 'old-pw', new_password: 'new-password-1' })
 
-    expect(h.navigate).toHaveBeenCalledExactlyOnceWith({ to: '/frontend/login' })
+    expect(h.navigate).toHaveBeenCalledExactlyOnceWith({ to: PUBLIC_SITE.login })
     expect(client.getQueryData(queryKeys.auth.me())).toBeNull()
     expect(h.broadcast).toHaveBeenCalledWith('logout')
   })
@@ -404,27 +405,27 @@ describe('frontendLandingAfterLogin', () => {
     vi.mocked(listMyTenants).mockResolvedValue([])
 
     await expect(frontendLandingAfterLogin(makeClient(), fakeUser())).resolves.toBe(
-      '/frontend/no-tenant',
+      PUBLIC_SITE.noTenant,
     )
   })
 
   it('lands members and platform accounts on the home page', async () => {
     vi.mocked(listMyTenants).mockResolvedValue([tenant('t1', true)])
     await expect(frontendLandingAfterLogin(makeClient(), fakeUser())).resolves.toBe(
-      '/frontend/home',
+      PUBLIC_SITE.home,
     )
 
     // 有平台角色、没有租户:正常进入(spec §4.2)。
     vi.mocked(listMyTenants).mockResolvedValue([])
     await expect(
       frontendLandingAfterLogin(makeClient(), fakeUser({ roles: ['superadmin'] })),
-    ).resolves.toBe('/frontend/home')
+    ).resolves.toBe(PUBLIC_SITE.home)
   })
 
   it('falls back to the home page when the tenant list cannot be read', async () => {
     vi.mocked(listMyTenants).mockRejectedValue(new Error('network'))
     await expect(frontendLandingAfterLogin(makeClient(), fakeUser())).resolves.toBe(
-      '/frontend/home',
+      PUBLIC_SITE.home,
     )
   })
 })

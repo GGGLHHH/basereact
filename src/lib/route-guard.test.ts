@@ -2,6 +2,8 @@ import { QueryClient } from '@tanstack/react-query'
 import { isRedirect } from '@tanstack/react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { PUBLIC_SITE } from '@/site'
+
 import { ApiErrorClass, AUTH_PROBE_HEADER } from './api-client'
 import { queryKeys } from './query-keys'
 import { requireAdmin, requireAdminGuest, requireUser, requireUserGuest } from './route-guard'
@@ -358,12 +360,12 @@ describe('requireUser', () => {
     const queryClient = freshClient()
 
     const error = await caught(requireUser(queryClient))
-    expect(redirectTarget(error)).toBe('/frontend/login')
+    expect(redirectTarget(error)).toBe(PUBLIC_SITE.login)
     expect(queryClient.getQueryData(queryKeys.auth.me())).toBeNull()
 
     // 后续访问零网络直转登录。
     const again = await caught(requireUser(queryClient))
-    expect(redirectTarget(again)).toBe('/frontend/login')
+    expect(redirectTarget(again)).toBe(PUBLIC_SITE.login)
     expect(mocks.getMe).toHaveBeenCalledTimes(1)
   })
 
@@ -372,7 +374,7 @@ describe('requireUser', () => {
     queryClient.setQueryData(queryKeys.auth.me(), null)
 
     const error = await caught(requireUser(queryClient))
-    expect(redirectTarget(error)).toBe('/frontend/login')
+    expect(redirectTarget(error)).toBe(PUBLIC_SITE.login)
     expect(mocks.getMe).not.toHaveBeenCalled()
   })
 
@@ -396,7 +398,7 @@ describe('requireUserGuest', () => {
     } catch (error_) {
       error = error_
     }
-    expect(redirectTarget(error)).toBe('/frontend/home')
+    expect(redirectTarget(error)).toBe(PUBLIC_SITE.home)
     expect(mocks.getMe).not.toHaveBeenCalled()
   })
 
