@@ -50,11 +50,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@eslint-react/eslint-plugin": "^5.30.9",
+    "@gedatou/cadenza-oxc": "^0.12.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/devtools-vite": "^0.8.7",
-    "@tanstack/eslint-plugin-query": "^5.108.7",
-    "@tanstack/eslint-plugin-router": "^1.163.0",
     "@tanstack/react-devtools": "^0.10.15",
     "@tanstack/react-router-devtools": "^1.167.5",
     "@tanstack/router-cli": "^1.168.2",
@@ -65,9 +63,6 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "code-inspector-plugin": "^1.6.6",
-    "eslint-plugin-antfu": "^3.3.2",
-    "eslint-plugin-better-tailwindcss": "^4.12.0",
-    "eslint-plugin-regexp": "^3.3.3",
     "happy-dom": "^21.0.4",
     "nitro": "3.0.260610-beta",
     "oxfmt": "0.82.0",

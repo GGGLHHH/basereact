@@ -1,24 +1,17 @@
 {
+  /* 共用的严格选项在 @gedatou/cadenza-oxc 里,这里是本项目另加的 */
+  "extends": "@gedatou/cadenza-oxc/tsconfig",
   "compilerOptions": {
     "target": "ES2022",
-    "jsx": "react-jsx",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "module": "ESNext",
 
     /* Bundler mode */
-    "moduleResolution": "bundler",
     "paths": {
       "@/*": ["./src/*"]
     },
-    "resolveJsonModule": true,
     "types": ["vite/client"],
     "allowImportingTsExtensions": true,
-    "strict": true,
     "noFallthroughCasesInSwitch": true,
-    "noImplicitOverride": true,
-    "noImplicitReturns": true,
-    /* 数组下标、Record 取出来的值都可能是 undefined */
-    "noUncheckedIndexedAccess": true,
     /* 索引签名里的键用 ['x'] 取,和写明了的字段区分开 */
     "noPropertyAccessFromIndexSignature": true,
     /* `x?: T` 表示「可以不写」,不等于「可以写 undefined」;要后者就写 `x?: T | undefined` */
@@ -26,11 +19,8 @@
     /* Unused-symbol checks delegated to linter; shadcn sources trip them */
     "noUnusedLocals": false,
     "noUnusedParameters": false,
-    "noEmit": true,
-    "verbatimModuleSyntax": true,
 
     /* Linting */
-    "skipLibCheck": true,
     "noUncheckedSideEffectImports": true
   },
   "include": ["**/*.ts", "**/*.tsx"]

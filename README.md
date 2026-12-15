@@ -20,7 +20,7 @@ pnpm dev               # http://localhost:7621,/api 代理到 BACKEND_ORIGIN(默
 |---|---|
 | `pnpm dev` | 开发服务器(端口 `FRONTEND_DEV_PORT`) |
 | `pnpm build` / `pnpm start` | 生产构建(产物 `.output/`)/ 本地跑构建产物 |
-| `pnpm lint` | Oxlint 检查(规则在 `oxlint.config.ts`,关掉的每条都写了原因) |
+| `pnpm lint` | Oxlint 检查(共用规则和关掉的原因在 `@gedatou/cadenza-oxc`,本项目特有的在 `oxlint.config.ts`) |
 | `pnpm fmt` / `pnpm fmt:check` | Oxfmt 格式化 / 只检查 |
 | `pnpm fix` | Oxlint 自动修复 + 格式化。自动修复偶尔会改坏类型,修完跑 `pnpm tsc` |
 | `pnpm tsc` | 类型检查 |

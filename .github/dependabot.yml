@@ -10,8 +10,10 @@ updates:
       interval: monthly
     groups:
       # lint / 格式化单独一个 PR:新版本可能多报问题、改变排版,要连同全仓修复一起提交。
+      # @gedatou/cadenza-oxc 把 oxlint、oxlint-tsgolint、oxfmt 锁成确切版本的 peer,四个要一起升。
       oxc:
         patterns:
+          - '@gedatou/cadenza-oxc'
           - 'oxlint'
           - 'oxlint-tsgolint'
           - 'oxfmt'
@@ -19,6 +21,7 @@ updates:
         patterns:
           - '*'
         exclude-patterns:
+          - '@gedatou/cadenza-oxc'
           - 'oxlint'
           - 'oxlint-tsgolint'
           - 'oxfmt'
