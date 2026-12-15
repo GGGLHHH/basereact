@@ -122,7 +122,7 @@ it('gives up after the refreshed retry still returns 401 and routes to login', a
   globalRouter.instance = {
     navigate,
     options: { context: { queryClient } },
-    state: { location: { pathname: '/' } },
+    state: { location: { pathname: '/admin/widgets' } },
   } as unknown as typeof globalRouter.instance
 
   const calls: string[] = []
@@ -149,6 +149,29 @@ it('gives up after the refreshed retry still returns 401 and routes to login', a
   expect(queryClient.getQueryData(['auth', 'tenants'])).toBeUndefined()
   expect(queryClient.getQueryCache().getAll()).toHaveLength(1)
   expect(queryClient.getQueryData(['admin', 'auth', 'me'])).toBeNull()
+})
+
+it('sends a public page to the public login when the session ends', async () => {
+  const navigate = vi.fn()
+  const queryClient = new QueryClient()
+  globalRouter.instance = {
+    navigate,
+    options: { context: { queryClient } },
+    state: { location: { pathname: '/frontend/about' } },
+  } as unknown as typeof globalRouter.instance
+  // 刷新成功、重试仍 401 = 终态失效(刷新成功会清掉「已处理过」的标记,这条用例不受前面用例影响)。
+  fetchMock.mockImplementation(async input => {
+    const request = input as Request
+    if (request.url.endsWith('/auth/refresh')) {
+      return jsonResponse(200)
+    }
+    return jsonResponse(401, { error: 'expired' })
+  })
+
+  await expect(requestJson('frontend/widgets', { method: 'GET' })).rejects.toMatchObject({
+    status: 401,
+  })
+  expect(navigate).toHaveBeenCalledWith({ to: '/frontend/login' })
 })
 
 it('shares one refresh across concurrent 401s', async () => {

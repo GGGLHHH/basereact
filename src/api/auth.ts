@@ -1,6 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { LinkProps } from '@tanstack/react-router'
 import { useRouter } from '@tanstack/react-router'
 
 import type {
@@ -28,6 +27,7 @@ import { AUTH_PROBE_HEADER, SOFT_AUTH_HEADER } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
 import type { SessionExit } from '@/lib/session-sync'
 import { broadcastSessionChanged, leaveEndedSession, refreshSession } from '@/lib/session-sync'
+import { PUBLIC_SITE } from '@/site'
 
 // ---- admin surface (admin/auth/*) ----
 // beforeLoad 守卫的探针在 lib/route-guard.ts(带 AUTH_PROBE_HEADER,不走 hook)。
@@ -124,8 +124,9 @@ export function useSwitchTenant() {
   })
 }
 
-export const FRONTEND_HOME = '/frontend/home' satisfies LinkProps['to']
-export const FRONTEND_NO_TENANT = '/frontend/no-tenant' satisfies LinkProps['to']
+/** 公开站登录后的两个落点,地址在 src/site.ts。 */
+export const FRONTEND_HOME = PUBLIC_SITE.home
+export const FRONTEND_NO_TENANT = PUBLIC_SITE.noTenant
 
 /**
  * 公开站登录后的落点(spec §4.2):没有任何有效成员关系、也没有平台角色 →
