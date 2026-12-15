@@ -40,8 +40,7 @@ function findLimitedHeightAncestor(start: HTMLElement): HTMLElement {
   let cur: HTMLElement | null = start.parentElement
   while (cur && cur !== document.body) {
     const slot = cur.dataset.slot
-    if (slot !== undefined && STABLE_ANCESTOR_SLOTS.has(slot))
-      return cur
+    if (slot !== undefined && STABLE_ANCESTOR_SLOTS.has(slot)) return cur
     cur = cur.parentElement
   }
   return document.documentElement
@@ -56,24 +55,22 @@ function measureReservedAfter(start: HTMLElement, end: HTMLElement): number {
     const parentStyle = window.getComputedStyle(parent)
     const children = Array.from(parent.children) as HTMLElement[]
     const idx = children.indexOf(cur)
-    if (idx < 0)
-      break
+    if (idx < 0) break
 
     let prevBottom = cur.getBoundingClientRect().bottom
     for (let i = idx + 1; i < children.length; i++) {
       const sibling = children[i]
       const sStyle = window.getComputedStyle(sibling)
       if (
-        sStyle.display === 'none'
-        || sStyle.position === 'absolute'
-        || sStyle.position === 'fixed'
+        sStyle.display === 'none' ||
+        sStyle.position === 'absolute' ||
+        sStyle.position === 'fixed'
       ) {
         continue
       }
       const sRect = sibling.getBoundingClientRect()
       const gap = sRect.top - prevBottom
-      if (gap > 0)
-        reserved += gap
+      if (gap > 0) reserved += gap
       reserved += sRect.height
       prevBottom = sRect.bottom
     }
@@ -95,8 +92,8 @@ function computeAutoFitHeight(container: HTMLElement, safetyBuffer: number): num
   // documentElement's height includes the table itself, so measuring its rect
   // feeds our own height back into the computation (2px/frame ratchet collapse
   // in document-flow layouts). The viewport is the stable bound there.
-  const ancestorBottom
-    = ancestor === document.documentElement
+  const ancestorBottom =
+    ancestor === document.documentElement
       ? window.innerHeight
       : ancestor.getBoundingClientRect().bottom
   return ancestorBottom - containerRect.top - reserved - safetyBuffer
@@ -122,8 +119,7 @@ export function useAutoFitHeight(
       return
     }
     const container = containerRef.current
-    if (!container || typeof window === 'undefined')
-      return
+    if (!container || typeof window === 'undefined') return
 
     let rafId = 0
     const ancestor = findLimitedHeightAncestor(container)
@@ -132,8 +128,7 @@ export function useAutoFitHeight(
       cancelAnimationFrame(rafId)
       rafId = requestAnimationFrame(() => {
         const node = containerRef.current
-        if (!node)
-          return
+        if (!node) return
         const next = computeAutoFitHeight(node, safetyBuffer)
         setMeasured(Math.max(Math.round(next), minHeight))
       })
@@ -144,8 +139,7 @@ export function useAutoFitHeight(
     let cur: HTMLElement | null = container
     const observed = new Set<Element>()
     const observe = (el: Element) => {
-      if (observed.has(el))
-        return
+      if (observed.has(el)) return
       observed.add(el)
       observer.observe(el)
     }
@@ -158,8 +152,7 @@ export function useAutoFitHeight(
         const idx = children.indexOf(cur)
         for (let i = idx + 1; i < children.length; i++) observe(children[i])
       }
-      if (cur === ancestor)
-        break
+      if (cur === ancestor) break
       cur = cur.parentElement
     }
 

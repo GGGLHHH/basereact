@@ -1,6 +1,6 @@
 import type { MotionValue } from 'motion/react'
-import type React from 'react'
 import { motion, useSpring, useTransform } from 'motion/react'
+import type React from 'react'
 import { useEffect } from 'react'
 
 type PlaceValue = number | '.'
@@ -12,7 +12,7 @@ interface NumberProps {
 }
 
 function Number({ mv, number, height }: NumberProps) {
-  const y = useTransform(mv, (latest) => {
+  const y = useTransform(mv, latest => {
     const placeValue = latest % 10
     const offset = (10 + number - placeValue) % 10
     let memo = offset * height
@@ -72,7 +72,12 @@ function DecimalPointDigit({ height, digitStyle }: Omit<DigitProps, 'place' | 'v
   )
 }
 
-function NumericDigit({ place, value, height, digitStyle }: Omit<DigitProps, 'place'> & { place: number }) {
+function NumericDigit({
+  place,
+  value,
+  height,
+  digitStyle,
+}: Omit<DigitProps, 'place'> & { place: number }) {
   const valueRoundedToPlace = getValueRoundedToPlace(value, place)
   const animatedValue = useSpring(valueRoundedToPlace)
 
@@ -93,12 +98,7 @@ function NumericDigit({ place, value, height, digitStyle }: Omit<DigitProps, 'pl
       style={{ ...defaultStyle, ...digitStyle }}
     >
       {Array.from({ length: 10 }, (_, i) => (
-        <Number
-          key={i}
-          mv={animatedValue}
-          number={i}
-          height={height}
-        />
+        <Number key={i} mv={animatedValue} number={i} height={height} />
       ))}
     </span>
   )
@@ -208,13 +208,7 @@ export default function Counter({
     <span style={{ ...defaultContainerStyle, ...containerStyle }}>
       <span style={{ ...defaultCounterStyle, ...counterStyle }}>
         {places.map(place => (
-          <Digit
-            key={place}
-            place={place}
-            value={value}
-            height={height}
-            digitStyle={digitStyle}
-          />
+          <Digit key={place} place={place} value={value} height={height} digitStyle={digitStyle} />
         ))}
       </span>
       <span style={gradientContainerStyle}>

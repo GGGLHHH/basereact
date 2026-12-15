@@ -1,12 +1,11 @@
 // @vitest-environment happy-dom
 
-import type { ReactNode } from 'react'
-import type { ProfileResponse } from '@/generated/api-types'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-
 import { renderHook, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { ProfileResponse } from '@/generated/api-types'
 import { getMyProfile, putMyProfile } from '@/generated/client'
 import { requestJson } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
@@ -75,7 +74,11 @@ describe('useUpdateProfile', () => {
     const client = makeClient()
     const { result } = renderHook(() => useUpdateProfile(), { wrapper: wrapper(client) })
 
-    await result.current.mutateAsync({ avatar_content_id: 'c9', display_name: 'New Name', phone: '123' })
+    await result.current.mutateAsync({
+      avatar_content_id: 'c9',
+      display_name: 'New Name',
+      phone: '123',
+    })
 
     // 自己改资料走 PUT /profiles/me(PUT /profiles/{user_id} 对普通成员已是 403)。
     expect(putMyProfile).toHaveBeenCalledWith({
@@ -101,7 +104,10 @@ describe('useUpdateProfile', () => {
 
 describe('useUploadAvatar', () => {
   it('pOSTs the picked file as multipart to /profiles/me/avatar and seeds profile.me', async () => {
-    const bound = fakeProfile({ avatar_content_id: 'c1', avatar_url: '/api/v1/frontend/contents/c1/preview' })
+    const bound = fakeProfile({
+      avatar_content_id: 'c1',
+      avatar_url: '/api/v1/frontend/contents/c1/preview',
+    })
     vi.mocked(requestJson).mockResolvedValue(bound)
 
     const client = makeClient()

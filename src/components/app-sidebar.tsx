@@ -1,21 +1,42 @@
 'use client'
 
-import type { TFunction } from 'i18next'
-import type { AdminMenuEntry } from '@/lib/route-menu'
-
 import { ChevronRightIcon } from '@gedatou/cadenza-icons'
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger, DropdownMenu, DropdownMenuGroup, DropdownMenuGroupLabel, DropdownMenuPopup, DropdownMenuTrigger, Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarRail, useSidebar } from '@gedatou/cadenza-ui'
-
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+  DropdownMenu,
+  DropdownMenuGroup,
+  DropdownMenuGroupLabel,
+  DropdownMenuPopup,
+  DropdownMenuTrigger,
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+  SidebarRail,
+  useSidebar,
+} from '@gedatou/cadenza-ui'
 import { Link, useRouterState } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
 import * as React from 'react'
 import { useTranslation } from 'react-i18next'
+
 import { PlayOnHover } from '@/components/icon-motion'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { FlyoutMenuNode, MenuIcon } from '@/components/menu-flyout'
 import { NavUser } from '@/components/nav-user'
 import { TeamSwitcher } from '@/components/team-switcher'
 import { ThemeToggle } from '@/components/theme-toggle'
-
+import type { AdminMenuEntry } from '@/lib/route-menu'
 import { pickActiveMenuUrl } from '@/lib/route-menu'
 import { useAdminMenu } from '@/lib/use-admin-menu'
 import { cn } from '@/lib/utils'
@@ -68,24 +89,22 @@ function MenuNodeItem({
     }
   }
 
-  const childrenSub = hasChildren
-    ? (
-        <CollapsiblePanel>
-          <SidebarMenuSub>
-            {node.children.map(child => (
-              <MenuNodeItem
-                key={child.url}
-                activeUrl={activeUrl}
-                depth={depth + 1}
-                node={child}
-                pathname={pathname}
-                t={t}
-              />
-            ))}
-          </SidebarMenuSub>
-        </CollapsiblePanel>
-      )
-    : null
+  const childrenSub = hasChildren ? (
+    <CollapsiblePanel>
+      <SidebarMenuSub>
+        {node.children.map(child => (
+          <MenuNodeItem
+            key={child.url}
+            activeUrl={activeUrl}
+            depth={depth + 1}
+            node={child}
+            pathname={pathname}
+            t={t}
+          />
+        ))}
+      </SidebarMenuSub>
+    </CollapsiblePanel>
+  ) : null
 
   const chevron = (
     <ChevronRightIcon className='ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90' />
@@ -96,11 +115,7 @@ function MenuNodeItem({
       return (
         <SidebarMenuItem>
           <PlayOnHover>
-            <SidebarMenuButton
-              tooltip={label}
-              render={<Link to={node.url} />}
-              {...highlightProps}
-            >
+            <SidebarMenuButton tooltip={label} render={<Link to={node.url} />} {...highlightProps}>
               <MenuIcon icon={node.icon} />
               <span className='group-data-[collapsible=icon]:sr-only'>{label}</span>
             </SidebarMenuButton>
@@ -118,30 +133,16 @@ function MenuNodeItem({
             {/* 收起态图标悬停即弹飞出层(openOnHover 是 Menu.Trigger 的 prop,点击仍可开);
                 子层 SubmenuTrigger 默认 openOnHover,故多级也悬停展开。 */}
             <PlayOnHover>
-              <DropdownMenuTrigger
-                openOnHover
-                render={(
-                  <SidebarMenuButton isActive={isActive} />
-                )}
-              >
+              <DropdownMenuTrigger openOnHover render={<SidebarMenuButton isActive={isActive} />}>
                 <MenuIcon icon={node.icon} />
                 <span className='group-data-[collapsible=icon]:sr-only'>{label}</span>
               </DropdownMenuTrigger>
             </PlayOnHover>
-            <DropdownMenuPopup
-              side='right'
-              align='start'
-              className='min-w-48'
-            >
+            <DropdownMenuPopup side='right' align='start' className='min-w-48'>
               <DropdownMenuGroup>
                 <DropdownMenuGroupLabel>{label}</DropdownMenuGroupLabel>
                 {node.children.map(child => (
-                  <FlyoutMenuNode
-                    key={child.url}
-                    node={child}
-                    pathname={pathname}
-                    t={t}
-                  />
+                  <FlyoutMenuNode key={child.url} node={child} pathname={pathname} t={t} />
                 ))}
               </DropdownMenuGroup>
             </DropdownMenuPopup>
@@ -157,14 +158,7 @@ function MenuNodeItem({
         render={<SidebarMenuItem />}
       >
         <PlayOnHover>
-          <CollapsibleTrigger
-            render={(
-              <SidebarMenuButton
-                tooltip={label}
-                {...highlightProps}
-              />
-            )}
-          >
+          <CollapsibleTrigger render={<SidebarMenuButton tooltip={label} {...highlightProps} />}>
             <MenuIcon icon={node.icon} />
             <span className='group-data-[collapsible=icon]:sr-only'>{label}</span>
             {chevron}
@@ -179,10 +173,7 @@ function MenuNodeItem({
     return (
       <SidebarMenuSubItem>
         <PlayOnHover>
-          <SidebarMenuSubButton
-            render={<Link to={node.url} />}
-            {...highlightProps}
-          >
+          <SidebarMenuSubButton render={<Link to={node.url} />} {...highlightProps}>
             <MenuIcon icon={node.icon} />
             <span className='group-data-[collapsible=icon]:sr-only'>{label}</span>
           </SidebarMenuSubButton>
@@ -201,12 +192,7 @@ function MenuNodeItem({
           否则 Base UI 报 "button 期望原生 <button>"(叶子仍用 Link 保持 <a>)。 */}
       <PlayOnHover>
         <CollapsibleTrigger
-          render={(
-            <SidebarMenuSubButton
-              render={<button type='button' />}
-              {...highlightProps}
-            />
-          )}
+          render={<SidebarMenuSubButton render={<button type='button' />} {...highlightProps} />}
         >
           <MenuIcon icon={node.icon} />
           <span className='group-data-[collapsible=icon]:sr-only'>{label}</span>
@@ -255,15 +241,12 @@ export function AppSidebar({
   user,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
-  user: { avatar: string, email: string, name: string }
+  user: { avatar: string; email: string; name: string }
 }) {
   // 头/内容/底里的菜单按钮(含 TeamSwitcher / ThemeToggle 等 chrome 项)都是 cadenza 的
   // SidebarMenuButton,自动加入 Sidebar 自带的滑动高亮,不用再包高亮容器。
   return (
-    <Sidebar
-      collapsible='icon'
-      {...props}
-    >
+    <Sidebar collapsible='icon' {...props}>
       <SidebarHeader>
         <TeamSwitcher />
       </SidebarHeader>

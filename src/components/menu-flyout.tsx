@@ -1,8 +1,14 @@
-import type { TFunction } from 'i18next'
-import type { AdminMenuEntry } from '@/lib/route-menu'
-import { DropdownMenuItem, DropdownMenuSubmenu, DropdownMenuSubmenuPopup, DropdownMenuSubmenuTrigger } from '@gedatou/cadenza-ui'
+import {
+  DropdownMenuItem,
+  DropdownMenuSubmenu,
+  DropdownMenuSubmenuPopup,
+  DropdownMenuSubmenuTrigger,
+} from '@gedatou/cadenza-ui'
 import { Link } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
+
 import { PlayOnHover } from '@/components/icon-motion'
+import type { AdminMenuEntry } from '@/lib/route-menu'
 import { cn } from '@/lib/utils'
 
 // 菜单树的两处弹出式渲染共用这里:侧栏收起态的飞出层(app-sidebar),和面包屑里
@@ -22,8 +28,8 @@ export function MenuIcon({ icon: Icon }: { icon?: AdminMenuEntry['icon'] }) {
 // 高亮之间自带缝,故 hover 与激活不贴死——且**容器不加任何间距**(gap/space-y 对 Base UI
 // 弹层脆:submenu 开合会增删父层子元素,容器间距随之抖动)。z-0 让 item 成层叠上下文,
 // pill(-z-10)沉到文字下、popup 背景上。满盒 bg 用 ! 顶掉(与展开态 highlightProps 同一手法)。
-const FLYOUT_PILL
-  = 'z-0 before:absolute before:inset-x-1 before:inset-y-0.5 before:-z-10 before:rounded-sm before:content-[\'\']'
+const FLYOUT_PILL =
+  "z-0 before:absolute before:inset-x-1 before:inset-y-0.5 before:-z-10 before:rounded-sm before:content-['']"
 // 叶子/自身项:hover 画 accent pill(顶掉 focus:bg-accent 满盒)。
 const FLYOUT_ITEM_CLASS = `${FLYOUT_PILL} focus:bg-transparent! focus:before:bg-accent`
 // 有子项的 SubTrigger:另带 data-open / data-popup-open 满盒 bg,一并顶掉再画 pill。
@@ -57,18 +63,15 @@ export function FlyoutMenuNode({
   }
   return (
     <DropdownMenuSubmenu>
-      <DropdownMenuSubmenuTrigger className={cn(FLYOUT_TRIGGER_CLASS, isActive && FLYOUT_ACTIVE_PILL)}>
+      <DropdownMenuSubmenuTrigger
+        className={cn(FLYOUT_TRIGGER_CLASS, isActive && FLYOUT_ACTIVE_PILL)}
+      >
         <MenuIcon icon={node.icon} />
         <span className='group-data-[collapsible=icon]:sr-only'>{label}</span>
       </DropdownMenuSubmenuTrigger>
       <DropdownMenuSubmenuPopup>
         {node.children.map(child => (
-          <FlyoutMenuNode
-            key={child.url}
-            node={child}
-            pathname={pathname}
-            t={t}
-          />
+          <FlyoutMenuNode key={child.url} node={child} pathname={pathname} t={t} />
         ))}
       </DropdownMenuSubmenuPopup>
     </DropdownMenuSubmenu>

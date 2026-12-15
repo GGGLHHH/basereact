@@ -1,5 +1,6 @@
-import type { PageInfo } from '@/generated/api-types'
 import { describe, expect, it, vi } from 'vitest'
+
+import type { PageInfo } from '@/generated/api-types'
 
 import { pagedTableState, pageHandlers, toDataPagination } from './pagination'
 
@@ -32,11 +33,18 @@ describe('pagedTableState', () => {
   const refetch = vi.fn<() => Promise<unknown>>().mockResolvedValue(undefined)
 
   it('reports an error only when there is nothing to show', () => {
-    expect(pagedTableState({ data: undefined, isError: true, isPending: false, refetch }))
-      .toMatchObject({ data: [], isError: true, total: 0 })
+    expect(
+      pagedTableState({ data: undefined, isError: true, isPending: false, refetch }),
+    ).toMatchObject({ data: [], isError: true, total: 0 })
     // 后台重取失败、手上还有上一次的数据:继续显示它。
-    expect(pagedTableState({ data: { items: ['a', 'b'], page_info: pageInfo }, isError: true, isPending: false, refetch }))
-      .toMatchObject({ data: ['a', 'b'], isError: false, total: 2 })
+    expect(
+      pagedTableState({
+        data: { items: ['a', 'b'], page_info: pageInfo },
+        isError: true,
+        isPending: false,
+        refetch,
+      }),
+    ).toMatchObject({ data: ['a', 'b'], isError: false, total: 2 })
   })
 
   it('retries by refetching', () => {

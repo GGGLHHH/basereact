@@ -23,15 +23,8 @@ export function AdminNoTenantPage() {
 
   return (
     <div className='flex min-h-svh items-center justify-center p-6'>
-      <NoTenantView
-        soft
-        onEntered={() => void navigate({ to: '/admin/home' })}
-      >
-        <Button
-          variant='outline'
-          disabled={logout.isPending}
-          onClick={handleLogout}
-        >
+      <NoTenantView soft onEntered={() => void navigate({ to: '/admin/home' })}>
+        <Button variant='outline' disabled={logout.isPending} onClick={handleLogout}>
           {t('action.logout')}
         </Button>
       </NoTenantView>

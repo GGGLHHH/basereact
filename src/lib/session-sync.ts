@@ -31,16 +31,19 @@ interface SessionChangedMessage {
 const REASONS: readonly SessionChangeReason[] = ['login', 'logout', 'tenant-switched']
 
 // 每个标签页(每次加载本模块)一个 id。
-const TAB_ID = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-  ? crypto.randomUUID()
-  : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+const TAB_ID =
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
 
 function isSessionChanged(data: unknown): data is SessionChangedMessage {
-  return typeof data === 'object'
-    && data !== null
-    && (data as { type?: unknown }).type === 'session-changed'
-    && REASONS.includes((data as { reason?: unknown }).reason as SessionChangeReason)
-    && typeof (data as { senderId?: unknown }).senderId === 'string'
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    (data as { type?: unknown }).type === 'session-changed' &&
+    REASONS.includes((data as { reason?: unknown }).reason as SessionChangeReason) &&
+    typeof (data as { senderId?: unknown }).senderId === 'string'
+  )
 }
 
 // SSR / 老环境没有 BroadcastChannel:同步降级为不做(单标签页照常工作)。
@@ -95,7 +98,10 @@ export async function refreshSession(
 const FRONTEND_LOGIN_ROUTE = '/frontend/login' satisfies LinkProps['to']
 
 /** 会话结束后能去的页面,都是匿名可达的。 */
-export type SessionExit = Extract<LinkProps['to'], '/frontend/home' | typeof FRONTEND_LOGIN_ROUTE | typeof LOGIN_ROUTE>
+export type SessionExit = Extract<
+  LinkProps['to'],
+  '/frontend/home' | typeof FRONTEND_LOGIN_ROUTE | typeof LOGIN_ROUTE
+>
 
 function markAnonymous(queryClient: QueryClient): void {
   queryClient.setQueryData(queryKeys.admin.auth.me(), null)
@@ -113,7 +119,10 @@ function markAnonymous(queryClient: QueryClient): void {
  */
 export async function leaveEndedSession(
   queryClient: QueryClient,
-  router: { navigate: (options: { to: SessionExit }) => Promise<unknown>, state: { location: { pathname: string } } },
+  router: {
+    navigate: (options: { to: SessionExit }) => Promise<unknown>
+    state: { location: { pathname: string } }
+  },
   to?: SessionExit,
 ): Promise<void> {
   await queryClient.cancelQueries()
@@ -133,12 +142,16 @@ export async function leaveEndedSession(
  */
 export function useSessionSync(): void {
   const router = useRouter()
-  useEffect(() => onSessionChanged((reason) => {
-    const { queryClient } = router.options.context
-    void (reason === 'logout'
-      ? leaveEndedSession(queryClient, router)
-      : refreshSession(queryClient, router))
-  }), [router])
+  useEffect(
+    () =>
+      onSessionChanged(reason => {
+        const { queryClient } = router.options.context
+        void (reason === 'logout'
+          ? leaveEndedSession(queryClient, router)
+          : refreshSession(queryClient, router))
+      }),
+    [router],
+  )
 }
 
 /** 渲染即挂监听的空组件,给 RootDocument 用。 */

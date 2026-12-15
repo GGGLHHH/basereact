@@ -1,9 +1,3 @@
-import type {
-  AdminUserView,
-  ProfileResponse,
-  PutProfileRequest,
-} from '@/generated/api-types'
-
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import i18next from 'i18next'
 
@@ -12,6 +6,7 @@ import {
   setUserAvatar as buildSetUserAvatarPath,
   uploadMyAvatar as buildUploadMyAvatarPath,
 } from '@/generated/api'
+import type { AdminUserView, ProfileResponse, PutProfileRequest } from '@/generated/api-types'
 import {
   getMyProfile as getMyProfileApi,
   getUserProfile as getUserProfileApi,
@@ -39,7 +34,8 @@ function syncUserListFromProfile(
     display_name: displayName,
   }))
   queryClient.setQueryData<AdminUserView>(queryKeys.users.detail(userId), old =>
-    old ? { ...old, avatar_url: avatarUrl, display_name: displayName } : old)
+    old ? { ...old, avatar_url: avatarUrl, display_name: displayName } : old,
+  )
   // 失活但不立即重取(留住乐观值),下次 mount/focus 再取校正。
   void queryClient.invalidateQueries({ queryKey: queryKeys.users.all, refetchType: 'none' })
 }
@@ -65,7 +61,7 @@ export function useUpdateProfile() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (request: PutProfileRequest) => putMyProfileApi({ body: request }),
-    onSuccess: (profile) => {
+    onSuccess: profile => {
       queryClient.setQueryData(queryKeys.profile.me(), profile)
       syncUserListFromProfile(queryClient, profile.user_id, profile)
     },
@@ -93,7 +89,7 @@ export function useUserProfile(userId: string, options?: { enabled?: boolean }) 
 export function useUpdateUserProfile() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ userId, request }: { userId: string, request: PutProfileRequest }) =>
+    mutationFn: ({ userId, request }: { userId: string; request: PutProfileRequest }) =>
       setUserProfileApi({ body: request, path: { id: userId } }),
     onSuccess: (profile, { userId }) => {
       queryClient.setQueryData(queryKeys.profile.detail(userId), profile)
@@ -124,7 +120,7 @@ export function useUploadUserAvatar(userId: string) {
         method: 'POST',
       })
     },
-    onSuccess: (profile) => {
+    onSuccess: profile => {
       queryClient.setQueryData(queryKeys.profile.detail(userId), profile)
       syncUserListFromProfile(queryClient, userId, profile)
     },
@@ -144,7 +140,7 @@ export function useUploadAvatar() {
         method: 'POST',
       })
     },
-    onSuccess: (profile) => {
+    onSuccess: profile => {
       queryClient.setQueryData(queryKeys.profile.me(), profile)
       syncUserListFromProfile(queryClient, profile.user_id, profile)
     },

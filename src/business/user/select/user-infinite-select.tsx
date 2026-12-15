@@ -3,8 +3,6 @@ import type {
   InfiniteComboboxStateOptions,
   InfiniteSelectOption,
 } from '@gedatou/cadenza-ui'
-import type { ReactElement, ReactNode } from 'react'
-import type { AdminUserView } from '@/generated/api-types'
 import {
   InfiniteCombobox,
   InfiniteSelectEmpty,
@@ -14,10 +12,13 @@ import {
   InfiniteSelectRetry,
   useInfiniteComboboxState,
 } from '@gedatou/cadenza-ui'
+import type { ReactElement, ReactNode } from 'react'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
+
 import { useInfiniteUserOptions } from '@/api/users'
 import { getInfiniteComboboxSelectionProps } from '@/components/select/selection-props'
+import type { AdminUserView } from '@/generated/api-types'
 
 interface UserInfiniteSelectCommonProps {
   /** 触发器。位置化 children:第一个 child 是 trigger,状态插槽由本组件在其后补齐。 */
@@ -48,8 +49,8 @@ interface UserInfiniteSelectCommonProps {
   slots?: ReactNode
 }
 
-export type UserInfiniteSelectProps = UserInfiniteSelectCommonProps
-  & ControllableSelectionProps<AdminUserView>
+export type UserInfiniteSelectProps = UserInfiniteSelectCommonProps &
+  ControllableSelectionProps<AdminUserView>
 
 /**
  * User-specific select wrapper combining user queries and cadenza's `InfiniteCombobox`.

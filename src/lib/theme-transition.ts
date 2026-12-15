@@ -8,7 +8,7 @@ let lastMouseY = typeof window !== 'undefined' ? window.innerHeight / 2 : 0
 if (typeof window !== 'undefined') {
   window.addEventListener(
     'mousemove',
-    (event) => {
+    event => {
       lastMouseX = event.clientX
       lastMouseY = event.clientY
     },

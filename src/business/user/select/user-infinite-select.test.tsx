@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 
-import type { ReactNode } from 'react'
-import type { AdminUserView, ListUsersQuery, Page_AdminUserView } from '@/generated/api-types'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-
+import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { AdminUserView, ListUsersQuery, Page_AdminUserView } from '@/generated/api-types'
 
 const listUsersMock = vi.fn<(options: { query?: ListUsersQuery }) => Promise<Page_AdminUserView>>()
 
@@ -24,7 +24,7 @@ const componentPromise = import('./user-infinite-select')
 // 并行跑全量时首条测试在自己的 5s 预算内付不完这笔加载,会随机超时 ——
 // 而超时的测试不会走 cleanup,残留 DOM 又会把下一条一起带挂。
 beforeAll(async () => {
-  ({ UserInfiniteSelect } = await componentPromise)
+  ;({ UserInfiniteSelect } = await componentPromise)
 }, 30_000)
 
 class MockResizeObserver {
@@ -109,7 +109,9 @@ beforeEach(() => {
       },
     )
   }
-  if (typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function') {
+  if (
+    typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function'
+  ) {
     Element.prototype.hasPointerCapture = vi.fn<() => boolean>(() => false)
     Element.prototype.releasePointerCapture = vi.fn<() => void>()
     Element.prototype.setPointerCapture = vi.fn<() => void>()
@@ -169,10 +171,7 @@ describe('userInfiniteSelect', () => {
     const { Wrapper } = createWrapper()
 
     render(
-      <UserInfiniteSelect
-        defaultOpen
-        onValueChange={vi.fn()}
-      >
+      <UserInfiniteSelect defaultOpen onValueChange={vi.fn()}>
         <button type='button'>Open</button>
       </UserInfiniteSelect>,
       { wrapper: Wrapper },
@@ -193,11 +192,7 @@ describe('userInfiniteSelect', () => {
     const onOpenChange = vi.fn<(open: boolean) => void>()
 
     render(
-      <UserInfiniteSelect
-        defaultOpen
-        onValueChange={onChange}
-        onOpenChange={onOpenChange}
-      >
+      <UserInfiniteSelect defaultOpen onValueChange={onChange} onOpenChange={onOpenChange}>
         <button type='button'>Open</button>
       </UserInfiniteSelect>,
       { wrapper: Wrapper },
@@ -218,10 +213,7 @@ describe('userInfiniteSelect', () => {
     const { Wrapper } = createWrapper()
 
     render(
-      <UserInfiniteSelect
-        defaultOpen
-        onValueChange={vi.fn()}
-      >
+      <UserInfiniteSelect defaultOpen onValueChange={vi.fn()}>
         <button type='button'>Open</button>
       </UserInfiniteSelect>,
       { wrapper: Wrapper },

@@ -14,10 +14,7 @@ export function RollNumber({
   weight?: React.CSSProperties['fontWeight']
 }) {
   return (
-    <span
-      className='inline-flex font-mono leading-none'
-      style={{ fontWeight: weight }}
-    >
+    <span className='inline-flex font-mono leading-none' style={{ fontWeight: weight }}>
       <Counter
         value={value}
         fontSize={fontSize}

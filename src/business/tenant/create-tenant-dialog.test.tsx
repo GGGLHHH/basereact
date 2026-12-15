@@ -27,7 +27,9 @@ beforeEach(() => {
       disconnect() {}
     },
   )
-  if (typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function') {
+  if (
+    typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function'
+  ) {
     Element.prototype.hasPointerCapture = vi.fn<() => boolean>(() => false)
     Element.prototype.releasePointerCapture = vi.fn<() => void>()
     Element.prototype.setPointerCapture = vi.fn<() => void>()
@@ -44,28 +46,20 @@ afterEach(() => {
 describe('createTenantDialog', () => {
   it('creates a tenant with a trimmed name and slug', async () => {
     const onOpenChange = vi.fn<(open: boolean) => void>()
-    render(
-      <CreateTenantDialog
-        open
-        onOpenChange={onOpenChange}
-      />,
-    )
+    render(<CreateTenantDialog open onOpenChange={onOpenChange} />)
 
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: '  Acme Corp ' } })
     fireEvent.change(screen.getByLabelText(/Slug/), { target: { value: 'acme' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create' }))
 
-    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledWith({ name: 'Acme Corp', slug: 'acme' }))
+    await waitFor(() =>
+      expect(h.mutateAsync).toHaveBeenCalledWith({ name: 'Acme Corp', slug: 'acme' }),
+    )
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
   })
 
   it('rejects a slug the backend would refuse', async () => {
-    render(
-      <CreateTenantDialog
-        open
-        onOpenChange={() => {}}
-      />,
-    )
+    render(<CreateTenantDialog open onOpenChange={() => {}} />)
 
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Acme' } })
     fireEvent.change(screen.getByLabelText(/Slug/), { target: { value: 'Acme Corp' } })
@@ -76,13 +70,10 @@ describe('createTenantDialog', () => {
   })
 
   it('shows a taken slug next to the slug field (409)', async () => {
-    h.mutateAsync.mockRejectedValue(new ApiErrorClass('Conflict', { code: 'conflict', status: 409 }))
-    render(
-      <CreateTenantDialog
-        open
-        onOpenChange={() => {}}
-      />,
+    h.mutateAsync.mockRejectedValue(
+      new ApiErrorClass('Conflict', { code: 'conflict', status: 409 }),
     )
+    render(<CreateTenantDialog open onOpenChange={() => {}} />)
 
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Acme' } })
     fireEvent.change(screen.getByLabelText(/Slug/), { target: { value: 'acme' } })

@@ -1,13 +1,13 @@
-import type { DataTableColumn } from '@gedatou/cadenza-ui'
-import type { TFunction } from 'i18next'
-import type { AdminUserView } from '@/generated/api-types'
 import { EyeIcon, PencilIcon, Trash2Icon } from '@gedatou/cadenza-icons'
-
+import type { DataTableColumn } from '@gedatou/cadenza-ui'
 import { Button } from '@gedatou/cadenza-ui'
+import type { TFunction } from 'i18next'
+
 import { dash } from '@/business/common'
 import { PlayOnHover } from '@/components/icon-motion'
 import { stopRowActivation } from '@/components/table/stop-row-activation'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import type { AdminUserView } from '@/generated/api-types'
 import { formatDateTime } from '@/lib/datetime'
 import { nameInitials } from '@/lib/display-name'
 
@@ -36,65 +36,59 @@ function actionsColumn(t: TFunction<'common'>, actions: UserRowActions): UserCol
     width: 132,
     pinned: 'end',
     hideable: false,
-    cell: (user) => {
+    cell: user => {
       const manageable = actions.canManage?.(user) ?? true
       return (
         <div className='flex items-center gap-0.5'>
-          {actions.onView
-            ? (
-                <PlayOnHover>
-                  <Button
-                    aria-label={t('action.view')}
-                    onKeyDown={stopRowActivation}
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      actions.onView?.(user)
-                    }}
-                    size='icon-sm'
-                    variant='ghost'
-                  >
-                    <EyeIcon className='size-4' />
-                  </Button>
-                </PlayOnHover>
-              )
-            : null}
-          {actions.onEdit && manageable
-            ? (
-                <PlayOnHover>
-                  <Button
-                    aria-label={t('action.edit')}
-                    onKeyDown={stopRowActivation}
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      actions.onEdit?.(user)
-                    }}
-                    size='icon-sm'
-                    variant='ghost'
-                  >
-                    <PencilIcon className='size-4' />
-                  </Button>
-                </PlayOnHover>
-              )
-            : null}
-          {actions.onDelete && manageable
-            ? (
-                <PlayOnHover>
-                  <Button
-                    aria-label={t('action.delete')}
-                    className='text-destructive hover:text-destructive'
-                    onKeyDown={stopRowActivation}
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      actions.onDelete?.(user)
-                    }}
-                    size='icon-sm'
-                    variant='ghost'
-                  >
-                    <Trash2Icon className='size-4' />
-                  </Button>
-                </PlayOnHover>
-              )
-            : null}
+          {actions.onView ? (
+            <PlayOnHover>
+              <Button
+                aria-label={t('action.view')}
+                onKeyDown={stopRowActivation}
+                onClick={event => {
+                  event.stopPropagation()
+                  actions.onView?.(user)
+                }}
+                size='icon-sm'
+                variant='ghost'
+              >
+                <EyeIcon className='size-4' />
+              </Button>
+            </PlayOnHover>
+          ) : null}
+          {actions.onEdit && manageable ? (
+            <PlayOnHover>
+              <Button
+                aria-label={t('action.edit')}
+                onKeyDown={stopRowActivation}
+                onClick={event => {
+                  event.stopPropagation()
+                  actions.onEdit?.(user)
+                }}
+                size='icon-sm'
+                variant='ghost'
+              >
+                <PencilIcon className='size-4' />
+              </Button>
+            </PlayOnHover>
+          ) : null}
+          {actions.onDelete && manageable ? (
+            <PlayOnHover>
+              <Button
+                aria-label={t('action.delete')}
+                className='text-destructive hover:text-destructive'
+                onKeyDown={stopRowActivation}
+                onClick={event => {
+                  event.stopPropagation()
+                  actions.onDelete?.(user)
+                }}
+                size='icon-sm'
+                variant='ghost'
+              >
+                <Trash2Icon className='size-4' />
+              </Button>
+            </PlayOnHover>
+          ) : null}
         </div>
       )
     },
@@ -118,10 +112,7 @@ export function createUserColumns(
       cell: u => (
         <div className='flex items-center gap-3'>
           <Avatar>
-            <AvatarImage
-              alt={u.display_name ?? u.username}
-              src={u.avatar_url ?? undefined}
-            />
+            <AvatarImage alt={u.display_name ?? u.username} src={u.avatar_url ?? undefined} />
             <AvatarFallback>{nameInitials((u.display_name ?? '') || u.username)}</AvatarFallback>
           </Avatar>
           <div className='flex min-w-0 flex-col'>
@@ -140,13 +131,7 @@ export function createUserColumns(
       id: 'roles',
       header: t('users.columns.roles'),
       width: 180,
-      cell: u => (
-        <RoleBadges
-          className='flex-nowrap'
-          max={2}
-          roles={u.roles}
-        />
-      ),
+      cell: u => <RoleBadges className='flex-nowrap' max={2} roles={u.roles} />,
     },
     {
       id: 'email_verified',

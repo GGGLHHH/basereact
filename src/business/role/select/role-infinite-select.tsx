@@ -3,8 +3,6 @@ import type {
   InfiniteComboboxStateOptions,
   InfiniteSelectOption,
 } from '@gedatou/cadenza-ui'
-import type { ReactElement, ReactNode } from 'react'
-import type { RoleView } from '@/generated/api-types'
 import {
   InfiniteCombobox,
   InfiniteSelectEmpty,
@@ -14,10 +12,13 @@ import {
   InfiniteSelectRetry,
   useInfiniteComboboxState,
 } from '@gedatou/cadenza-ui'
+import type { ReactElement, ReactNode } from 'react'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+
 import { useInfiniteRoleOptions } from '@/api/roles'
 import { getInfiniteComboboxSelectionProps } from '@/components/select/selection-props'
+import type { RoleView } from '@/generated/api-types'
 
 interface RoleInfiniteSelectCommonProps {
   /**
@@ -57,8 +58,8 @@ interface RoleInfiniteSelectCommonProps {
   options?: RoleView[]
 }
 
-export type RoleInfiniteSelectProps = RoleInfiniteSelectCommonProps
-  & ControllableSelectionProps<RoleView>
+export type RoleInfiniteSelectProps = RoleInfiniteSelectCommonProps &
+  ControllableSelectionProps<RoleView>
 
 /**
  * 角色候选选择器,复用 cadenza 的 `InfiniteCombobox` + `listRoles` 目录。
@@ -108,8 +109,8 @@ export function RoleInfiniteSelect(props: RoleInfiniteSelectProps) {
       ...list,
       items: list.items.filter(
         role =>
-          role.name.toLowerCase().includes(query)
-          || role.display_name.toLowerCase().includes(query),
+          role.name.toLowerCase().includes(query) ||
+          role.display_name.toLowerCase().includes(query),
       ),
     }
   }, [list, query])

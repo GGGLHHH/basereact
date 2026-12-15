@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 
-import type { ProfileResponse } from '@/generated/api-types'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { ProfileResponse } from '@/generated/api-types'
 
 import { ProfileSection } from './profile-section'
 

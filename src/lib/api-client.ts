@@ -4,14 +4,13 @@
 // tenant_required redirect.
 
 import type { LinkProps } from '@tanstack/react-router'
-import type { Options as KyOptions } from 'ky'
-import type { ErrorBody, UserResponse } from '@/generated/api-types'
-
 import i18next from 'i18next'
+import type { Options as KyOptions } from 'ky'
 import ky, { isNetworkError, isTimeoutError } from 'ky'
-
 import { toast } from 'sonner'
+
 import { refresh as buildRefreshPath } from '@/generated/api'
+import type { ErrorBody, UserResponse } from '@/generated/api-types'
 import { globalRouter } from '@/lib/global-router'
 import { queryKeys } from '@/lib/query-keys'
 
@@ -222,8 +221,7 @@ const api = ky.create({
 
           try {
             await ensureRefreshed()
-          }
-          catch {
+          } catch {
             if (!isProbe) {
               handleAuthFailure()
             }
@@ -236,11 +234,11 @@ const api = ky.create({
         if (!response.ok) {
           const error = await createApiError(response)
           if (
-            response.status === 403
-            && error.code === TENANT_REQUIRED_CODE
-            && !isLoginRequest(request)
-            && request.headers.get(AUTH_PROBE_HEADER) !== '1'
-            && request.headers.get(SOFT_AUTH_HEADER) !== '1'
+            response.status === 403 &&
+            error.code === TENANT_REQUIRED_CODE &&
+            !isLoginRequest(request) &&
+            request.headers.get(AUTH_PROBE_HEADER) !== '1' &&
+            request.headers.get(SOFT_AUTH_HEADER) !== '1'
           ) {
             handleTenantRequired()
           }
@@ -276,8 +274,7 @@ async function ensureRefreshed(): Promise<void> {
 export async function requestJson<T>(path: string, options: ApiRequestOptions): Promise<T> {
   try {
     return await api(path, options).json<T>()
-  }
-  catch (error) {
+  } catch (error) {
     throw createClientError(error)
   }
 }
@@ -285,8 +282,7 @@ export async function requestJson<T>(path: string, options: ApiRequestOptions): 
 export async function requestVoid(path: string, options: ApiRequestOptions): Promise<void> {
   try {
     await api(path, options)
-  }
-  catch (error) {
+  } catch (error) {
     throw createClientError(error)
   }
 }
@@ -302,8 +298,7 @@ async function createApiError(response: Response): Promise<ApiErrorClass> {
       errorMessage = errorData.error
     }
     errorCode = errorData.code
-  }
-  catch {
+  } catch {
     errorMessage = response.statusText || errorMessage
   }
 

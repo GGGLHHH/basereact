@@ -1,18 +1,17 @@
 import type { i18n, ResourceLanguage } from 'i18next'
-import type { AppLocale } from './config'
-
 import i18next from 'i18next'
 import resourcesToBackend from 'i18next-resources-to-backend'
 import { initReactI18next } from 'react-i18next'
 
+import type { AppLocale } from './config'
 import { DEFAULT_LOCALE, normalizeLocale, SUPPORTED_LOCALES } from './config'
 
 const localeModules = import.meta.glob<{ default: ResourceLanguage }>('./locales/*/*.json')
 
 async function loadLocaleResource(language: string, namespace: string): Promise<ResourceLanguage> {
   const moduleKey = `./locales/${normalizeLocale(language)}/${namespace}.json`
-  const loader: (() => Promise<{ default: ResourceLanguage }>) | undefined
-    = localeModules[moduleKey]
+  const loader: (() => Promise<{ default: ResourceLanguage }>) | undefined =
+    localeModules[moduleKey]
 
   if (loader === undefined) {
     throw new Error(`Missing locale resource: ${moduleKey}`)

@@ -1,9 +1,8 @@
-import type { InstanceReport } from '@/generated/api-types'
-
 import { Badge } from '@gedatou/cadenza-ui'
 import { useTranslation } from 'react-i18next'
 
 import { Card } from '@/components/ui/card'
+import type { InstanceReport } from '@/generated/api-types'
 
 import { duration, hms } from './format'
 import { instanceHealth } from './health'
@@ -33,57 +32,37 @@ export function InstanceHeader({ instance }: { instance: InstanceReport }) {
         <div className='flex items-center gap-2'>
           <HealthDot health={health} />
           <span className='text-sm font-semibold'>{t(`monitoring.roles.${instance.role}`)}</span>
-          <StatusMark
-            health={health}
-            label={t(`monitoring.health.${health}`)}
-          />
+          <StatusMark health={health} label={t(`monitoring.health.${health}`)} />
         </div>
-        <Meta
-          label={t('monitoring.instance.version')}
-          value={instance.version}
-        />
-        <Meta
-          label={t('monitoring.instance.uptime')}
-          value={duration(instance.uptime_secs)}
-        />
-        {instance.started_at != null
-          ? (
-              <Meta
-                label={t('monitoring.instance.started')}
-                value={hms(instance.started_at)}
-              />
-            )
-          : null}
-        <Meta
-          label={t('monitoring.instance.window')}
-          value={duration(instance.window_secs)}
-        />
+        <Meta label={t('monitoring.instance.version')} value={instance.version} />
+        <Meta label={t('monitoring.instance.uptime')} value={duration(instance.uptime_secs)} />
+        {instance.started_at != null ? (
+          <Meta label={t('monitoring.instance.started')} value={hms(instance.started_at)} />
+        ) : null}
+        <Meta label={t('monitoring.instance.window')} value={duration(instance.window_secs)} />
       </div>
 
       <div className='flex flex-wrap items-center gap-2'>
         <span className='mr-1 text-xs text-muted-foreground'>{t('monitoring.deps.title')}</span>
-        {instance.checks.length === 0
-          ? <span className='text-xs text-muted-foreground'>{t('monitoring.deps.none')}</span>
-          : instance.checks.map(c => (
-              <Badge
-                key={c.name}
-                variant='outline'
-                title={c.error ?? undefined}
-                className='gap-2'
-              >
-                <span className='font-mono text-xs'>{c.name}</span>
-                <StatusMark
-                  health={c.ok ? 'ok' : 'down'}
-                  label={c.ok ? `${c.latency_ms} ms` : t('monitoring.deps.down')}
-                />
-              </Badge>
-            ))}
+        {instance.checks.length === 0 ? (
+          <span className='text-xs text-muted-foreground'>{t('monitoring.deps.none')}</span>
+        ) : (
+          instance.checks.map(c => (
+            <Badge key={c.name} variant='outline' title={c.error ?? undefined} className='gap-2'>
+              <span className='font-mono text-xs'>{c.name}</span>
+              <StatusMark
+                health={c.ok ? 'ok' : 'down'}
+                label={c.ok ? `${c.latency_ms} ms` : t('monitoring.deps.down')}
+              />
+            </Badge>
+          ))
+        )}
       </div>
     </Card>
   )
 }
 
-function Meta({ label, value }: { label: string, value: string }) {
+function Meta({ label, value }: { label: string; value: string }) {
   return (
     <span className='flex items-baseline gap-1.5 text-xs'>
       <span className='text-muted-foreground'>{label}</span>

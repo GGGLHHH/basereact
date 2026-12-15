@@ -1,4 +1,3 @@
-import type { TenantRoleName } from '@/generated/api-types'
 import { fieldErrors } from '@gedatou/cadenza-form'
 import {
   Button,
@@ -19,6 +18,7 @@ import { useAddMember } from '@/api/members'
 import { FieldGroup } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
 import { clearServerError } from '@/components/form/server-error'
+import type { TenantRoleName } from '@/generated/api-types'
 import { ApiErrorClass, getErrorMessage } from '@/lib/api-client'
 
 import { tenantRolesSchema } from './member-form-schema'
@@ -36,10 +36,7 @@ interface AddMemberDialogProps {
 export function AddMemberDialog({ open, onOpenChange }: AddMemberDialogProps) {
   const { t } = useTranslation('common')
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup>
         <DialogHeader>
           <DialogTitle>{t('members.addDialog.title')}</DialogTitle>
@@ -75,15 +72,16 @@ function AddMemberForm({ onAdded }: { onAdded: () => void }) {
     onSubmit: async ({ value }) => {
       try {
         await add.mutateAsync({ roles: value.roles, username: value.username.trim() })
-      }
-      catch (error) {
+      } catch (error) {
         const fieldKey = usernameErrorKey(error)
         if (fieldKey === undefined) {
           toast.error(getErrorMessage(error))
-        }
-        else {
+        } else {
           const message = t(fieldKey)
-          form.setFieldMeta('username', prev => ({ ...prev, errorMap: { ...prev.errorMap, onServer: message } }))
+          form.setFieldMeta('username', prev => ({
+            ...prev,
+            errorMap: { ...prev.errorMap, onServer: message },
+          }))
         }
         return
       }
@@ -95,10 +93,7 @@ function AddMemberForm({ onAdded }: { onAdded: () => void }) {
   return (
     <form {...formProps(form)}>
       <FieldGroup>
-        <form.AppField
-          listeners={{ onChange: clearServerError }}
-          name='username'
-        >
+        <form.AppField listeners={{ onChange: clearServerError }} name='username'>
           {field => (
             <field.TextField
               autoComplete='off'

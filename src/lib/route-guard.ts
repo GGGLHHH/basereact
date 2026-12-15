@@ -1,14 +1,24 @@
-import type { DefaultError, QueryClient, QueryExecuteOptions, QueryKey } from '@tanstack/react-query'
-
-import type { ParsedLocation } from '@tanstack/react-router'
-import type { UserResponse } from '@/generated/api-types'
+import type {
+  DefaultError,
+  QueryClient,
+  QueryExecuteOptions,
+  QueryKey,
+} from '@tanstack/react-query'
 import { noop } from '@tanstack/react-query'
+import type { ParsedLocation } from '@tanstack/react-router'
 import { redirect } from '@tanstack/react-router'
 
 import { myPermissionsQueryOptions } from '@/api/auth'
+import type { UserResponse } from '@/generated/api-types'
 import { adminGetMe, getMe } from '@/generated/client'
 import { declaresAccessPolicy, isStaticDataGranted } from '@/lib/access-control'
-import { ADMIN_NO_TENANT_ROUTE, ApiErrorClass, AUTH_PROBE_HEADER, LOGIN_ROUTE, TENANT_REQUIRED_CODE } from '@/lib/api-client'
+import {
+  ADMIN_NO_TENANT_ROUTE,
+  ApiErrorClass,
+  AUTH_PROBE_HEADER,
+  LOGIN_ROUTE,
+  TENANT_REQUIRED_CODE,
+} from '@/lib/api-client'
 import { globalRouter } from '@/lib/global-router'
 import { queryKeys } from '@/lib/query-keys'
 
@@ -86,8 +96,7 @@ export async function requireAdmin(
     }
 
     return { me }
-  }
-  catch (error) {
+  } catch (error) {
     const status = error instanceof ApiErrorClass ? error.status : undefined
     if (status === 401) {
       // 显式匿名标记:后续 /admin/* 访问零网络直转登录(登录成功会清掉)。
@@ -136,8 +145,7 @@ export async function requireUser(queryClient: QueryClient): Promise<{ me: UserR
       queryKey: queryKeys.auth.me(),
     })
     return { me }
-  }
-  catch (error) {
+  } catch (error) {
     const status = error instanceof ApiErrorClass ? error.status : undefined
     if (status === 401) {
       queryClient.setQueryData(queryKeys.auth.me(), null)

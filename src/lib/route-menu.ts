@@ -63,9 +63,9 @@ export function buildAdminMenu<TPath extends string>(
   for (const route of Object.values(routesById)) {
     const staticData = route.options.staticData ?? {}
     if (
-      route.fullPath.startsWith('/admin/')
-      && !staticData.hideInMenu
-      && ((staticData.menuTitleKey ?? '') !== '' || (staticData.menuTitle ?? '') !== '')
+      route.fullPath.startsWith('/admin/') &&
+      !staticData.hideInMenu &&
+      ((staticData.menuTitleKey ?? '') !== '' || (staticData.menuTitle ?? '') !== '')
     ) {
       nodes.push({
         children: [],
@@ -89,17 +89,16 @@ export function buildAdminMenu<TPath extends string>(
     let parent: WorkNode<TPath> | undefined
     for (const candidate of byDepth) {
       if (
-        candidate !== node
-        && node.fullPath.startsWith(`${candidate.fullPath}/`)
-        && (!parent || candidate.fullPath.length > parent.fullPath.length)
+        candidate !== node &&
+        node.fullPath.startsWith(`${candidate.fullPath}/`) &&
+        (!parent || candidate.fullPath.length > parent.fullPath.length)
       ) {
         parent = candidate
       }
     }
     if (parent) {
       parent.children.push(node)
-    }
-    else {
+    } else {
       roots.push(node)
     }
   }
@@ -126,8 +125,7 @@ export function buildAdminMenu<TPath extends string>(
     const existing = groups.get(root.group)
     if (existing) {
       existing.push(root)
-    }
-    else {
+    } else {
       groups.set(root.group, [root])
     }
   }
@@ -154,8 +152,8 @@ export function pickActiveMenuUrl<TPath extends string>(
   const visit = (entries: AdminMenuEntry<TPath>[]): void => {
     for (const entry of entries) {
       if (
-        (pathname === entry.url || pathname.startsWith(`${entry.url}/`))
-        && (best === undefined || entry.url.length > best.length)
+        (pathname === entry.url || pathname.startsWith(`${entry.url}/`)) &&
+        (best === undefined || entry.url.length > best.length)
       ) {
         best = entry.url
       }

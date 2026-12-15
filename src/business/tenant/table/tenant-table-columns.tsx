@@ -1,11 +1,11 @@
-import type { DataTableColumn } from '@gedatou/cadenza-ui'
-import type { TFunction } from 'i18next'
-import type { TenantView } from '@/generated/api-types'
 import { PauseIcon, PlayIcon, SettingsIcon } from '@gedatou/cadenza-icons'
+import type { DataTableColumn } from '@gedatou/cadenza-ui'
 import { Button } from '@gedatou/cadenza-ui'
+import type { TFunction } from 'i18next'
 
 import { PlayOnHover } from '@/components/icon-motion'
 import { stopRowActivation } from '@/components/table/stop-row-activation'
+import type { TenantView } from '@/generated/api-types'
 import { formatDateTime } from '@/lib/datetime'
 
 import { TenantStatusBadge } from '../tenant-badges'
@@ -27,49 +27,58 @@ function actionsColumn(t: TFunction<'common'>, actions: TenantRowActions): Tenan
     hideable: false,
     cell: tenant => (
       <div className='flex items-center gap-0.5'>
-        {actions.onManage
-          ? (
-              <PlayOnHover>
-                <Button
-                  aria-label={t('tenants.manage')}
-                  onKeyDown={stopRowActivation}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    actions.onManage?.(tenant)
-                  }}
-                  size='icon-sm'
-                  variant='ghost'
-                >
-                  <SettingsIcon className='size-4' />
-                </Button>
-              </PlayOnHover>
-            )
-          : null}
-        {actions.onToggleStatus
-          ? (
-              <PlayOnHover>
-                <Button
-                  aria-label={tenant.status === 'active' ? t('tenants.suspend.action') : t('tenants.resume.action')}
-                  className={tenant.status === 'active' ? 'text-destructive hover:text-destructive' : undefined}
-                  onKeyDown={stopRowActivation}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    actions.onToggleStatus?.(tenant)
-                  }}
-                  size='icon-sm'
-                  variant='ghost'
-                >
-                  {tenant.status === 'active' ? <PauseIcon className='size-4' /> : <PlayIcon className='size-4' />}
-                </Button>
-              </PlayOnHover>
-            )
-          : null}
+        {actions.onManage ? (
+          <PlayOnHover>
+            <Button
+              aria-label={t('tenants.manage')}
+              onKeyDown={stopRowActivation}
+              onClick={event => {
+                event.stopPropagation()
+                actions.onManage?.(tenant)
+              }}
+              size='icon-sm'
+              variant='ghost'
+            >
+              <SettingsIcon className='size-4' />
+            </Button>
+          </PlayOnHover>
+        ) : null}
+        {actions.onToggleStatus ? (
+          <PlayOnHover>
+            <Button
+              aria-label={
+                tenant.status === 'active'
+                  ? t('tenants.suspend.action')
+                  : t('tenants.resume.action')
+              }
+              className={
+                tenant.status === 'active' ? 'text-destructive hover:text-destructive' : undefined
+              }
+              onKeyDown={stopRowActivation}
+              onClick={event => {
+                event.stopPropagation()
+                actions.onToggleStatus?.(tenant)
+              }}
+              size='icon-sm'
+              variant='ghost'
+            >
+              {tenant.status === 'active' ? (
+                <PauseIcon className='size-4' />
+              ) : (
+                <PlayIcon className='size-4' />
+              )}
+            </Button>
+          </PlayOnHover>
+        ) : null}
       </div>
     ),
   }
 }
 
-export function createTenantColumns(t: TFunction<'common'>, actions?: TenantRowActions): TenantColumnDef[] {
+export function createTenantColumns(
+  t: TFunction<'common'>,
+  actions?: TenantRowActions,
+): TenantColumnDef[] {
   const columns: TenantColumnDef[] = [
     {
       id: 'name',
@@ -81,7 +90,9 @@ export function createTenantColumns(t: TFunction<'common'>, actions?: TenantRowA
     {
       id: 'slug',
       header: t('tenants.columns.slug'),
-      cell: tenant => <span className='font-mono text-sm text-muted-foreground'>{tenant.slug}</span>,
+      cell: tenant => (
+        <span className='font-mono text-sm text-muted-foreground'>{tenant.slug}</span>
+      ),
     },
     {
       id: 'status',
@@ -92,7 +103,9 @@ export function createTenantColumns(t: TFunction<'common'>, actions?: TenantRowA
     {
       id: 'created_at',
       header: t('tenants.columns.createdAt'),
-      cell: tenant => <span className='text-sm text-muted-foreground'>{formatDateTime(tenant.created_at)}</span>,
+      cell: tenant => (
+        <span className='text-sm text-muted-foreground'>{formatDateTime(tenant.created_at)}</span>
+      ),
     },
   ]
   if (actions && (actions.onManage || actions.onToggleStatus)) {

@@ -1,11 +1,10 @@
-import type { HistoryRange, InstanceRole } from '@/generated/api-types'
-
 import { Tabs, TabsList, TabsTab } from '@gedatou/cadenza-ui'
 import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Card } from '@/components/ui/card'
+import type { HistoryRange, InstanceRole } from '@/generated/api-types'
 import { cn } from '@/lib/utils'
 
 import { useMonitoring, useMonitoringHistory } from './-monitoring/data'
@@ -41,12 +40,12 @@ export function MonitoringPage() {
 
   const points = hist === undefined ? (current?.history ?? []) : (histInstance?.points ?? [])
   const routes = hist === undefined ? (current?.routes ?? []) : (histInstance?.routes ?? [])
-  const dbOps = hist === undefined ? (current?.db_operations ?? []) : (histInstance?.db_operations ?? [])
+  const dbOps =
+    hist === undefined ? (current?.db_operations ?? []) : (histInstance?.db_operations ?? [])
   const stepSecs = hist?.step_secs ?? LIVE_STEP_SECS
 
   let notice: string | undefined
-  if (hist !== undefined && !hist.persistent)
-    notice = t('monitoring.charts.notPersistent')
+  if (hist !== undefined && !hist.persistent) notice = t('monitoring.charts.notPersistent')
   else if (hist !== undefined && hist.details_from > hist.from)
     notice = t('monitoring.charts.detailsSince', { from: dayTime(hist.details_from) })
 
@@ -61,31 +60,25 @@ export function MonitoringPage() {
           <p className='text-sm text-muted-foreground'>{t('monitoring.subtitle')}</p>
         </div>
         <div className='flex items-center gap-3'>
-          {instances.length > 1 && search.tab === 'overview'
-            ? (
-                <Tabs
-                  value={current?.role}
-                  onValueChange={value => setSelected(value as InstanceRole)}
-                >
-                  <TabsList>
-                    {instances.map(i => (
-                      <TabsTab
-                        key={i.role}
-                        value={i.role}
-                        className='gap-1.5'
-                      >
-                        <HealthDot health={instanceHealth(i)} />
-                        {t(`monitoring.roles.${i.role}`)}
-                      </TabsTab>
-                    ))}
-                  </TabsList>
-                </Tabs>
-              )
-            : null}
+          {instances.length > 1 && search.tab === 'overview' ? (
+            <Tabs value={current?.role} onValueChange={value => setSelected(value as InstanceRole)}>
+              <TabsList>
+                {instances.map(i => (
+                  <TabsTab key={i.role} value={i.role} className='gap-1.5'>
+                    <HealthDot health={instanceHealth(i)} />
+                    {t(`monitoring.roles.${i.role}`)}
+                  </TabsTab>
+                ))}
+              </TabsList>
+            </Tabs>
+          ) : null}
           <span className='inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground'>
             <span
               aria-hidden
-              className={cn('inline-block size-1.5 rounded-full', live.isError ? 'bg-auth-fail' : 'bg-auth-success')}
+              className={cn(
+                'inline-block size-1.5 rounded-full',
+                live.isError ? 'bg-auth-fail' : 'bg-auth-success',
+              )}
             />
             {live.data != null
               ? t('monitoring.updatedAt', { time: hms(live.data.generated_at) })
@@ -104,47 +97,43 @@ export function MonitoringPage() {
         </TabsList>
       </Tabs>
 
-      {live.isError && live.data == null
-        ? <Card className='p-6 text-center text-sm text-auth-fail'>{t('monitoring.loadFailed')}</Card>
-        : null}
+      {live.isError && live.data == null ? (
+        <Card className='p-6 text-center text-sm text-auth-fail'>{t('monitoring.loadFailed')}</Card>
+      ) : null}
 
-      {search.tab === 'logs'
-        ? <LogsPanel />
-        : current != null
-          ? (
-              <>
-                <InstanceHeader instance={current} />
-                {current.reachable
-                  ? (
-                      <>
-                        <KpiTiles instance={current} />
-                        <TrendCharts
-                          history={points}
-                          range={range}
-                          onRangeChange={r => setSearch({ range: r })}
-                          stepSecs={stepSecs}
-                          loading={historyRange !== null && history.isPending}
-                          notice={notice}
-                          onPick={(at, step) => {
-                            const to = new Date(Date.parse(at) + step * 1000).toISOString()
-                            setSearch({ tab: 'logs', from: at, to, page: 1 }, true)
-                          }}
-                        />
-                        <div className='grid grid-cols-1 gap-4 2xl:grid-cols-5'>
-                          <div className='min-w-0 2xl:col-span-3'>
-                            <RoutesTable routes={routes} />
-                          </div>
-                          <div className='min-w-0 2xl:col-span-2'>
-                            <DbTable ops={dbOps} />
-                          </div>
-                        </div>
-                        <BackgroundPanels instance={current} />
-                      </>
-                    )
-                  : null}
-              </>
-            )
-          : null}
+      {search.tab === 'logs' ? (
+        <LogsPanel />
+      ) : current != null ? (
+        <>
+          <InstanceHeader instance={current} />
+          {current.reachable ? (
+            <>
+              <KpiTiles instance={current} />
+              <TrendCharts
+                history={points}
+                range={range}
+                onRangeChange={r => setSearch({ range: r })}
+                stepSecs={stepSecs}
+                loading={historyRange !== null && history.isPending}
+                notice={notice}
+                onPick={(at, step) => {
+                  const to = new Date(Date.parse(at) + step * 1000).toISOString()
+                  setSearch({ tab: 'logs', from: at, to, page: 1 }, true)
+                }}
+              />
+              <div className='grid grid-cols-1 gap-4 2xl:grid-cols-5'>
+                <div className='min-w-0 2xl:col-span-3'>
+                  <RoutesTable routes={routes} />
+                </div>
+                <div className='min-w-0 2xl:col-span-2'>
+                  <DbTable ops={dbOps} />
+                </div>
+              </div>
+              <BackgroundPanels instance={current} />
+            </>
+          ) : null}
+        </>
+      ) : null}
     </div>
   )
 }

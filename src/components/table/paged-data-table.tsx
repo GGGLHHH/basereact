@@ -1,14 +1,13 @@
 import type { DataTableProps } from '@gedatou/cadenza-ui'
-import type { PagedTableProps } from './pagination'
 import { DataTableError, DataTableLoadingOverlay, DataTableRetry } from '@gedatou/cadenza-ui'
 import { useTranslation } from 'react-i18next'
 
 import { AppDataPagination } from './app-data-pagination'
 import { AutoFitDataTable } from './auto-fit-data-table'
+import type { PagedTableProps } from './pagination'
 
-type PagedDataTableProps<T>
-  = PagedTableProps<T>
-    & Omit<DataTableProps<T>, 'isError' | 'isLoading' | 'items' | 'onRetry'>
+type PagedDataTableProps<T> = PagedTableProps<T> &
+  Omit<DataTableProps<T>, 'isError' | 'isLoading' | 'items' | 'onRetry'>
 
 /**
  * 数字分页的列表:表格 + 分页条,连同每个列表都要的加载 / 失败态。
@@ -34,7 +33,7 @@ export function PagedDataTable<T>({
   return (
     <>
       <AutoFitDataTable<T>
-        {...table as DataTableProps<T>}
+        {...(table as DataTableProps<T>)}
         isError={isError}
         isLoading={isLoading}
         items={data}

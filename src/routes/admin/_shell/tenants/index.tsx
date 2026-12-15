@@ -1,7 +1,7 @@
 import type { SearchSchemaInput } from '@tanstack/react-router'
-import type { PagedSearch } from '@/lib/search-params'
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 
+import type { PagedSearch } from '@/lib/search-params'
 import { PAGED_SEARCH_DEFAULTS, pagedSearchParsers, parseSearch } from '@/lib/search-params'
 
 import { TenantsPage } from './-tenants-page'

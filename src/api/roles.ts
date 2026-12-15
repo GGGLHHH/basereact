@@ -1,11 +1,8 @@
-import type { BaseInfiniteListOptions } from '@/components/select/use-infinite-list'
-
-import type { RoleView } from '@/generated/api-types'
 import { useQuery } from '@tanstack/react-query'
-import {
 
-  useInfiniteCursorList,
-} from '@/components/select/use-infinite-list'
+import type { BaseInfiniteListOptions } from '@/components/select/use-infinite-list'
+import { useInfiniteCursorList } from '@/components/select/use-infinite-list'
+import type { RoleView } from '@/generated/api-types'
 import { listRoles as listRolesApi } from '@/generated/client'
 import { queryKeys } from '@/lib/query-keys'
 

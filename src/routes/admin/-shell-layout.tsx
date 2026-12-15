@@ -1,13 +1,21 @@
-import type { TFunction } from 'i18next'
-import type { ReactNode } from 'react'
-import type { AdminMenuEntry } from '@/lib/route-menu'
 import { ChevronDownIcon } from '@gedatou/cadenza-icons'
-import { DropdownMenu, DropdownMenuPopup, DropdownMenuTrigger, ScrollArea, SidebarInset, SidebarProvider, SidebarTrigger, Spinner } from '@gedatou/cadenza-ui'
+import {
+  DropdownMenu,
+  DropdownMenuPopup,
+  DropdownMenuTrigger,
+  ScrollArea,
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+  Spinner,
+} from '@gedatou/cadenza-ui'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, Outlet, useMatches, useRouterState } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
+import type { ReactNode } from 'react'
 import { Fragment } from 'react'
-
 import { useTranslation } from 'react-i18next'
+
 import { myPermissionsQueryOptions } from '@/api/auth'
 import { AppSidebar } from '@/components/app-sidebar'
 import { PlayOnHover } from '@/components/icon-motion'
@@ -21,6 +29,7 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
 import { Separator } from '@/components/ui/separator'
+import type { AdminMenuEntry } from '@/lib/route-menu'
 import { findMenuEntry } from '@/lib/route-menu'
 import { ADMIN_SCROLL_ID } from '@/lib/scroll-ids'
 import { useAdminMenu } from '@/lib/use-admin-menu'
@@ -54,10 +63,7 @@ function GroupCrumb({
 }) {
   if (!entry || entry.children.length === 0) {
     return (
-      <span
-        className={CRUMB_CLASS}
-        data-disabled
-      >
+      <span className={CRUMB_CLASS} data-disabled>
         {label}
       </span>
     )
@@ -67,23 +73,18 @@ function GroupCrumb({
       <PlayOnHover>
         <DropdownMenuTrigger
           openOnHover
-          className={cn(CRUMB_CLASS, 'group/crumb cursor-pointer rounded-sm transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:text-foreground')}
+          className={cn(
+            CRUMB_CLASS,
+            'group/crumb cursor-pointer rounded-sm transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:text-foreground',
+          )}
         >
           {label}
           <ChevronDownIcon className='size-3 transition-transform group-data-popup-open/crumb:rotate-180' />
         </DropdownMenuTrigger>
       </PlayOnHover>
-      <DropdownMenuPopup
-        align='start'
-        className='min-w-40'
-      >
+      <DropdownMenuPopup align='start' className='min-w-40'>
         {entry.children.map(child => (
-          <FlyoutMenuNode
-            key={child.url}
-            node={child}
-            pathname={pathname}
-            t={t}
-          />
+          <FlyoutMenuNode key={child.url} node={child} pathname={pathname} t={t} />
         ))}
       </DropdownMenuPopup>
     </DropdownMenu>
@@ -107,12 +108,14 @@ function CurrentPageBreadcrumb() {
 
   const crumbs = matches.flatMap(match =>
     match.staticData.titleKey
-      ? [{
-          fullPath: match.fullPath,
-          icon: match.staticData.icon,
-          isGroup: match.staticData.isGroup === true,
-          titleKey: match.staticData.titleKey,
-        }]
+      ? [
+          {
+            fullPath: match.fullPath,
+            icon: match.staticData.icon,
+            isGroup: match.staticData.isGroup === true,
+            titleKey: match.staticData.titleKey,
+          },
+        ]
       : [],
   )
 
@@ -124,49 +127,35 @@ function CurrentPageBreadcrumb() {
           const Icon = crumb.icon
           const label = (
             <>
-              {Icon
-                ? (
-                    <Icon
-                      animateOnView={isLast}
-                      className={CRUMB_ICON_CLASS}
-                    />
-                  )
-                : null}
+              {Icon ? <Icon animateOnView={isLast} className={CRUMB_ICON_CLASS} /> : null}
               {t(crumb.titleKey)}
             </>
           )
           return (
             <Fragment key={crumb.fullPath}>
               <BreadcrumbItem>
-                {isLast
-                  ? <BreadcrumbPage className={CRUMB_CLASS}>{label}</BreadcrumbPage>
-                  : !crumb.isGroup && isNavigablePath(crumb.fullPath)
-                      ? (
-                          <PlayOnHover>
-                            <BreadcrumbLink
-                              className={CRUMB_CLASS}
-                              // exact:否则当前页在它下面时 Link 判为激活,给祖先级挂上
-                              // aria-current="page"(当前页只有末级那个)。
-                              render={(
-                                <Link
-                                  activeOptions={{ exact: true }}
-                                  to={crumb.fullPath}
-                                />
-                              )}
-                            >
-                              {label}
-                            </BreadcrumbLink>
-                          </PlayOnHover>
-                        )
-                      // 纯分组:悬停展开它的子菜单(见 GroupCrumb)。
-                      : (
-                          <GroupCrumb
-                            entry={findMenuEntry(menu, crumb.fullPath)}
-                            label={label}
-                            pathname={pathname}
-                            t={t}
-                          />
-                        )}
+                {isLast ? (
+                  <BreadcrumbPage className={CRUMB_CLASS}>{label}</BreadcrumbPage>
+                ) : !crumb.isGroup && isNavigablePath(crumb.fullPath) ? (
+                  <PlayOnHover>
+                    <BreadcrumbLink
+                      className={CRUMB_CLASS}
+                      // exact:否则当前页在它下面时 Link 判为激活,给祖先级挂上
+                      // aria-current="page"(当前页只有末级那个)。
+                      render={<Link activeOptions={{ exact: true }} to={crumb.fullPath} />}
+                    >
+                      {label}
+                    </BreadcrumbLink>
+                  </PlayOnHover>
+                ) : (
+                  // 纯分组:悬停展开它的子菜单(见 GroupCrumb)。
+                  <GroupCrumb
+                    entry={findMenuEntry(menu, crumb.fullPath)}
+                    label={label}
+                    pathname={pathname}
+                    t={t}
+                  />
+                )}
               </BreadcrumbItem>
               {isLast ? null : <BreadcrumbSeparator />}
             </Fragment>
@@ -213,14 +202,8 @@ export function AdminShell() {
 
   return (
     // 整壳锁在一屏高(h-svh):页面内容在下面的 ScrollArea 里滚,用组件库的滚动条,不出浏览器原生滚动条。
-    <SidebarProvider
-      defaultOpen={readSidebarOpen()}
-      className='h-svh'
-    >
-      <AppSidebar
-        variant='inset'
-        user={{ avatar: '', email: me.email ?? '', name: me.username }}
-      />
+    <SidebarProvider defaultOpen={readSidebarOpen()} className='h-svh'>
+      <AppSidebar variant='inset' user={{ avatar: '', email: me.email ?? '', name: me.username }} />
       {/* min-w-0:让 inset(sidebar 的 flex peer)能缩到 flex 轨道以下,宽表(如 users 8 列)
           转表格内部横滚,而非撑出页面级横滚。cadenza 的 SidebarInset 没带 min-w-0,在调用方补。 */}
       <SidebarInset className='min-h-0 min-w-0 overflow-hidden'>
@@ -241,13 +224,13 @@ export function AdminShell() {
           viewportRender={<div data-scroll-restoration-id={ADMIN_SCROLL_ID} />}
         >
           <div className='flex min-h-full flex-col gap-4 p-4'>
-            {sessionScopeKey === undefined
-              ? (
-                  <div className='flex flex-1 items-center justify-center'>
-                    <Spinner className='size-6' />
-                  </div>
-                )
-              : <Outlet key={sessionScopeKey} />}
+            {sessionScopeKey === undefined ? (
+              <div className='flex flex-1 items-center justify-center'>
+                <Spinner className='size-6' />
+              </div>
+            ) : (
+              <Outlet key={sessionScopeKey} />
+            )}
           </div>
         </ScrollArea>
       </SidebarInset>

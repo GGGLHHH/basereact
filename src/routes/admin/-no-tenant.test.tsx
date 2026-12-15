@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 
-import type { MyTenantView } from '@/generated/api-types'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { MyTenantView } from '@/generated/api-types'
 
 import { AdminNoTenantPage } from './-no-tenant-page'
 
@@ -63,7 +64,9 @@ describe('adminNoTenantPage', () => {
   // 平台上下文里只属于 1 个组织:没有切换器(≥ 2 才出现),这页是唯一入口。
   it('lets a member of a single organization enter it', async () => {
     h.tenants = { data: [tenant('t1', 'Acme')], isPending: false }
-    h.switchTenant.mockImplementation((_id: string, options: { onSuccess: () => void }) => options.onSuccess())
+    h.switchTenant.mockImplementation((_id: string, options: { onSuccess: () => void }) =>
+      options.onSuccess(),
+    )
     render(<AdminNoTenantPage />)
 
     expect(screen.queryByText('Not in any organization yet')).toBeNull()
@@ -80,7 +83,8 @@ describe('adminNoTenantPage', () => {
   it('stays on the chooser when the switch fails', () => {
     h.tenants = { data: [tenant('t1', 'Acme'), tenant('t2', 'Globex')], isPending: false }
     h.switchTenant.mockImplementation((_id: string, options: { onError: (e: Error) => void }) =>
-      options.onError(new Error('forbidden')))
+      options.onError(new Error('forbidden')),
+    )
     render(<AdminNoTenantPage />)
 
     fireEvent.click(screen.getByRole('button', { name: /Globex/ }))

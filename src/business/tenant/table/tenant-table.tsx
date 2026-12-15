@@ -1,12 +1,12 @@
-import type { TenantRowActions } from './tenant-table-columns'
-import type { PagedTableProps } from '@/components/table/pagination'
-import type { TenantView } from '@/generated/api-types'
 import { DataTableEmpty } from '@gedatou/cadenza-ui'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PagedDataTable } from '@/components/table/paged-data-table'
+import type { PagedTableProps } from '@/components/table/pagination'
+import type { TenantView } from '@/generated/api-types'
 
+import type { TenantRowActions } from './tenant-table-columns'
 import { createTenantColumns } from './tenant-table-columns'
 
 interface TenantTableProps extends TenantRowActions, PagedTableProps<TenantView> {

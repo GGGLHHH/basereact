@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import type {
   AddMemberRequest,
@@ -7,8 +8,6 @@ import type {
   Page_MemberView,
   TenantRoleName,
 } from '@/generated/api-types'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-
 import {
   addMember as addMemberApi,
   listMembers as listMembersApi,
@@ -26,18 +25,23 @@ const MEMBERS_LIST_KEY = [...queryKeys.members.all, 'list']
 /** 就地替换某成员在所有已缓存成员列表分页里的行。 */
 function patchMemberInLists(queryClient: QueryClient, member: MemberView): void {
   queryClient.setQueriesData<Page_MemberView>({ queryKey: MEMBERS_LIST_KEY }, old =>
-    old ? { ...old, items: old.items.map(m => (m.id === member.id ? member : m)) } : old)
+    old ? { ...old, items: old.items.map(m => (m.id === member.id ? member : m)) } : old,
+  )
 }
 
 /** 从所有已缓存成员列表分页里移除某成员。 */
 function removeMemberFromLists(queryClient: QueryClient, userId: string): void {
   queryClient.setQueriesData<Page_MemberView>({ queryKey: MEMBERS_LIST_KEY }, old =>
-    old ? { ...old, items: old.items.filter(m => m.id !== userId) } : old)
+    old ? { ...old, items: old.items.filter(m => m.id !== userId) } : old,
+  )
 }
 
 // 平台管理员可能正开着同一个租户的「租户管理 → 成员」:那边的缓存也标脏(不重取)。
 function markPlatformMemberListsStale(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({ queryKey: [...queryKeys.tenants.all, 'members'], refetchType: 'none' })
+  void queryClient.invalidateQueries({
+    queryKey: [...queryKeys.tenants.all, 'members'],
+    refetchType: 'none',
+  })
 }
 
 export function useMembers(request?: ListMembersQuery) {
@@ -67,9 +71,9 @@ export function useAddMember() {
 export function useSetMemberRoles() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ userId, roles }: { userId: string, roles: TenantRoleName[] }) =>
+    mutationFn: ({ userId, roles }: { userId: string; roles: TenantRoleName[] }) =>
       setMemberRolesApi({ body: { roles }, path: { user_id: userId } }),
-    onSuccess: (member) => {
+    onSuccess: member => {
       patchMemberInLists(queryClient, member)
       void queryClient.invalidateQueries({ queryKey: queryKeys.members.all, refetchType: 'none' })
       markPlatformMemberListsStale(queryClient)

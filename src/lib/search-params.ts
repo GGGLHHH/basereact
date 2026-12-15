@@ -30,7 +30,7 @@ export function parseSearch<T extends object>(
 /** 安全整数且落在 [min, max] 内才取用;缺失、非数字、小数、越界都回 fallback。 */
 export function intInRange(
   value: unknown,
-  { fallback, max = Number.MAX_SAFE_INTEGER, min }: { fallback: number, max?: number, min: number },
+  { fallback, max = Number.MAX_SAFE_INTEGER, min }: { fallback: number; max?: number; min: number },
 ): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
     return fallback
@@ -57,7 +57,11 @@ export const pagedSearchParsers: { [K in keyof PagedSearch]: (value: unknown) =>
 }
 
 /** 是 options 之一才取用,否则回 fallback。 */
-export function oneOf<const T extends string>(value: unknown, options: readonly T[], fallback: T): T {
+export function oneOf<const T extends string>(
+  value: unknown,
+  options: readonly T[],
+  fallback: T,
+): T {
   const allowed: readonly unknown[] = options
   return allowed.includes(value) ? (value as T) : fallback
 }
@@ -77,11 +81,14 @@ export function nonBlank(value: unknown): string | undefined {
 }
 
 /** 数组且每一项都是 options 之一才取用(有一项不合法就整体作废),否则 undefined。 */
-export function arrayOf<const T extends string>(value: unknown, options: readonly T[]): T[] | undefined {
+export function arrayOf<const T extends string>(
+  value: unknown,
+  options: readonly T[],
+): T[] | undefined {
   if (!Array.isArray(value)) {
     return undefined
   }
   const items: unknown[] = value
   const allowed: readonly unknown[] = options
-  return items.every(item => allowed.includes(item)) ? [...items] as T[] : undefined
+  return items.every(item => allowed.includes(item)) ? ([...items] as T[]) : undefined
 }

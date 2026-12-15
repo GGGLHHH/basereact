@@ -1,9 +1,14 @@
-import type { SearchSchemaInput } from '@tanstack/react-router'
-import type { PagedSearch } from '@/lib/search-params'
 import { UsersRoundIcon } from '@gedatou/cadenza-icons'
+import type { SearchSchemaInput } from '@tanstack/react-router'
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 
-import { nonBlank, PAGED_SEARCH_DEFAULTS, pagedSearchParsers, parseSearch } from '@/lib/search-params'
+import type { PagedSearch } from '@/lib/search-params'
+import {
+  nonBlank,
+  PAGED_SEARCH_DEFAULTS,
+  pagedSearchParsers,
+  parseSearch,
+} from '@/lib/search-params'
 
 import { MembersPage } from './-members-page'
 

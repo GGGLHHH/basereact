@@ -1,4 +1,11 @@
 import type { QueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import type {
   CreateTenantRequest,
@@ -11,14 +18,6 @@ import type {
   TenantView,
   UpdateTenantRequest,
 } from '@/generated/api-types'
-import {
-  keepPreviousData,
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
-
 import {
   createTenant as createTenantApi,
   getTenant as getTenantApi,
@@ -37,17 +36,26 @@ const TENANTS_LIST_KEY = [...queryKeys.tenants.all, 'list']
 
 function patchTenantInLists(queryClient: QueryClient, tenant: TenantView): void {
   queryClient.setQueriesData<Page_TenantView>({ queryKey: TENANTS_LIST_KEY }, old =>
-    old ? { ...old, items: old.items.map(t => (t.id === tenant.id ? tenant : t)) } : old)
+    old ? { ...old, items: old.items.map(t => (t.id === tenant.id ? tenant : t)) } : old,
+  )
 }
 
 function patchTenantMember(queryClient: QueryClient, tenantId: string, member: MemberView): void {
-  queryClient.setQueriesData<Page_MemberView>({ queryKey: queryKeys.tenants.members(tenantId) }, old =>
-    old ? { ...old, items: old.items.map(m => (m.id === member.id ? member : m)) } : old)
+  queryClient.setQueriesData<Page_MemberView>(
+    { queryKey: queryKeys.tenants.members(tenantId) },
+    old => (old ? { ...old, items: old.items.map(m => (m.id === member.id ? member : m)) } : old),
+  )
 }
 
-function removeTenantMemberFromLists(queryClient: QueryClient, tenantId: string, userId: string): void {
-  queryClient.setQueriesData<Page_MemberView>({ queryKey: queryKeys.tenants.members(tenantId) }, old =>
-    old ? { ...old, items: old.items.filter(m => m.id !== userId) } : old)
+function removeTenantMemberFromLists(
+  queryClient: QueryClient,
+  tenantId: string,
+  userId: string,
+): void {
+  queryClient.setQueriesData<Page_MemberView>(
+    { queryKey: queryKeys.tenants.members(tenantId) },
+    old => (old ? { ...old, items: old.items.filter(m => m.id !== userId) } : old),
+  )
 }
 
 // 平台管理员自己也可能是这个租户的成员:本租户「成员」页、租户切换器里的名字都可能受影响。
@@ -81,7 +89,7 @@ export function useCreateTenant() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (request: CreateTenantRequest) => createTenantApi({ body: request }),
-    onSuccess: (tenant) => {
+    onSuccess: tenant => {
       queryClient.setQueryData(queryKeys.tenants.detail(tenant.id), tenant)
       void queryClient.invalidateQueries({ queryKey: TENANTS_LIST_KEY })
     },
@@ -92,9 +100,9 @@ export function useCreateTenant() {
 export function useUpdateTenant() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, request }: { id: string, request: UpdateTenantRequest }) =>
+    mutationFn: ({ id, request }: { id: string; request: UpdateTenantRequest }) =>
       updateTenantApi({ body: request, path: { id } }),
-    onSuccess: (tenant) => {
+    onSuccess: tenant => {
       patchTenantInLists(queryClient, tenant)
       queryClient.setQueryData(queryKeys.tenants.detail(tenant.id), tenant)
       void queryClient.invalidateQueries({ queryKey: TENANTS_LIST_KEY, refetchType: 'none' })
@@ -115,8 +123,15 @@ export function useTenantMembers(tenantId: string, request?: ListTenantMembersQu
 export function usePutTenantMember() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ tenantId, userId, roles }: { tenantId: string, userId: string, roles: TenantRoleName[] }) =>
-      putTenantMemberApi({ body: { roles }, path: { id: tenantId, user_id: userId } }),
+    mutationFn: ({
+      tenantId,
+      userId,
+      roles,
+    }: {
+      tenantId: string
+      userId: string
+      roles: TenantRoleName[]
+    }) => putTenantMemberApi({ body: { roles }, path: { id: tenantId, user_id: userId } }),
     onSuccess: (member, { tenantId }) => {
       patchTenantMember(queryClient, tenantId, member)
       // 可能是新加的人:默认 refetch,让他立刻出现在仍挂着的成员表里。
@@ -129,11 +144,14 @@ export function usePutTenantMember() {
 export function useRemoveTenantMember() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ tenantId, userId }: { tenantId: string, userId: string }) =>
+    mutationFn: ({ tenantId, userId }: { tenantId: string; userId: string }) =>
       removeTenantMemberApi({ path: { id: tenantId, user_id: userId } }),
     onSuccess: (_data, { tenantId, userId }) => {
       removeTenantMemberFromLists(queryClient, tenantId, userId)
-      void queryClient.invalidateQueries({ queryKey: queryKeys.tenants.members(tenantId), refetchType: 'none' })
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.tenants.members(tenantId),
+        refetchType: 'none',
+      })
       markTenantScopedCachesStale(queryClient)
     },
   })

@@ -1,12 +1,12 @@
-import type { DataTableColumn } from '@gedatou/cadenza-ui'
-import type { TFunction } from 'i18next'
-import type { MemberView } from '@/generated/api-types'
 import { ShieldCheckIcon, Trash2Icon } from '@gedatou/cadenza-icons'
+import type { DataTableColumn } from '@gedatou/cadenza-ui'
 import { Avatar, AvatarFallback, AvatarImage, Button } from '@gedatou/cadenza-ui'
+import type { TFunction } from 'i18next'
 
 import { dash } from '@/business/common'
 import { PlayOnHover } from '@/components/icon-motion'
 import { stopRowActivation } from '@/components/table/stop-row-activation'
+import type { MemberView } from '@/generated/api-types'
 import { nameInitials } from '@/lib/display-name'
 
 import { MemberRoleBadges, MemberStatusBadge } from '../member-badges'
@@ -24,56 +24,55 @@ export interface MemberRowActions {
 }
 
 // currentUserId:自己那一行不给改角色 / 移除(后端也会 409 兜底:不能移出自己、改自己不能丢成员管理权)。
-function actionsColumn(t: TFunction<'common'>, actions: MemberRowActions, currentUserId?: string): MemberColumnDef {
+function actionsColumn(
+  t: TFunction<'common'>,
+  actions: MemberRowActions,
+  currentUserId?: string,
+): MemberColumnDef {
   return {
     id: 'actions',
     header: t('members.actions'),
     width: 96,
     pinned: 'end',
     hideable: false,
-    cell: member => member.id === currentUserId || !(actions.canManage?.(member) ?? true)
-      ? null
-      : (
-          <div className='flex items-center gap-0.5'>
-            {actions.onEditRoles
-              ? (
-                  <PlayOnHover>
-                    <Button
-                      aria-label={t('members.editRoles.action')}
-                      onKeyDown={stopRowActivation}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        actions.onEditRoles?.(member)
-                      }}
-                      size='icon-sm'
-                      variant='ghost'
-                    >
-                      <ShieldCheckIcon className='size-4' />
-                    </Button>
-                  </PlayOnHover>
-                )
-              : null}
-            {actions.onRemove
-              ? (
-                  <PlayOnHover>
-                    <Button
-                      aria-label={t('members.remove.action')}
-                      className='text-destructive hover:text-destructive'
-                      onKeyDown={stopRowActivation}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        actions.onRemove?.(member)
-                      }}
-                      size='icon-sm'
-                      variant='ghost'
-                    >
-                      <Trash2Icon className='size-4' />
-                    </Button>
-                  </PlayOnHover>
-                )
-              : null}
-          </div>
-        ),
+    cell: member =>
+      member.id === currentUserId || !(actions.canManage?.(member) ?? true) ? null : (
+        <div className='flex items-center gap-0.5'>
+          {actions.onEditRoles ? (
+            <PlayOnHover>
+              <Button
+                aria-label={t('members.editRoles.action')}
+                onKeyDown={stopRowActivation}
+                onClick={event => {
+                  event.stopPropagation()
+                  actions.onEditRoles?.(member)
+                }}
+                size='icon-sm'
+                variant='ghost'
+              >
+                <ShieldCheckIcon className='size-4' />
+              </Button>
+            </PlayOnHover>
+          ) : null}
+          {actions.onRemove ? (
+            <PlayOnHover>
+              <Button
+                aria-label={t('members.remove.action')}
+                className='text-destructive hover:text-destructive'
+                onKeyDown={stopRowActivation}
+                onClick={event => {
+                  event.stopPropagation()
+                  actions.onRemove?.(member)
+                }}
+                size='icon-sm'
+                variant='ghost'
+              >
+                <Trash2Icon className='size-4' />
+              </Button>
+            </PlayOnHover>
+          ) : null}
+        </div>
+      ),
   }
 }
 
@@ -92,10 +91,7 @@ export function createMemberColumns(
       cell: m => (
         <div className='flex items-center gap-3'>
           <Avatar>
-            <AvatarImage
-              alt={m.display_name ?? m.username}
-              src={m.avatar_url ?? undefined}
-            />
+            <AvatarImage alt={m.display_name ?? m.username} src={m.avatar_url ?? undefined} />
             <AvatarFallback>{nameInitials((m.display_name ?? '') || m.username)}</AvatarFallback>
           </Avatar>
           <div className='flex min-w-0 flex-col'>
@@ -114,12 +110,7 @@ export function createMemberColumns(
       id: 'roles',
       header: t('members.columns.roles'),
       width: 200,
-      cell: m => (
-        <MemberRoleBadges
-          className='flex-nowrap'
-          roles={m.roles}
-        />
-      ),
+      cell: m => <MemberRoleBadges className='flex-nowrap' roles={m.roles} />,
     },
     {
       id: 'status',

@@ -38,10 +38,7 @@ export function UserDetailPage({ userId }: { userId: string }) {
       {/* 身份凭证头:头像 + 名 + 验证章 + 账号编号戳 + 角色权限 chips。 */}
       <CardHeader>
         <div className='flex items-start gap-4'>
-          <Avatar
-            className='size-16'
-            size='lg'
-          >
+          <Avatar className='size-16' size='lg'>
             <AvatarImage
               alt={user.display_name ?? user.username}
               src={user.avatar_url ?? undefined}
@@ -56,61 +53,40 @@ export function UserDetailPage({ userId }: { userId: string }) {
               <VerifiedBadge verified={user.email_verified} />
             </div>
             <p className='truncate text-sm text-muted-foreground'>
-              @
-              {user.username}
+              @{user.username}
               {displayName === '' ? '' : ` · ${displayName}`}
             </p>
-            <AccountStamp
-              id={user.id}
-              label={t('users.detail.account')}
-            />
-            <RoleBadges
-              className='mt-1.5'
-              roles={user.roles}
-            />
+            <AccountStamp id={user.id} label={t('users.detail.account')} />
+            <RoleBadges className='mt-1.5' roles={user.roles} />
           </div>
         </div>
       </CardHeader>
 
       <CardContent className='flex flex-col gap-6'>
         <dl className='grid gap-4 sm:grid-cols-2'>
-          <FieldRow
-            label={t('users.columns.email')}
-            value={dash(user.email)}
-          />
-          <FieldRow
-            label={t('users.columns.createdAt')}
-            value={formatDateTime(user.created_at)}
-          />
+          <FieldRow label={t('users.columns.email')} value={dash(user.email)} />
+          <FieldRow label={t('users.columns.createdAt')} value={formatDateTime(user.created_at)} />
         </dl>
 
         <div className='flex justify-end gap-2 border-t border-border pt-4'>
-          <Button
-            onClick={() => router.history.back()}
-            variant='outline'
-          >
+          <Button onClick={() => router.history.back()} variant='outline'>
             {t('action.goBack')}
           </Button>
-          {manageable
-            ? (
-                <>
-                  <Button
-                    onClick={() => {
-                      void navigate({ params: { userId }, to: '/admin/users/$userId/edit' })
-                    }}
-                    variant='outline'
-                  >
-                    {t('action.edit')}
-                  </Button>
-                  <Button
-                    onClick={() => setDeleteOpen(true)}
-                    variant='destructive'
-                  >
-                    {t('action.delete')}
-                  </Button>
-                </>
-              )
-            : null}
+          {manageable ? (
+            <>
+              <Button
+                onClick={() => {
+                  void navigate({ params: { userId }, to: '/admin/users/$userId/edit' })
+                }}
+                variant='outline'
+              >
+                {t('action.edit')}
+              </Button>
+              <Button onClick={() => setDeleteOpen(true)} variant='destructive'>
+                {t('action.delete')}
+              </Button>
+            </>
+          ) : null}
         </div>
       </CardContent>
 

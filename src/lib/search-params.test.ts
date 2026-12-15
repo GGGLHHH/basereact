@@ -13,7 +13,21 @@ describe('intInRange', () => {
   })
 
   it('falls back on missing, non-number, fractional and out-of-range values', () => {
-    for (const bad of [undefined, null, '2', '', true, [], {}, 1.5, 0, -1, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 53]) {
+    for (const bad of [
+      undefined,
+      null,
+      '2',
+      '',
+      true,
+      [],
+      {},
+      1.5,
+      0,
+      -1,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      2 ** 53,
+    ]) {
       expect(page(bad)).toBe(1)
     }
     expect(size(0)).toBe(20)
@@ -68,7 +82,10 @@ describe('arrayOf', () => {
 })
 
 describe('parseSearch', () => {
-  interface Search { page: number, q?: string }
+  interface Search {
+    page: number
+    q?: string
+  }
   function parse(search: object): Search {
     return parseSearch<Search>(search, {
       page: value => intInRange(value, { fallback: 1, min: 1 }),

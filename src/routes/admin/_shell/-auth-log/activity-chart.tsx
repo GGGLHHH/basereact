@@ -1,13 +1,12 @@
-import type { HourBucket } from './types'
-import type { ChartConfig } from '@/components/ui/chart'
-
 import { useTranslation } from 'react-i18next'
 import { Area, AreaChart, CartesianGrid, XAxis } from 'recharts'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import type { ChartConfig } from '@/components/ui/chart'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 
 import { hm } from './format'
+import type { HourBucket } from './types'
 
 export function ActivityChart({ data }: { data: HourBucket[] }) {
   const { t } = useTranslation('common')
@@ -26,56 +25,19 @@ export function ActivityChart({ data }: { data: HourBucket[] }) {
         </CardTitle>
       </CardHeader>
       <CardContent className='pt-0'>
-        <ChartContainer
-          config={config}
-          className='aspect-auto! h-66 w-full'
-        >
-          <AreaChart
-            data={data}
-            margin={{ left: 4, right: 4, top: 8 }}
-          >
+        <ChartContainer config={config} className='aspect-auto! h-66 w-full'>
+          <AreaChart data={data} margin={{ left: 4, right: 4, top: 8 }}>
             <defs>
-              <linearGradient
-                id='fill-success'
-                x1='0'
-                y1='0'
-                x2='0'
-                y2='1'
-              >
-                <stop
-                  offset='0%'
-                  stopColor='var(--color-success)'
-                  stopOpacity={0.5}
-                />
-                <stop
-                  offset='100%'
-                  stopColor='var(--color-success)'
-                  stopOpacity={0.04}
-                />
+              <linearGradient id='fill-success' x1='0' y1='0' x2='0' y2='1'>
+                <stop offset='0%' stopColor='var(--color-success)' stopOpacity={0.5} />
+                <stop offset='100%' stopColor='var(--color-success)' stopOpacity={0.04} />
               </linearGradient>
-              <linearGradient
-                id='fill-failure'
-                x1='0'
-                y1='0'
-                x2='0'
-                y2='1'
-              >
-                <stop
-                  offset='0%'
-                  stopColor='var(--color-failure)'
-                  stopOpacity={0.6}
-                />
-                <stop
-                  offset='100%'
-                  stopColor='var(--color-failure)'
-                  stopOpacity={0.05}
-                />
+              <linearGradient id='fill-failure' x1='0' y1='0' x2='0' y2='1'>
+                <stop offset='0%' stopColor='var(--color-failure)' stopOpacity={0.6} />
+                <stop offset='100%' stopColor='var(--color-failure)' stopOpacity={0.05} />
               </linearGradient>
             </defs>
-            <CartesianGrid
-              vertical={false}
-              strokeDasharray='2 4'
-            />
+            <CartesianGrid vertical={false} strokeDasharray='2 4' />
             <XAxis
               dataKey='t'
               tickLine={false}
@@ -86,12 +48,9 @@ export function ActivityChart({ data }: { data: HourBucket[] }) {
               className='font-mono text-[0.65rem]'
             />
             <ChartTooltip
-              content={(
-                <ChartTooltipContent
-                  labelFormatter={v => hm(String(v))}
-                  className='font-mono'
-                />
-              )}
+              content={
+                <ChartTooltipContent labelFormatter={v => hm(String(v))} className='font-mono' />
+              }
             />
             {/* 失败在下(贴底、显眼),成功堆其上 —— 失败带是你要盯的信号。 */}
             <Area

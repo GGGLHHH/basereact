@@ -1,13 +1,12 @@
-import type { StaticDataRouteOption } from '@tanstack/react-router'
-import type { AdminMenuEntry, MenuSourceRoute } from './route-menu'
 import { BlocksIcon, HouseIcon } from '@gedatou/cadenza-icons'
 import { QueryClient } from '@tanstack/react-query'
-
+import type { StaticDataRouteOption } from '@tanstack/react-router'
 import { createMemoryHistory, createRouter, isRedirect } from '@tanstack/react-router'
 import i18next from 'i18next'
 import { describe, expect, it } from 'vitest'
 
 import { routeTree } from '../routeTree.gen'
+import type { AdminMenuEntry, MenuSourceRoute } from './route-menu'
 import { buildAdminMenu, findMenuEntry, pickActiveMenuUrl } from './route-menu'
 
 // 假体是纯对象字面量,直接满足 Record<string, MenuSourceRoute>,零 cast;
@@ -25,7 +24,7 @@ function collectUrls<TPath extends string>(entries: AdminMenuEntry<TPath>[]): TP
 }
 
 const routesById = {
-  '__root__': route(''),
+  __root__: route(''),
   '/': route('/', { menuTitleKey: 'titles.home', titleKey: 'titles.home' }),
   '/admin': route('/admin', { hideInMenu: true, titleKey: 'titles.admin' }),
   '/admin/_shell': route('/admin'),
@@ -210,15 +209,22 @@ describe('buildAdminMenu with the real route tree', () => {
   it('declares menu nodes with children as groups that redirect to their first child', () => {
     const flatten = (entries: AdminMenuEntry[]): AdminMenuEntry[] =>
       entries.flatMap(entry => [entry, ...flatten(entry.children)])
-    const parents = flatten(groups.flatMap(group => group.entries)).filter(entry => entry.children.length > 0)
+    const parents = flatten(groups.flatMap(group => group.entries)).filter(
+      entry => entry.children.length > 0,
+    )
     // 结构化最小类型(同 route-menu.ts 的 MenuSourceRoute):直接 Object.values(routesById)
     // 会塌成 any。beforeLoad 收 never:只调它看抛不抛 redirect,不关心参数。
-    const byId: Record<string, {
-      fullPath: string
-      options: { beforeLoad?: (context: never) => unknown, staticData?: StaticDataRouteOption }
-    }> = { ...router.routesById }
+    const byId: Record<
+      string,
+      {
+        fullPath: string
+        options: { beforeLoad?: (context: never) => unknown; staticData?: StaticDataRouteOption }
+      }
+    > = { ...router.routesById }
     const routes = Object.values(byId)
-    const declared = routes.filter(route => route.options.staticData?.isGroup === true).map(route => route.fullPath)
+    const declared = routes
+      .filter(route => route.options.staticData?.isGroup === true)
+      .map(route => route.fullPath)
     expect([...declared].sort()).toEqual(parents.map(entry => entry.url).sort())
 
     for (const parent of parents) {
@@ -226,8 +232,7 @@ describe('buildAdminMenu with the real route tree', () => {
       let thrown: unknown
       try {
         index?.options.beforeLoad?.({} as never)
-      }
-      catch (error) {
+      } catch (error) {
         thrown = error
       }
       expect(isRedirect(thrown) ? thrown.options.to : undefined).toBe(parent.children[0]?.url)
@@ -235,10 +240,9 @@ describe('buildAdminMenu with the real route tree', () => {
   })
 
   it('finds a menu entry with its subtree by url', () => {
-    expect(findMenuEntry(groups, '/admin/nested/reports')?.children.map(child => child.url)).toEqual([
-      '/admin/nested/reports/daily',
-      '/admin/nested/reports/regions',
-    ])
+    expect(
+      findMenuEntry(groups, '/admin/nested/reports')?.children.map(child => child.url),
+    ).toEqual(['/admin/nested/reports/daily', '/admin/nested/reports/regions'])
     expect(findMenuEntry(groups, '/admin/login')).toBeUndefined()
   })
 })
@@ -254,10 +258,7 @@ describe('buildAdminMenu', () => {
   })
 
   it('groups by staticData.group and sorts by order', () => {
-    expect(groups.map(group => group.labelKey)).toEqual([
-      'menuGroups.admin',
-      'menuGroups.general',
-    ])
+    expect(groups.map(group => group.labelKey)).toEqual(['menuGroups.admin', 'menuGroups.general'])
     expect(groups[0].entries.map(entry => entry.url)).toEqual(['/admin/first', '/admin/widgets'])
   })
 

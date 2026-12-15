@@ -22,7 +22,6 @@
 }
 
 .dark {
-
   /* Auth board data layer — brighter on the dark ground so outcomes read at a glance. */
   --auth-accent: oklch(0.72 0.18 280);
   --auth-success: oklch(0.72 0.14 168);

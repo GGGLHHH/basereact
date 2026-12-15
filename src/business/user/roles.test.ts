@@ -37,7 +37,9 @@ describe('platform-role account guards (mirror of the backend take-over guard)',
 
   it('gates org member actions on holds_platform_role the same way', () => {
     expect(canManageMember({ holds_platform_role: true }, ['members:admin'])).toBe(false)
-    expect(canManageMember({ holds_platform_role: true }, ['members:admin', 'platform:roles'])).toBe(true)
+    expect(
+      canManageMember({ holds_platform_role: true }, ['members:admin', 'platform:roles']),
+    ).toBe(true)
     expect(canManageMember({ holds_platform_role: false }, ['members:admin'])).toBe(true)
   })
 

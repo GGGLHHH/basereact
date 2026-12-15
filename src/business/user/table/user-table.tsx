@@ -1,12 +1,12 @@
-import type { UserRowActions } from './user-table-columns'
-import type { PagedTableProps } from '@/components/table/pagination'
-import type { AdminUserView } from '@/generated/api-types'
 import { DataTableEmpty } from '@gedatou/cadenza-ui'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PagedDataTable } from '@/components/table/paged-data-table'
+import type { PagedTableProps } from '@/components/table/pagination'
+import type { AdminUserView } from '@/generated/api-types'
 
+import type { UserRowActions } from './user-table-columns'
 import { createUserColumns } from './user-table-columns'
 
 interface UserTableProps extends UserRowActions, PagedTableProps<AdminUserView> {
@@ -15,7 +15,14 @@ interface UserTableProps extends UserRowActions, PagedTableProps<AdminUserView> 
 }
 
 // 纯展示:数据/分页由调用方(路由,控 URL search)注入;操作 handler 也上提到调用方。
-export function UserTable({ canManage, onDelete, onEdit, onRowClick, onView, ...paged }: UserTableProps) {
+export function UserTable({
+  canManage,
+  onDelete,
+  onEdit,
+  onRowClick,
+  onView,
+  ...paged
+}: UserTableProps) {
   const { t } = useTranslation('common')
   const hasActions = Boolean(onView || onEdit || onDelete)
   const columns = useMemo(

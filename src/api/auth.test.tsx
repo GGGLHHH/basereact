@@ -1,13 +1,22 @@
 // @vitest-environment happy-dom
 
-import type { ReactNode } from 'react'
-import type { MyTenantView, UserResponse } from '@/generated/api-types'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
-
 import { cleanup, render, renderHook, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { adminLogin, changePassword, deleteMe, listMyTenants, login, logout, logoutAll, register, switchTenant } from '@/generated/client'
+import type { MyTenantView, UserResponse } from '@/generated/api-types'
+import {
+  adminLogin,
+  changePassword,
+  deleteMe,
+  listMyTenants,
+  login,
+  logout,
+  logoutAll,
+  register,
+  switchTenant,
+} from '@/generated/client'
 import { SOFT_AUTH_HEADER } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
 
@@ -112,7 +121,9 @@ describe('useMyTenants', () => {
 describe('useMyTenants soft probe', () => {
   it('sends SOFT_AUTH_HEADER so anonymous visitors are not bounced to login', async () => {
     vi.mocked(listMyTenants).mockResolvedValue([])
-    const { result } = renderHook(() => useMyTenants({ soft: true }), { wrapper: wrapper(makeClient()) })
+    const { result } = renderHook(() => useMyTenants({ soft: true }), {
+      wrapper: wrapper(makeClient()),
+    })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(listMyTenants).toHaveBeenCalledWith({}, { headers: { [SOFT_AUTH_HEADER]: '1' } })
@@ -222,7 +233,9 @@ describe('login clears every cached query', () => {
     const { result } = renderHook(() => useLogin(), { wrapper: wrapper(client) })
     await expect(result.current.mutateAsync({ identifier: 'bob', password: 'x' })).rejects.toThrow()
 
-    expect(client.getQueryData(queryKeys.widgets.list())).toEqual({ items: ['previous-account-row'] })
+    expect(client.getQueryData(queryKeys.widgets.list())).toEqual({
+      items: ['previous-account-row'],
+    })
   })
 })
 
@@ -257,8 +270,12 @@ describe('session changes are broadcast to other tabs', () => {
     const client = makeClient()
 
     await renderHook(() => useLogout(), { wrapper: wrapper(client) }).result.current.mutateAsync()
-    await renderHook(() => useLogoutAll(), { wrapper: wrapper(client) }).result.current.mutateAsync()
-    await renderHook(() => useDeleteMe(), { wrapper: wrapper(client) }).result.current.mutateAsync({ password: 'pw' })
+    await renderHook(() => useLogoutAll(), {
+      wrapper: wrapper(client),
+    }).result.current.mutateAsync()
+    await renderHook(() => useDeleteMe(), { wrapper: wrapper(client) }).result.current.mutateAsync({
+      password: 'pw',
+    })
 
     expect(h.broadcast.mock.calls).toEqual([['logout'], ['logout'], ['logout']])
   })
@@ -276,7 +293,9 @@ describe('session changes are broadcast to other tabs', () => {
       cachedAtNavigate = client.getQueryData(queryKeys.widgets.list())
     })
 
-    await renderHook(() => useLogout({ to }), { wrapper: wrapper(client) }).result.current.mutateAsync()
+    await renderHook(() => useLogout({ to }), {
+      wrapper: wrapper(client),
+    }).result.current.mutateAsync()
 
     expect(h.navigate).toHaveBeenCalledExactlyOnceWith({ to: target })
     expect(cachedAtNavigate).toEqual({ items: ['row-of-ended-session'] })
@@ -290,9 +309,14 @@ describe('session changes are broadcast to other tabs', () => {
     const client = makeClient()
 
     await expect(
-      renderHook(() => useAdminLogin(), { wrapper: wrapper(client) }).result.current.mutateAsync({ identifier: 'a', password: 'b' }),
+      renderHook(() => useAdminLogin(), { wrapper: wrapper(client) }).result.current.mutateAsync({
+        identifier: 'a',
+        password: 'b',
+      }),
     ).rejects.toThrow()
-    await expect(renderHook(() => useLogout(), { wrapper: wrapper(client) }).result.current.mutateAsync()).rejects.toThrow()
+    await expect(
+      renderHook(() => useLogout(), { wrapper: wrapper(client) }).result.current.mutateAsync(),
+    ).rejects.toThrow()
     // 没登出成:会话还在,也不跳走。
     expect(h.navigate).not.toHaveBeenCalled()
 
@@ -313,7 +337,7 @@ describe('useChangePassword ends the session like logout', () => {
     const client = makeClient()
     seedSession(client)
     // 导航那一刻:匿名标记已经写好(登录页 guest 闸见到旧用户会弹回首页),旧数据还没清(先离开页面再清)。
-    let atNavigate: { adminMe: unknown, widgets: unknown } | undefined
+    let atNavigate: { adminMe: unknown; widgets: unknown } | undefined
     h.navigate.mockImplementation(async () => {
       atNavigate = {
         adminMe: client.getQueryData(queryKeys.admin.auth.me()),
@@ -324,7 +348,9 @@ describe('useChangePassword ends the session like logout', () => {
     const { result } = renderHook(() => useChangePassword(), { wrapper: wrapper(client) })
     await result.current.mutateAsync({ current_password: 'old-pw', new_password: 'new-password-1' })
 
-    expect(changePassword).toHaveBeenCalledWith({ body: { current_password: 'old-pw', new_password: 'new-password-1' } })
+    expect(changePassword).toHaveBeenCalledWith({
+      body: { current_password: 'old-pw', new_password: 'new-password-1' },
+    })
     expect(h.broadcast.mock.calls).toEqual([['logout']])
     expect(h.navigate).toHaveBeenCalledExactlyOnceWith({ to: '/admin/login' })
     expect(atNavigate).toEqual({ adminMe: null, widgets: { items: ['row-of-ended-session'] } })
@@ -362,7 +388,9 @@ describe('useChangePassword ends the session like logout', () => {
     expect(h.broadcast).not.toHaveBeenCalled()
     expect(h.navigate).not.toHaveBeenCalled()
     expect(client.getQueryData(queryKeys.admin.auth.me())).toEqual(fakeUser())
-    expect(client.getQueryData(queryKeys.widgets.list())).toEqual({ items: ['row-of-ended-session'] })
+    expect(client.getQueryData(queryKeys.widgets.list())).toEqual({
+      items: ['row-of-ended-session'],
+    })
   })
 })
 
@@ -370,12 +398,16 @@ describe('frontendLandingAfterLogin', () => {
   it('no_tenant_user_sees_empty_state', async () => {
     vi.mocked(listMyTenants).mockResolvedValue([])
 
-    await expect(frontendLandingAfterLogin(makeClient(), fakeUser())).resolves.toBe('/frontend/no-tenant')
+    await expect(frontendLandingAfterLogin(makeClient(), fakeUser())).resolves.toBe(
+      '/frontend/no-tenant',
+    )
   })
 
   it('lands members and platform accounts on the home page', async () => {
     vi.mocked(listMyTenants).mockResolvedValue([tenant('t1', true)])
-    await expect(frontendLandingAfterLogin(makeClient(), fakeUser())).resolves.toBe('/frontend/home')
+    await expect(frontendLandingAfterLogin(makeClient(), fakeUser())).resolves.toBe(
+      '/frontend/home',
+    )
 
     // 有平台角色、没有租户:正常进入(spec §4.2)。
     vi.mocked(listMyTenants).mockResolvedValue([])
@@ -386,6 +418,8 @@ describe('frontendLandingAfterLogin', () => {
 
   it('falls back to the home page when the tenant list cannot be read', async () => {
     vi.mocked(listMyTenants).mockRejectedValue(new Error('network'))
-    await expect(frontendLandingAfterLogin(makeClient(), fakeUser())).resolves.toBe('/frontend/home')
+    await expect(frontendLandingAfterLogin(makeClient(), fakeUser())).resolves.toBe(
+      '/frontend/home',
+    )
   })
 })

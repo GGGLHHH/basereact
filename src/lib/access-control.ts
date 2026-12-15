@@ -35,8 +35,10 @@ export function isPolicyGranted(key: AccessPolicyKey, permissions: readonly stri
 
 /** 路由是否声明了权限准入(声明过才值得为它取权限集)。 */
 export function declaresAccessPolicy(staticData: StaticDataRouteOption): boolean {
-  return (staticData.accessPolicyKeys?.length ?? 0) > 0
-    || (staticData.accessPolicyAnyOf?.length ?? 0) > 0
+  return (
+    (staticData.accessPolicyKeys?.length ?? 0) > 0 ||
+    (staticData.accessPolicyAnyOf?.length ?? 0) > 0
+  )
 }
 
 /**
@@ -54,10 +56,8 @@ export function isStaticDataGranted(
     isPolicyGranted(key, permissions),
   )
   const anyOfGroups = staticData.accessPolicyAnyOf ?? []
-  const anyOfGranted
-    = anyOfGroups.length === 0
-      || anyOfGroups.some(group =>
-        group.every(key => isPolicyGranted(key, permissions)),
-      )
+  const anyOfGranted =
+    anyOfGroups.length === 0 ||
+    anyOfGroups.some(group => group.every(key => isPolicyGranted(key, permissions)))
   return keysGranted && anyOfGranted
 }

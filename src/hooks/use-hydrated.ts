@@ -13,5 +13,9 @@ function subscribe(): () => void {
  * 点下去浏览器会按原生表单提交(默认 GET,字段值进地址栏)。
  */
 export function useHydrated(): boolean {
-  return useSyncExternalStore(subscribe, () => true, () => false)
+  return useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  )
 }

@@ -4,9 +4,10 @@
 // 不刷新、不跳登录页、不清缓存、不弹「会话过期」。不 mock 接口层 —— 走真的 generated client →
 // api 拦截器,只在 fetch 这一层回放后端的响应(形状照 baserust 的 ErrorBody)。
 
-import type { ApiErrorClass } from '@/lib/api-client'
 import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { ApiErrorClass } from '@/lib/api-client'
 
 const h = vi.hoisted(() => ({ toastError: vi.fn() }))
 
@@ -33,13 +34,18 @@ const REFRESH = '/api/v1/public/auth/refresh'
 function jsonResponse(status: number, body?: unknown) {
   return body === undefined
     ? new Response(null, { status })
-    : new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+    : new Response(JSON.stringify(body), {
+        status,
+        headers: { 'content-type': 'application/json' },
+      })
 }
 
 /** 后端对「密码确认错」的真实回包(AppError::InvalidCredentials)。 */
-const invalidCredentials = () => jsonResponse(401, { code: 'invalid_credentials', error: 'Authentication failed' })
+const invalidCredentials = () =>
+  jsonResponse(401, { code: 'invalid_credentials', error: 'Authentication failed' })
 /** 后端对「token 失效 / 没登录」的真实回包(AppError::Unauthorized)。 */
-const sessionExpired = () => jsonResponse(401, { code: 'unauthorized', error: 'Authentication failed' })
+const sessionExpired = () =>
+  jsonResponse(401, { code: 'unauthorized', error: 'Authentication failed' })
 
 let client: typeof import('@/generated/client')
 let navigate: ReturnType<typeof vi.fn>
@@ -76,7 +82,7 @@ afterEach(() => {
 })
 
 function record(handler: (request: Request) => Response) {
-  fetchMock.mockImplementation(async (input) => {
+  fetchMock.mockImplementation(async input => {
     const request = input as Request
     calls.push(`${request.method} ${new URL(request.url).pathname}`)
     return handler(request)
@@ -101,9 +107,16 @@ describe('wrong password on change-password / delete-me is a caller error, not a
 
     const error = await client
       .changePassword({ body: { current_password: 'wrong', new_password: 'newpass456' } })
-      .then(() => null, (e: unknown) => e as ApiErrorClass)
+      .then(
+        () => null,
+        (e: unknown) => e as ApiErrorClass,
+      )
 
-    expect(error).toMatchObject({ code: 'invalid_credentials', status: 401, message: 'Authentication failed' })
+    expect(error).toMatchObject({
+      code: 'invalid_credentials',
+      status: 401,
+      message: 'Authentication failed',
+    })
     expect(calls).toEqual([`POST ${ME_PASSWORD}`])
     await flushTimers()
     expectSessionUntouched()
@@ -122,11 +135,13 @@ describe('wrong password on change-password / delete-me is a caller error, not a
   })
 
   it('an expired access token on change password still refreshes and retries', async () => {
-    record((request) => {
+    record(request => {
       if (request.url.endsWith(REFRESH)) {
         return jsonResponse(200, { id: 'u1', username: 'alice', roles: [] })
       }
-      return request.headers.get('x-retried-after-refresh') === '1' ? jsonResponse(204) : sessionExpired()
+      return request.headers.get('x-retried-after-refresh') === '1'
+        ? jsonResponse(204)
+        : sessionExpired()
     })
 
     await expect(
@@ -138,11 +153,13 @@ describe('wrong password on change-password / delete-me is a caller error, not a
   })
 
   it('expired token, then the refreshed retry says wrong password: still a caller error', async () => {
-    record((request) => {
+    record(request => {
       if (request.url.endsWith(REFRESH)) {
         return jsonResponse(200, { id: 'u1', username: 'alice', roles: [] })
       }
-      return request.headers.get('x-retried-after-refresh') === '1' ? invalidCredentials() : sessionExpired()
+      return request.headers.get('x-retried-after-refresh') === '1'
+        ? invalidCredentials()
+        : sessionExpired()
     })
 
     await expect(

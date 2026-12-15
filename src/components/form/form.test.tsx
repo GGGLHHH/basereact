@@ -82,17 +82,9 @@ describe('tanStack app form fields', () => {
       })
 
       return (
-        <form
-          {...formProps(form)}
-          data-testid='demo'
-        >
+        <form {...formProps(form)} data-testid='demo'>
           <form.AppField name='email'>
-            {field => (
-              <field.TextField
-                label='Email'
-                type='email'
-              />
-            )}
+            {field => <field.TextField label='Email' type='email' />}
           </form.AppField>
         </form>
       )
@@ -285,11 +277,7 @@ describe('tanStack app form fields', () => {
 
       return (
         <form.AppForm>
-          <form.SubmitButton
-            pending
-            pendingLabel='Saving'
-            type='submit'
-          >
+          <form.SubmitButton pending pendingLabel='Saving' type='submit'>
             Save
           </form.SubmitButton>
         </form.AppForm>
@@ -423,10 +411,7 @@ describe('tanStack app form fields', () => {
       return (
         <form.AppField name='password'>
           {field => (
-            <field.PasswordField
-              label='Password'
-              toggleLabel='Toggle password visibility'
-            />
+            <field.PasswordField label='Password' toggleLabel='Toggle password visibility' />
           )}
         </form.AppField>
       )

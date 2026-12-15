@@ -1,11 +1,23 @@
 // @vitest-environment happy-dom
 
-import type { MemberView, MyPermissionsResponse, MyTenantView, UserResponse } from '@/generated/api-types'
 import { keepPreviousData, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { createMemoryHistory, createRootRouteWithContext, createRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router'
+import {
+  createMemoryHistory,
+  createRootRouteWithContext,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from '@tanstack/react-router'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type {
+  MemberView,
+  MyPermissionsResponse,
+  MyTenantView,
+  UserResponse,
+} from '@/generated/api-types'
 import { globalRouter } from '@/lib/global-router'
 import { requireAdmin } from '@/lib/route-guard'
 import { SESSION_CHANNEL, SessionSync } from '@/lib/session-sync'
@@ -24,7 +36,16 @@ type OrgId = 'org-a' | 'org-b'
 const ORGS: Record<OrgId, string> = { 'org-a': 'Org A', 'org-b': 'Org B' }
 
 function member(id: string, username: string, displayName: string): MemberView {
-  return { avatar_url: null, display_name: displayName, email: null, holds_platform_role: false, id, roles: ['user'], status: 'active', username }
+  return {
+    avatar_url: null,
+    display_name: displayName,
+    email: null,
+    holds_platform_role: false,
+    id,
+    roles: ['user'],
+    status: 'active',
+    username,
+  }
 }
 
 const ROWS: Record<OrgId, MemberView[]> = {
@@ -37,7 +58,8 @@ const ROWS: Record<OrgId, MemberView[]> = {
 function PlainWidgetsPage() {
   const { data } = useQuery({
     placeholderData: keepPreviousData,
-    queryFn: async () => (await fetch('/api/v1/admin/widgets')).json() as Promise<{ names: string[] }>,
+    queryFn: async () =>
+      (await fetch('/api/v1/admin/widgets')).json() as Promise<{ names: string[] }>,
     queryKey: ['widgets', 'plain'],
   })
   return <div>{data ? data.names.join(', ') : 'widgets loading'}</div>
@@ -45,8 +67,20 @@ function PlainWidgetsPage() {
 
 const WIDGETS: Record<OrgId, string[]> = { 'org-a': ['widget-of-A'], 'org-b': ['widget-of-B'] }
 
-const ME: UserResponse = { email: 'me@example.com', email_verified: true, id: 'me', roles: [], username: 'myself' }
-const OTHER_ACCOUNT: UserResponse = { email: 'other@example.com', email_verified: true, id: 'other', roles: [], username: 'someone-else' }
+const ME: UserResponse = {
+  email: 'me@example.com',
+  email_verified: true,
+  id: 'me',
+  roles: [],
+  username: 'myself',
+}
+const OTHER_ACCOUNT: UserResponse = {
+  email: 'other@example.com',
+  email_verified: true,
+  id: 'other',
+  roles: [],
+  username: 'someone-else',
+}
 
 // 假后端:当前组织放在「共享 cookie」(server.tenant)里,哪个标签页切换都改它。
 const server = {
@@ -66,7 +100,7 @@ const server = {
 /** 之后的请求(切换本身除外)一律挂起,直到调用返回的 release。 */
 function holdResponses(): () => void {
   let release!: () => void
-  server.gate = new Promise<void>((resolve) => {
+  server.gate = new Promise<void>(resolve => {
     release = resolve
   })
   return () => {
@@ -76,7 +110,10 @@ function holdResponses(): () => void {
 }
 
 function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' }, status })
+  return new Response(JSON.stringify(body), {
+    headers: { 'content-type': 'application/json' },
+    status,
+  })
 }
 
 async function fakeBackend(input: RequestInfo | URL): Promise<Response> {
@@ -122,7 +159,10 @@ async function fakeBackend(input: RequestInfo | URL): Promise<Response> {
     const tenant = server.tenant
     server.memberFetches.push(tenant)
     const items = ROWS[tenant]
-    return json(200, { items, page_info: { mode: 'offset', page: 1, size: 20, total: items.length } })
+    return json(200, {
+      items,
+      page_info: { mode: 'offset', page: 1, size: 20, total: items.length },
+    })
   }
   if (path === 'admin/widgets') {
     return json(200, { names: WIDGETS[server.tenant] })
@@ -134,13 +174,18 @@ async function fakeBackend(input: RequestInfo | URL): Promise<Response> {
 const OriginalRequest = globalThis.Request
 class BaseUrlRequest extends OriginalRequest {
   constructor(input: RequestInfo | URL, init?: RequestInit) {
-    super(typeof input === 'string' && input.startsWith('/') ? `http://localhost${input}` : input, init)
+    super(
+      typeof input === 'string' && input.startsWith('/') ? `http://localhost${input}` : input,
+      init,
+    )
   }
 }
 
 function renderAdmin(initialPath = '/admin/members') {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { refetchOnWindowFocus: false, retry: false, staleTime: 5 * 60 * 1000 } },
+    defaultOptions: {
+      queries: { refetchOnWindowFocus: false, retry: false, staleTime: 5 * 60 * 1000 },
+    },
   })
   const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
     component: () => (
@@ -177,7 +222,9 @@ function renderAdmin(initialPath = '/admin/members') {
   const router = createRouter({
     context: { queryClient },
     history: createMemoryHistory({ initialEntries: [initialPath] }),
-    routeTree: rootRoute.addChildren([adminRoute.addChildren([loginRoute, shellRoute.addChildren([membersRoute, widgetsRoute])])]),
+    routeTree: rootRoute.addChildren([
+      adminRoute.addChildren([loginRoute, shellRoute.addChildren([membersRoute, widgetsRoute])]),
+    ]),
   })
   globalRouter.instance = router as unknown as typeof globalRouter.instance
   render(
@@ -200,12 +247,17 @@ beforeEach(() => {
   server.tenant = 'org-a'
   vi.stubGlobal('Request', BaseUrlRequest)
   vi.stubGlobal('fetch', vi.fn(fakeBackend))
-  vi.stubGlobal('ResizeObserver', class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  })
-  if (typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function') {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+  if (
+    typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function'
+  ) {
     Element.prototype.hasPointerCapture = vi.fn<() => boolean>(() => false)
     Element.prototype.releasePointerCapture = vi.fn<() => void>()
     Element.prototype.setPointerCapture = vi.fn<() => void>()
@@ -356,8 +408,16 @@ describe('session changed in another tab', () => {
     expect(queryClient.getQueryData(['admin', 'auth', 'me'])).toBeNull()
     // 上一个会话的数据一条不留(剩下的只有匿名标记)。
     await waitFor(() => expect(queryClient.isFetching()).toBe(0))
-    expect(queryClient.getQueryCache().getAll().map(query => query.state.data ?? null)).toEqual(
-      queryClient.getQueryCache().getAll().map(() => null),
+    expect(
+      queryClient
+        .getQueryCache()
+        .getAll()
+        .map(query => query.state.data ?? null),
+    ).toEqual(
+      queryClient
+        .getQueryCache()
+        .getAll()
+        .map(() => null),
     )
     // 不以已经结束的会话再发请求(否则 401 → 刷新梯 → 「会话过期」提示)。
     expect(server.requestsWhileLoggedOut).toEqual([])

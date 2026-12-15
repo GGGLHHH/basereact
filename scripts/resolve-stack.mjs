@@ -36,4 +36,6 @@ function resolve(match, script, line, column) {
 
 // 每一处「…/文件名.js:行:列」都换掉,其余原样。
 const stack = readFileSync(0, 'utf8')
-process.stdout.write(stack.replaceAll(/(?:https?:\/\/[^\s()]*\/)?([\w.$-]+\.js):(\d+):(\d+)/g, resolve))
+process.stdout.write(
+  stack.replaceAll(/(?:https?:\/\/[^\s()]*\/)?([\w.$-]+\.js):(\d+):(\d+)/g, resolve),
+)

@@ -54,8 +54,7 @@ async function caught(promise: Promise<unknown>): Promise<unknown> {
   try {
     await promise
     return undefined
-  }
-  catch (error) {
+  } catch (error) {
     return error
   }
 }
@@ -146,9 +145,11 @@ describe('requireAdmin', () => {
     const stale = { id: 'u1', roles: ['admin'], username: 'root' }
     const fresh = { id: 'u1', roles: ['admin'], username: 'renamed' }
     let finishProbe: (value: unknown) => void = () => {}
-    mocks.adminGetMe.mockReturnValue(new Promise((resolve) => {
-      finishProbe = resolve
-    }))
+    mocks.adminGetMe.mockReturnValue(
+      new Promise(resolve => {
+        finishProbe = resolve
+      }),
+    )
     const queryClient = freshClient()
     queryClient.setQueryData(queryKeys.admin.auth.me(), stale, { updatedAt: staleAt() })
 
@@ -278,8 +279,7 @@ describe('requireAdminGuest', () => {
     let error: unknown
     try {
       requireAdminGuest(queryClient)
-    }
-    catch (thrown) {
+    } catch (thrown) {
       error = thrown
     }
     expect(redirectTarget(error)).toBe('/admin/home')
@@ -322,9 +322,11 @@ describe('requireUser', () => {
     const stale = { id: 'u1', username: 'alice' }
     const fresh = { id: 'u1', username: 'alice2' }
     let finishProbe: (value: unknown) => void = () => {}
-    mocks.getMe.mockReturnValue(new Promise((resolve) => {
-      finishProbe = resolve
-    }))
+    mocks.getMe.mockReturnValue(
+      new Promise(resolve => {
+        finishProbe = resolve
+      }),
+    )
     const queryClient = freshClient()
     queryClient.setQueryData(queryKeys.auth.me(), stale, { updatedAt: staleAt() })
 
@@ -391,8 +393,7 @@ describe('requireUserGuest', () => {
     let error: unknown
     try {
       requireUserGuest(queryClient)
-    }
-    catch (thrown) {
+    } catch (thrown) {
       error = thrown
     }
     expect(redirectTarget(error)).toBe('/frontend/home')

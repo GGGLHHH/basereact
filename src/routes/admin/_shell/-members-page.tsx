@@ -1,4 +1,3 @@
-import type { MemberView } from '@/generated/api-types'
 import { UserPlusIcon } from '@gedatou/cadenza-icons'
 import { Button, SearchField } from '@gedatou/cadenza-ui'
 import { getRouteApi } from '@tanstack/react-router'
@@ -13,6 +12,7 @@ import { MemberTable } from '@/business/member/table'
 import { canManageMember } from '@/business/user/roles'
 import { PlayOnHover } from '@/components/icon-motion'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
+import type { MemberView } from '@/generated/api-types'
 import { useMyPermissions, usePolicyGranted } from '@/lib/use-access-policy'
 import { useCurrentUserId } from '@/lib/use-current-session'
 
@@ -59,16 +59,14 @@ export function MembersPage() {
           // q 变即回第 1 页;SearchField 已归一化(trim 后空串 → undefined)。
           onQueryValueChange={next => update({ page: 1, q: next })}
         />
-        {canAdd
-          ? (
-              <PlayOnHover>
-                <Button onClick={() => setAddOpen(true)}>
-                  <UserPlusIcon className='size-4' />
-                  {t('members.add')}
-                </Button>
-              </PlayOnHover>
-            )
-          : null}
+        {canAdd ? (
+          <PlayOnHover>
+            <Button onClick={() => setAddOpen(true)}>
+              <UserPlusIcon className='size-4' />
+              {t('members.add')}
+            </Button>
+          </PlayOnHover>
+        ) : null}
       </div>
       <MemberTable
         {...pagedTableState(members)}
@@ -80,19 +78,16 @@ export function MembersPage() {
         onEditRoles={canSetRoles ? setRolesTarget : undefined}
         onRemove={canRemove ? setRemoveTarget : undefined}
       />
-      <AddMemberDialog
-        open={addOpen}
-        onOpenChange={setAddOpen}
-      />
+      <AddMemberDialog open={addOpen} onOpenChange={setAddOpen} />
       <EditMemberRolesDialog
         member={rolesTarget}
         open={rolesTarget !== null}
-        onOpenChange={(open) => {
+        onOpenChange={open => {
           if (!open) {
             setRolesTarget(null)
           }
         }}
-        onSubmit={async (roles) => {
+        onSubmit={async roles => {
           if (rolesTarget) {
             await setRoles.mutateAsync({ roles, userId: rolesTarget.id })
           }
@@ -106,7 +101,7 @@ export function MembersPage() {
             await remove.mutateAsync(removeTarget.id)
           }
         }}
-        onOpenChange={(open) => {
+        onOpenChange={open => {
           if (!open) {
             setRemoveTarget(null)
           }

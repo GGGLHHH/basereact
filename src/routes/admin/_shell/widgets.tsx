@@ -1,8 +1,8 @@
-import type { SearchSchemaInput } from '@tanstack/react-router'
-import type { PagedSearch } from '@/lib/search-params'
 import { BlocksIcon } from '@gedatou/cadenza-icons'
+import type { SearchSchemaInput } from '@tanstack/react-router'
 import { createFileRoute } from '@tanstack/react-router'
 
+import type { PagedSearch } from '@/lib/search-params'
 import { pagedSearchParsers, parseSearch } from '@/lib/search-params'
 
 import { WidgetsPage } from './-widgets-page'

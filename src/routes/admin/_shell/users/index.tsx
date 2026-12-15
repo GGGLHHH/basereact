@@ -1,11 +1,16 @@
 import type { SearchSchemaInput } from '@tanstack/react-router'
-import type { RoleName } from '@/generated/api-types'
-import type { PagedSearch } from '@/lib/search-params'
-
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 
 import { ROLE_NAMES } from '@/business/user/roles'
-import { arrayOf, nonBlank, PAGED_SEARCH_DEFAULTS, pagedSearchParsers, parseSearch } from '@/lib/search-params'
+import type { RoleName } from '@/generated/api-types'
+import type { PagedSearch } from '@/lib/search-params'
+import {
+  arrayOf,
+  nonBlank,
+  PAGED_SEARCH_DEFAULTS,
+  pagedSearchParsers,
+  parseSearch,
+} from '@/lib/search-params'
 
 import { UsersPage } from './-users-page'
 

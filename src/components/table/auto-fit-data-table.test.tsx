@@ -21,7 +21,7 @@ class MockResizeObserver {
 }
 
 const ITEMS = [{ id: '1', name: 'Ada' }]
-const COLUMNS = [{ id: 'name', header: 'Name', cell: (item: typeof ITEMS[number]) => item.name }]
+const COLUMNS = [{ id: 'name', header: 'Name', cell: (item: (typeof ITEMS)[number]) => item.name }]
 
 beforeEach(() => {
   observed.length = 0
@@ -36,12 +36,7 @@ afterEach(() => {
 function countObservedFor(maxHeight?: number): number {
   observed.length = 0
   render(
-    <AutoFitDataTable
-      aria-label='Widgets'
-      columns={COLUMNS}
-      items={ITEMS}
-      maxHeight={maxHeight}
-    />,
+    <AutoFitDataTable aria-label='Widgets' columns={COLUMNS} items={ITEMS} maxHeight={maxHeight} />,
   )
   // 渲染确实发生了,计数才有意义。
   expect(screen.getByText('Ada')).not.toBeNull()

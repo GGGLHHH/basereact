@@ -1,7 +1,6 @@
-import type { HistoryRange, Service, Severity } from '@/generated/api-types'
-
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
+import type { HistoryRange, Service, Severity } from '@/generated/api-types'
 import { getMonitoring, getMonitoringHistory, listMonitoringLogs } from '@/generated/client'
 
 /** 页面轮询间隔。后端每 15 秒存一个实时点,KPI / 表格是现算的,5 秒刷新足够"实时"。 */
@@ -43,19 +42,20 @@ export interface LogFilters {
 export function useMonitoringLogs(f: LogFilters) {
   return useQuery({
     queryKey: ['monitoring', 'logs', f],
-    queryFn: ({ signal }) => listMonitoringLogs({
-      query: {
-        from: f.from,
-        to: f.to,
-        level: f.level,
-        service: f.service,
-        q: f.q,
-        request_id: f.requestId,
-        page: f.page,
-        size: f.size,
-      },
-      signal,
-    }),
+    queryFn: ({ signal }) =>
+      listMonitoringLogs({
+        query: {
+          from: f.from,
+          to: f.to,
+          level: f.level,
+          service: f.service,
+          q: f.q,
+          request_id: f.requestId,
+          page: f.page,
+          size: f.size,
+        },
+        signal,
+      }),
     refetchInterval: f.page === 1 && f.to === undefined ? 15_000 : false,
     placeholderData: keepPreviousData,
   })

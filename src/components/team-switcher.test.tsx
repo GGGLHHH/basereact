@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 
-import type { MyTenantView } from '@/generated/api-types'
 import { SidebarProvider } from '@gedatou/cadenza-ui'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BRAND } from '@/brand'
+import type { MyTenantView } from '@/generated/api-types'
 
 import { TeamSwitcher, TenantMenu } from './team-switcher'
 

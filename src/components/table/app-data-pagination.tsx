@@ -2,9 +2,10 @@ import type { DataPaginationProps } from '@gedatou/cadenza-ui'
 import { DataPagination } from '@gedatou/cadenza-ui'
 import { useTranslation } from 'react-i18next'
 
-interface AppDataPaginationProps
-  extends Omit<DataPaginationProps, 'summary' | 'pageIndicator'
-    | 'rowsPerPageLabel' | 'previousPageLabel' | 'nextPageLabel'> {
+interface AppDataPaginationProps extends Omit<
+  DataPaginationProps,
+  'summary' | 'pageIndicator' | 'rowsPerPageLabel' | 'previousPageLabel' | 'nextPageLabel'
+> {
   /**
    * 当前页的行数,喂给摘要文案。
    *

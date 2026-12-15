@@ -25,14 +25,8 @@ export function AutoFitDataTable<T>({ maxHeight, ...props }: DataTableProps<T>) 
 
   return (
     // min-h-0:祖先常是 flex 容器,不给这条最小高度会被内容撑开,量出来的剩余空间恒为负。
-    <div
-      ref={containerRef}
-      className='min-h-0'
-    >
-      <DataTable
-        {...props}
-        maxHeight={maxHeight ?? autoFitHeight ?? FALLBACK_MAX_HEIGHT}
-      />
+    <div ref={containerRef} className='min-h-0'>
+      <DataTable {...props} maxHeight={maxHeight ?? autoFitHeight ?? FALLBACK_MAX_HEIGHT} />
     </div>
   )
 }

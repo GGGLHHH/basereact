@@ -1,19 +1,16 @@
 // 实时:SSE(/admin/auth/auth-events/stream)。EventSource 同源走 httponly cookie 鉴权,断线重连见 useAuthEventStream。
 // 新事件置顶 tape;KPI/图表/分布 = stats 快照 + 快照之后的 SSE 事件逐条叠加(见 useLiveStats)。
 
-import type { MappedStats } from './data'
-
-import type { AuthEvent } from './types'
-
-import type { AuthEventRow } from '@/generated/api-types'
-
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 
 import { streamAuthEvents } from '@/generated/api'
+import type { AuthEventRow } from '@/generated/api-types'
 import { getMyPermissions } from '@/generated/client'
-
 import { API_BASE_URL } from '@/lib/api-client'
+
+import type { MappedStats } from './data'
 import { toAuthEvent } from './data'
+import type { AuthEvent } from './types'
 
 // path 来自生成的 path builder(同 profile.ts 的 buildSetUserAvatarPath 套路)——
 // EventSource 要的是纯 URL 不是 fetch,绕过 fetch 客户端但仍吃后端真路径,不手写字面量。
@@ -64,8 +61,7 @@ export function useAuthEventStream({ onResumed }: { onResumed: () => void }): Au
       let row: AuthEventRow
       try {
         row = JSON.parse(e.data) as AuthEventRow
-      }
-      catch {
+      } catch {
         return
       }
       const ev = toAuthEvent(row)
@@ -79,12 +75,10 @@ export function useAuthEventStream({ onResumed }: { onResumed: () => void }): Au
       timer = setTimeout(() => {
         getMyPermissions({}).then(
           () => {
-            if (!disposed)
-              connect()
+            if (!disposed) connect()
           },
           () => {
-            if (!disposed)
-              scheduleReconnect()
+            if (!disposed) scheduleReconnect()
           },
         )
       }, wait)
@@ -96,8 +90,7 @@ export function useAuthEventStream({ onResumed }: { onResumed: () => void }): Au
       es.onopen = () => {
         failures = 0
         setConnected(true)
-        if (everConnectedRef.current)
-          notifyResumed()
+        if (everConnectedRef.current) notifyResumed()
         everConnectedRef.current = true
       }
       es.onerror = () => {
@@ -167,7 +160,7 @@ function foldEvent(acc: MappedStats, e: AuthEvent): MappedStats {
   const fail = e.outcome === 'failure'
   const h = hourStart(e.occurredAt)
   let hit = false
-  const activity = acc.activity.map((b) => {
+  const activity = acc.activity.map(b => {
     if (hourStart(b.t) !== h) {
       return b
     }
@@ -181,15 +174,15 @@ function foldEvent(acc: MappedStats, e: AuthEvent): MappedStats {
   let reasons = acc.reasons
   if (fail && e.failureReason) {
     const i = reasons.findIndex(r => r.key === e.failureReason)
-    reasons
-      = i >= 0
+    reasons =
+      i >= 0
         ? reasons.map((r, idx) => (idx === i ? { ...r, count: r.count + 1 } : r))
         : [...reasons, { key: e.failureReason, count: 1 }]
   }
 
   const ti = acc.types.findIndex(t => t.key === e.eventType)
-  const types
-    = ti >= 0
+  const types =
+    ti >= 0
       ? acc.types.map((t, idx) => (idx === ti ? { ...t, count: t.count + 1 } : t))
       : [...acc.types, { key: e.eventType, count: 1 }]
 

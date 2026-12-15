@@ -1,4 +1,3 @@
-import type { RoleView } from '@/generated/api-types'
 import { ChevronDownIcon } from '@gedatou/cadenza-icons'
 import { Badge, Button } from '@gedatou/cadenza-ui'
 import { useNavigate, useRouter } from '@tanstack/react-router'
@@ -8,12 +7,12 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { useCreateUser } from '@/api/users'
-
 import { RoleInfiniteSelect } from '@/business/role/select/role-infinite-select'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
 import { HostHoverIcon } from '@/components/icon-motion'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import type { RoleView } from '@/generated/api-types'
 import { getErrorMessage } from '@/lib/api-client'
 
 export function UserCreatePage() {
@@ -51,8 +50,7 @@ export function UserCreatePage() {
           roles: roleIds,
           username: value.username.trim(),
         })
-      }
-      catch (error) {
+      } catch (error) {
         toast.error(getErrorMessage(error))
         return
       }
@@ -117,42 +115,27 @@ export function UserCreatePage() {
                   variant='outline'
                 >
                   <span className='flex flex-1 flex-wrap items-center gap-1'>
-                    {roleIds.length === 0
-                      ? (
-                          <span className='text-muted-foreground'>
-                            {t('users.form.rolesPlaceholder')}
-                          </span>
-                        )
-                      : (
-                          roleItems.map(role => (
-                            <Badge
-                              key={role.id}
-                              variant='secondary'
-                            >
-                              {role.display_name || role.name}
-                            </Badge>
-                          ))
-                        )}
+                    {roleIds.length === 0 ? (
+                      <span className='text-muted-foreground'>
+                        {t('users.form.rolesPlaceholder')}
+                      </span>
+                    ) : (
+                      roleItems.map(role => (
+                        <Badge key={role.id} variant='secondary'>
+                          {role.display_name || role.name}
+                        </Badge>
+                      ))
+                    )}
                   </span>
-                  <HostHoverIcon
-                    className='size-4 shrink-0 opacity-50'
-                    icon={ChevronDownIcon}
-                  />
+                  <HostHoverIcon className='size-4 shrink-0 opacity-50' icon={ChevronDownIcon} />
                 </Button>
               </RoleInfiniteSelect>
               {/* 角色无校验,这里只为和其它字段一样占住错误行的高度 —— FieldGroup 是 gap-0,
                   字段间距全靠各自的 FieldError 撑;漏了它下面的按钮行就会贴上来。 */}
               <FieldError />
             </Field>
-            <Field
-              className='justify-end'
-              orientation='horizontal'
-            >
-              <Button
-                onClick={() => router.history.back()}
-                type='button'
-                variant='outline'
-              >
+            <Field className='justify-end' orientation='horizontal'>
+              <Button onClick={() => router.history.back()} type='button' variant='outline'>
                 {t('action.cancel')}
               </Button>
               <form.AppForm>

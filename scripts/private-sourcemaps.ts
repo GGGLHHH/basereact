@@ -1,6 +1,7 @@
-import type { Plugin } from 'vite'
 import { mkdir, rename, rm } from 'node:fs/promises'
 import path from 'node:path'
+
+import type { Plugin } from 'vite'
 
 /** 浏览器端 sourcemap 的去处(仓库根下,已 gitignore)。里面保持 `assets/…` 的相对路径。 */
 export const SOURCEMAP_DIRECTORY = '.sourcemaps'

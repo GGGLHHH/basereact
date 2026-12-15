@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 
-import type { MappedStats } from './data'
-import type { AuthEvent } from './types'
-import type { MyPermissionsResponse } from '@/generated/api-types'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { MyPermissionsResponse } from '@/generated/api-types'
 import { getMyPermissions } from '@/generated/client'
 
+import type { MappedStats } from './data'
+import type { AuthEvent } from './types'
 import { RECONNECT_MAX_MS, RECONNECT_MIN_MS, useAuthEventStream, useLiveStats } from './use-live'
 
 vi.mock('@/generated/client', () => ({
@@ -38,7 +38,9 @@ beforeEach(() => {
   vi.useFakeTimers()
   sources.length = 0
   vi.stubGlobal('EventSource', FakeEventSource)
-  vi.mocked(getMyPermissions).mockReset().mockResolvedValue({} as MyPermissionsResponse)
+  vi.mocked(getMyPermissions)
+    .mockReset()
+    .mockResolvedValue({} as MyPermissionsResponse)
 })
 
 afterEach(() => {
@@ -127,7 +129,14 @@ describe('useAuthEventStream', () => {
 
 describe('useLiveStats', () => {
   const base: MappedStats = {
-    kpi: { totalEvents: 3, successRate: 2 / 3, failedCount: 1, uniqueIps: 1, totalDelta: 0, failedDelta: 0 },
+    kpi: {
+      totalEvents: 3,
+      successRate: 2 / 3,
+      failedCount: 1,
+      uniqueIps: 1,
+      totalDelta: 0,
+      failedDelta: 0,
+    },
     activity: [{ t: '2026-12-09T08:00:00Z', success: 2, failure: 1 }],
     reasons: [{ key: 'bad_password', count: 1 }],
     types: [],
@@ -154,11 +163,13 @@ describe('useLiveStats', () => {
   }
 
   it('folds in only the events after the snapshot', () => {
-    const { result } = renderHook(() => useLiveStats(base, baseAt, [
-      event({ id: 'new' }),
-      // 快照里已经算过。
-      event({ id: 'old', occurredAt: '2026-12-09T08:20:00Z' }),
-    ]))
+    const { result } = renderHook(() =>
+      useLiveStats(base, baseAt, [
+        event({ id: 'new' }),
+        // 快照里已经算过。
+        event({ id: 'old', occurredAt: '2026-12-09T08:20:00Z' }),
+      ]),
+    )
     expect(result.current.kpi).toMatchObject({ totalEvents: 4, failedCount: 2, successRate: 0.5 })
     expect(result.current.activity).toEqual([{ t: '2026-12-09T08:00:00Z', success: 2, failure: 2 }])
     expect(result.current.reasons).toEqual([{ key: 'bad_password', count: 2 }])
@@ -169,7 +180,9 @@ describe('useLiveStats', () => {
   })
 
   it('opens a new hour bucket when the event falls outside the snapshot', () => {
-    const { result } = renderHook(() => useLiveStats(base, baseAt, [event({ occurredAt: '2026-12-09T09:05:00Z' })]))
+    const { result } = renderHook(() =>
+      useLiveStats(base, baseAt, [event({ occurredAt: '2026-12-09T09:05:00Z' })]),
+    )
     expect(result.current.activity).toHaveLength(2)
   })
 })

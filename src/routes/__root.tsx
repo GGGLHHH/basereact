@@ -1,12 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { i18n } from 'i18next'
 import { createRootRouteWithContext } from '@tanstack/react-router'
+import type { i18n } from 'i18next'
+
 import { NotFoundScreen } from '@/components/error-state'
 
-import appCss from '../styles.css?url'
 import { RootDocument } from './-root-document'
 
-export const Route = createRootRouteWithContext<{ i18n: i18n, queryClient: QueryClient }>()({
+import appCss from '../styles.css?url'
+
+export const Route = createRootRouteWithContext<{ i18n: i18n; queryClient: QueryClient }>()({
   head: ({ match }) => ({
     meta: [
       {

@@ -99,12 +99,10 @@ export function useInfiniteCursorList<TItem, TExtraParams extends object = objec
   })
 
   const items = useMemo<TItem[]>(() => {
-    if (!query.data)
-      return EMPTY_ITEMS as unknown as TItem[]
+    if (!query.data) return EMPTY_ITEMS as unknown as TItem[]
     const out: TItem[] = []
     // `items: null` is how the backend spells an empty page; flatten it as [].
-    for (const page of query.data.pages)
-      out.push(...(page.items ?? []))
+    for (const page of query.data.pages) out.push(...(page.items ?? []))
     return out
   }, [query.data])
 

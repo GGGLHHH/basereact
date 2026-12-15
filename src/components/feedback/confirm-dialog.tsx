@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import {
   AlertDialog,
   AlertDialogClose,
@@ -9,6 +8,7 @@ import {
   AlertDialogTitle,
   Button,
 } from '@gedatou/cadenza-ui'
+import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -56,12 +56,10 @@ export function ConfirmDialog({
     setPending(true)
     try {
       await onConfirm()
-    }
-    catch (error) {
+    } catch (error) {
       toast.error(getErrorMessage(error))
       return
-    }
-    finally {
+    } finally {
       setPending(false)
     }
     toast.success(successMessage)
@@ -85,10 +83,7 @@ export function ConfirmDialog({
           {children}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogClose
-            disabled={pending}
-            render={<Button variant='outline' />}
-          >
+          <AlertDialogClose disabled={pending} render={<Button variant='outline' />}>
             {t('action.cancel')}
           </AlertDialogClose>
           {/* 确认键刻意不是 AlertDialogClose:失败时要留在原地给重试机会,关闭由 handleConfirm 的成功分支负责。

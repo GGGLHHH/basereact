@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
 
-import type { ContentResponse, ObjectResponse } from '@/generated/api-types'
-
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { ContentResponse, ObjectResponse } from '@/generated/api-types'
 import {
   confirmUpload,
   deleteContent,

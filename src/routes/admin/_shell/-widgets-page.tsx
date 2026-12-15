@@ -1,14 +1,13 @@
 import type { DataTableColumn } from '@gedatou/cadenza-ui'
-import type { WidgetView } from '@/generated/api-types'
 import { DataTableEmpty } from '@gedatou/cadenza-ui'
 import { getRouteApi } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useWidgets } from '@/api/widgets'
-
 import { PagedDataTable } from '@/components/table/paged-data-table'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
+import type { WidgetView } from '@/generated/api-types'
 import { formatDateTime } from '@/lib/datetime'
 
 // 组件不在路由文件里,用 getRouteApi 按 id 取同一套类型安全 hooks(免与 ./widgets 互相 import)。

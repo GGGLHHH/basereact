@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { ChevronRightIcon, UsersRoundIcon } from '@gedatou/cadenza-icons'
 import {
   Empty,
@@ -15,6 +14,7 @@ import {
   ItemTitle,
   Spinner,
 } from '@gedatou/cadenza-ui'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -26,7 +26,7 @@ import { getErrorMessage } from '@/lib/api-client'
  * 也没有平台角色。文案固定在这里;各 surface 的页面把自己的出口(登出 / 回首页)
  * 作为 children 放进来。
  */
-function NoTenantState({ children, className }: { children?: ReactNode, className?: string }) {
+function NoTenantState({ children, className }: { children?: ReactNode; className?: string }) {
   const { t } = useTranslation()
   return (
     <Empty className={className}>
@@ -90,23 +90,20 @@ export function NoTenantView({ children, onEntered, soft }: NoTenantViewProps) {
         <EmptyDescription>{t('tenant.choose.description')}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <ItemGroup
-          className='w-full min-w-64 text-left'
-          aria-label={t('tenant.switcher.label')}
-        >
+        <ItemGroup className='w-full min-w-64 text-left' aria-label={t('tenant.switcher.label')}>
           {tenants.map(tenant => (
             <Item
               key={tenant.id}
               variant='outline'
               size='sm'
               data-tenant-option={tenant.id}
-              render={(
+              render={
                 <button
                   type='button'
                   disabled={switchTenant.isPending}
                   onClick={() => enter(tenant.id)}
                 />
-              )}
+              }
             >
               <ItemContent>
                 <ItemTitle>{tenant.name}</ItemTitle>

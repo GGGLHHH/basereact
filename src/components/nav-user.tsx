@@ -1,9 +1,21 @@
 import { ChevronUpDownIcon, CircleUserRoundIcon, LogOutIcon } from '@gedatou/cadenza-icons'
-import { DropdownMenu, DropdownMenuGroup, DropdownMenuGroupLabel, DropdownMenuItem, DropdownMenuPopup, DropdownMenuSeparator, DropdownMenuTrigger, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@gedatou/cadenza-ui'
+import {
+  DropdownMenu,
+  DropdownMenuGroup,
+  DropdownMenuGroupLabel,
+  DropdownMenuItem,
+  DropdownMenuPopup,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from '@gedatou/cadenza-ui'
 import { useNavigate } from '@tanstack/react-router'
-
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+
 import { useLogout } from '@/api/auth'
 import { useMyProfile } from '@/api/profile'
 import { PlayOnHover } from '@/components/icon-motion'
@@ -43,18 +55,10 @@ export function NavUser({
         <DropdownMenu>
           <PlayOnHover>
             <DropdownMenuTrigger
-              render={(
-                <SidebarMenuButton
-                  size='lg'
-                  className='aria-expanded:bg-muted'
-                />
-              )}
+              render={<SidebarMenuButton size='lg' className='aria-expanded:bg-muted' />}
             >
               <Avatar>
-                <AvatarImage
-                  src={avatarSrc || undefined}
-                  alt={user.name}
-                />
+                <AvatarImage src={avatarSrc || undefined} alt={user.name} />
                 <AvatarFallback>{fallback}</AvatarFallback>
               </Avatar>
               <div className='grid flex-1 text-left text-sm/tight'>
@@ -74,10 +78,7 @@ export function NavUser({
               <DropdownMenuGroupLabel className='p-0 font-normal'>
                 <div className='flex items-center gap-2 px-1 py-1.5 text-left text-sm'>
                   <Avatar>
-                    <AvatarImage
-                      src={avatarSrc || undefined}
-                      alt={user.name}
-                    />
+                    <AvatarImage src={avatarSrc || undefined} alt={user.name} />
                     <AvatarFallback>{fallback}</AvatarFallback>
                   </Avatar>
                   <div className='grid flex-1 text-left text-sm/tight'>

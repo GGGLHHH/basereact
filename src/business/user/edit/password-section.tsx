@@ -26,8 +26,7 @@ export function PasswordSection({ userId }: { userId: string }) {
     onSubmit: async ({ value }) => {
       try {
         await reset.mutateAsync({ id: userId, newPassword: value.newPassword })
-      }
-      catch (error) {
+      } catch (error) {
         toast.error(getErrorMessage(error))
         return
       }
@@ -53,10 +52,7 @@ export function PasswordSection({ userId }: { userId: string }) {
               />
             )}
           </form.AppField>
-          <Field
-            className='justify-end'
-            orientation='horizontal'
-          >
+          <Field className='justify-end' orientation='horizontal'>
             <form.AppForm>
               <form.SubmitButton pendingLabel={t('action.saving')}>
                 {t('users.edit.passwordButton')}

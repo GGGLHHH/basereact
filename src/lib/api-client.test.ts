@@ -40,7 +40,7 @@ function jsonResponse(status: number, body: unknown = {}) {
 
 it('refreshes the session and retries the original request after a 401', async () => {
   const calls: string[] = []
-  fetchMock.mockImplementation(async (input) => {
+  fetchMock.mockImplementation(async input => {
     const request = input as Request
     calls.push(new URL(request.url).pathname)
     if (request.url.endsWith('/auth/refresh')) {
@@ -83,7 +83,7 @@ it('still refreshes for probe requests but never navigates on terminal 401', asy
   } as unknown as typeof globalRouter.instance
 
   const calls: string[] = []
-  fetchMock.mockImplementation(async (input) => {
+  fetchMock.mockImplementation(async input => {
     const request = input as Request
     calls.push(new URL(request.url).pathname)
     // refresh 也 401:会话彻底死亡的终态路径。
@@ -124,7 +124,7 @@ it('gives up after the refreshed retry still returns 401 and routes to login', a
   } as unknown as typeof globalRouter.instance
 
   const calls: string[] = []
-  fetchMock.mockImplementation(async (input) => {
+  fetchMock.mockImplementation(async input => {
     const request = input as Request
     calls.push(new URL(request.url).pathname)
     if (request.url.endsWith('/auth/refresh')) {
@@ -151,7 +151,7 @@ it('gives up after the refreshed retry still returns 401 and routes to login', a
 
 it('shares one refresh across concurrent 401s', async () => {
   let refreshCalls = 0
-  fetchMock.mockImplementation(async (input) => {
+  fetchMock.mockImplementation(async input => {
     const request = input as Request
     if (request.url.endsWith('/auth/refresh')) {
       refreshCalls += 1
@@ -178,7 +178,8 @@ it('sends a tenant-less user to the admin empty state on tenant_required', async
     state: { location: { pathname: '/admin/widgets' } },
   } as unknown as typeof globalRouter.instance
   fetchMock.mockImplementation(async () =>
-    jsonResponse(403, { code: 'tenant_required', error: 'A current tenant is required' }))
+    jsonResponse(403, { code: 'tenant_required', error: 'A current tenant is required' }),
+  )
 
   await expect(requestJson('admin/widgets', { method: 'GET' })).rejects.toMatchObject({
     code: 'tenant_required',
@@ -194,7 +195,8 @@ it('sends a tenant-less user to the frontend empty state outside /admin', async 
     state: { location: { pathname: '/frontend/about' } },
   } as unknown as typeof globalRouter.instance
   fetchMock.mockImplementation(async () =>
-    jsonResponse(403, { code: 'tenant_required', error: 'A current tenant is required' }))
+    jsonResponse(403, { code: 'tenant_required', error: 'A current tenant is required' }),
+  )
 
   await expect(requestJson('frontend/widgets/stats', { method: 'GET' })).rejects.toMatchObject({
     status: 403,
@@ -211,14 +213,17 @@ it('leaves tenant_required on guard probes and plain 403s to the caller', async 
 
   // 守卫探针:redirect 单一归属 route-guard。
   fetchMock.mockImplementation(async () =>
-    jsonResponse(403, { code: 'tenant_required', error: 'A current tenant is required' }))
+    jsonResponse(403, { code: 'tenant_required', error: 'A current tenant is required' }),
+  )
   await expect(
     requestJson('admin/auth/me', { headers: { [AUTH_PROBE_HEADER]: '1' }, method: 'GET' }),
   ).rejects.toMatchObject({ code: 'tenant_required' })
 
   // 普通权限不足:不是「没加入组织」。
   fetchMock.mockImplementation(async () => jsonResponse(403, { code: 'forbidden', error: 'no' }))
-  await expect(requestJson('admin/widgets', { method: 'GET' })).rejects.toMatchObject({ status: 403 })
+  await expect(requestJson('admin/widgets', { method: 'GET' })).rejects.toMatchObject({
+    status: 403,
+  })
 
   expect(navigate).not.toHaveBeenCalled()
 })
@@ -232,14 +237,16 @@ it('keeps an account with platform roles in place on tenant_required', async () 
     options: {
       context: {
         queryClient: {
-          getQueryData: (key: readonly unknown[]) => (key.join('/') === 'admin/auth/me' ? me : undefined),
+          getQueryData: (key: readonly unknown[]) =>
+            key.join('/') === 'admin/auth/me' ? me : undefined,
         },
       },
     },
     state: { location: { pathname: '/admin/widgets' } },
   } as unknown as typeof globalRouter.instance
   fetchMock.mockImplementation(async () =>
-    jsonResponse(403, { code: 'tenant_required', error: 'A current tenant is required' }))
+    jsonResponse(403, { code: 'tenant_required', error: 'A current tenant is required' }),
+  )
 
   await expect(requestJson('admin/widgets', { method: 'GET' })).rejects.toMatchObject({
     code: 'tenant_required',
@@ -256,7 +263,8 @@ it('leaves tenant_required on a login request to the login form (no jump to the 
     state: { location: { pathname: '/admin/login' } },
   } as unknown as typeof globalRouter.instance
   fetchMock.mockImplementation(async () =>
-    jsonResponse(403, { code: 'tenant_required', error: 'A current tenant is required' }))
+    jsonResponse(403, { code: 'tenant_required', error: 'A current tenant is required' }),
+  )
 
   await expect(
     requestJson('admin/auth/login', { json: { identifier: 'a', password: 'b' }, method: 'POST' }),

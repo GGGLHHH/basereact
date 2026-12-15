@@ -44,7 +44,12 @@ function setup(pathname = '/admin/widgets') {
   queryClient.setQueryData(queryKeys.admin.auth.me(), { id: 'u1' })
   const invalidate = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
   const navigate = vi.fn<(options: { to: string }) => Promise<void>>().mockResolvedValue(undefined)
-  h.router = { invalidate, navigate, options: { context: { queryClient } }, state: { location: { pathname } } }
+  h.router = {
+    invalidate,
+    navigate,
+    options: { context: { queryClient } },
+    state: { location: { pathname } },
+  }
   const hook = renderHook(() => useSessionSync())
   return { hook, invalidate, navigate, queryClient }
 }

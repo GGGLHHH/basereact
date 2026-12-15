@@ -1,10 +1,10 @@
-import type { PagedTableProps } from '@/components/table/pagination'
-import type { AuthEvent } from '@/routes/admin/_shell/-auth-log/types'
 import { DataTableEmpty } from '@gedatou/cadenza-ui'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PagedDataTable } from '@/components/table/paged-data-table'
+import type { PagedTableProps } from '@/components/table/pagination'
+import type { AuthEvent } from '@/routes/admin/_shell/-auth-log/types'
 
 import { createAuthEventColumns } from './auth-event-table-columns'
 

@@ -1,4 +1,3 @@
-import type { AdminUserView, TenantRoleName } from '@/generated/api-types'
 import { fieldErrors } from '@gedatou/cadenza-form'
 import { ChevronDownIcon } from '@gedatou/cadenza-icons'
 import {
@@ -23,6 +22,7 @@ import { UserInfiniteSelect } from '@/business/user/select/user-infinite-select'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
 import { HostHoverIcon } from '@/components/icon-motion'
+import type { AdminUserView, TenantRoleName } from '@/generated/api-types'
 import { getErrorMessage } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 
@@ -36,28 +36,26 @@ interface AddTenantMemberDialogProps {
  * 平台管理员给某个租户加成员(常用来指定新租户的第一个管理员)。账号从平台账号目录里选
  * (平台管理员本来就能看全部账号);PUT 语义:已是成员就用这里的角色替换。
  */
-export function AddTenantMemberDialog({ tenantId, open, onOpenChange }: AddTenantMemberDialogProps) {
+export function AddTenantMemberDialog({
+  tenantId,
+  open,
+  onOpenChange,
+}: AddTenantMemberDialogProps) {
   const { t } = useTranslation('common')
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup>
         <DialogHeader>
           <DialogTitle>{t('tenants.detail.addMember')}</DialogTitle>
           <DialogDescription>{t('tenants.detail.addMemberDescription')}</DialogDescription>
         </DialogHeader>
-        <AddTenantMemberForm
-          onSaved={() => onOpenChange(false)}
-          tenantId={tenantId}
-        />
+        <AddTenantMemberForm onSaved={() => onOpenChange(false)} tenantId={tenantId} />
       </DialogPopup>
     </Dialog>
   )
 }
 
-function AddTenantMemberForm({ tenantId, onSaved }: { tenantId: string, onSaved: () => void }) {
+function AddTenantMemberForm({ tenantId, onSaved }: { tenantId: string; onSaved: () => void }) {
   const { t } = useTranslation('common')
   const put = usePutTenantMember()
   const accountTriggerId = useId()
@@ -68,7 +66,10 @@ function AddTenantMemberForm({ tenantId, onSaved }: { tenantId: string, onSaved:
     () =>
       z.object({
         roles: tenantRolesSchema(t),
-        userId: z.string().nullable().refine(value => value !== null, t('tenants.detail.accountRequired')),
+        userId: z
+          .string()
+          .nullable()
+          .refine(value => value !== null, t('tenants.detail.accountRequired')),
       }),
     [t],
   )
@@ -85,8 +86,7 @@ function AddTenantMemberForm({ tenantId, onSaved }: { tenantId: string, onSaved:
       }
       try {
         await put.mutateAsync({ roles: value.roles, tenantId, userId: value.userId })
-      }
-      catch (error) {
+      } catch (error) {
         toast.error(getErrorMessage(error))
         return
       }
@@ -99,25 +99,22 @@ function AddTenantMemberForm({ tenantId, onSaved }: { tenantId: string, onSaved:
     <form {...formProps(form)}>
       <FieldGroup>
         <form.Field name='userId'>
-          {(field) => {
+          {field => {
             const errors = fieldErrors(field)
             const invalid = errors.length > 0
             const errorId = `${accountTriggerId}-error`
             return (
               <Field data-invalid={invalid || undefined}>
-                <FieldLabel
-                  htmlFor={accountTriggerId}
-                  required
-                >
+                <FieldLabel htmlFor={accountTriggerId} required>
                   {t('tenants.detail.account')}
                 </FieldLabel>
                 <UserInfiniteSelect
-                  onOpenChange={(nextOpen) => {
+                  onOpenChange={nextOpen => {
                     if (!nextOpen) {
                       field.handleBlur()
                     }
                   }}
-                  onValueChange={(user) => {
+                  onValueChange={user => {
                     setPicked(user)
                     field.handleChange(user?.id ?? null)
                   }}
@@ -135,19 +132,13 @@ function AddTenantMemberForm({ tenantId, onSaved }: { tenantId: string, onSaved:
                       {picked === null
                         ? t('tenants.detail.accountPlaceholder')
                         : (picked.display_name ?? '') === ''
-                            ? picked.username
-                            : `${picked.display_name ?? ''} (@${picked.username})`}
+                          ? picked.username
+                          : `${picked.display_name ?? ''} (@${picked.username})`}
                     </span>
-                    <HostHoverIcon
-                      className='size-4 shrink-0 opacity-50'
-                      icon={ChevronDownIcon}
-                    />
+                    <HostHoverIcon className='size-4 shrink-0 opacity-50' icon={ChevronDownIcon} />
                   </Button>
                 </UserInfiniteSelect>
-                <FieldError
-                  errors={errors}
-                  id={errorId}
-                />
+                <FieldError errors={errors} id={errorId} />
               </Field>
             )
           }}
@@ -166,7 +157,9 @@ function AddTenantMemberForm({ tenantId, onSaved }: { tenantId: string, onSaved:
       <DialogFooter>
         <DialogClose render={<Button variant='outline' />}>{t('action.cancel')}</DialogClose>
         <form.AppForm>
-          <form.SubmitButton pendingLabel={t('action.saving')}>{t('action.save')}</form.SubmitButton>
+          <form.SubmitButton pendingLabel={t('action.saving')}>
+            {t('action.save')}
+          </form.SubmitButton>
         </form.AppForm>
       </DialogFooter>
     </form>

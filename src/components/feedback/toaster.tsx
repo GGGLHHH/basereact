@@ -1,7 +1,12 @@
-import type { ToasterProps } from 'sonner'
-
-import { CircleCheckIcon, InfoIcon, LoaderIcon, OctagonAlertIcon, TriangleAlertIcon } from '@gedatou/cadenza-icons'
+import {
+  CircleCheckIcon,
+  InfoIcon,
+  LoaderIcon,
+  OctagonAlertIcon,
+  TriangleAlertIcon,
+} from '@gedatou/cadenza-icons'
 import { useTheme } from 'next-themes'
+import type { ToasterProps } from 'sonner'
 import { Toaster as Sonner } from 'sonner'
 
 export function Toaster(props: ToasterProps) {

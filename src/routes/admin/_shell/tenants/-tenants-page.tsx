@@ -1,4 +1,3 @@
-import type { TenantView } from '@/generated/api-types'
 import { PlusIcon } from '@gedatou/cadenza-icons'
 import { Button } from '@gedatou/cadenza-ui'
 import { getRouteApi } from '@tanstack/react-router'
@@ -11,6 +10,7 @@ import { TenantTable } from '@/business/tenant/table'
 import { TenantStatusDialog } from '@/business/tenant/tenant-status-dialog'
 import { PlayOnHover } from '@/components/icon-motion'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
+import type { TenantView } from '@/generated/api-types'
 
 const routeApi = getRouteApi('/admin/_shell/tenants/')
 
@@ -59,7 +59,7 @@ export function TenantsPage() {
       <TenantStatusDialog
         open={statusTarget !== null}
         tenant={statusTarget}
-        onOpenChange={(open) => {
+        onOpenChange={open => {
           if (!open) {
             setStatusTarget(null)
           }

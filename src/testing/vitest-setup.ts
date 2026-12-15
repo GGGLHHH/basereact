@@ -35,7 +35,9 @@ if (AnimationCtor) {
   const nativeCancel: unknown = Reflect.get(proto, 'cancel')
   if (typeof nativeCancel !== 'function') {
     // 取不到就在这里停下,别再静默失效:happy-dom 的实现变了,这个补丁要跟着改。
-    throw new TypeError('vitest-setup: Animation.prototype.cancel is not a function; update this patch for the installed happy-dom')
+    throw new TypeError(
+      'vitest-setup: Animation.prototype.cancel is not a function; update this patch for the installed happy-dom',
+    )
   }
   proto.cancel = function (this: Animation) {
     this.finished.catch(() => {})
