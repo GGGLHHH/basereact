@@ -33,6 +33,7 @@ export function PagedDataTable<T>({
   return (
     <>
       <AutoFitDataTable<T>
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 泛型上的剩余属性,TypeScript 算不出就是 DataTableProps<T>
         {...(table as DataTableProps<T>)}
         isError={isError}
         isLoading={isLoading}

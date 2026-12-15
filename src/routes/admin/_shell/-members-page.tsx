@@ -13,6 +13,7 @@ import { canManageMember } from '@/business/user/roles'
 import { PlayOnHover } from '@/components/icon-motion'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
 import type { MemberView } from '@/generated/api-types'
+import { defined } from '@/lib/defined'
 import { useMyPermissions, usePolicyGranted } from '@/lib/use-access-policy'
 import { useCurrentUserId } from '@/lib/use-current-session'
 
@@ -27,7 +28,7 @@ export function MembersPage() {
   const update = (patch: Partial<typeof search>) =>
     void navigate({ resetScroll: false, search: prev => ({ ...prev, ...patch }) })
   const { t } = useTranslation('common')
-  const members = useMembers({ page, size, q })
+  const members = useMembers({ page, size, ...defined({ q }) })
 
   // 按钮级准入(真正的拦截在后端):没有 members:admin 只能看。
   const canAdd = usePolicyGranted('addMember')
@@ -54,7 +55,7 @@ export function MembersPage() {
       <div className='flex items-center justify-between gap-2'>
         <SearchField
           className='max-w-xs'
-          defaultValue={q}
+          {...defined({ defaultValue: q })}
           placeholder={t('members.searchPlaceholder')}
           // q 变即回第 1 页;SearchField 已归一化(trim 后空串 → undefined)。
           onQueryValueChange={next => update({ page: 1, q: next })}

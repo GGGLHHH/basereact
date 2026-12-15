@@ -19,6 +19,7 @@ import { HostHoverIcon, PlayOnHover } from '@/components/icon-motion'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
 import { Separator } from '@/components/ui/separator'
 import type { AdminUserView, RoleView } from '@/generated/api-types'
+import { defined } from '@/lib/defined'
 import { useMyPermissions } from '@/lib/use-access-policy'
 import { cn } from '@/lib/utils'
 
@@ -35,7 +36,7 @@ export function UsersPage() {
     void navigate({ resetScroll: false, search: prev => ({ ...prev, ...patch }) })
   const { t } = useTranslation('common')
   // role 存角色名:直接喂后端 filter(RoleName),也是选择器候选的键。
-  const users = useUsers({ page, size, q, role })
+  const users = useUsers({ page, size, ...defined({ q, role }) })
   // 角色筛选的候选 = 全部平台角色(账号列表的角色列就是平台角色),不用 /roles 目录 —— 那只列
   // 「调用者能授出的」,平台管理员拿到的是空目录,却仍要能按 superadmin / 平台管理员筛。
   const roleFilterOptions = useMemo<RoleView[]>(
@@ -64,7 +65,7 @@ export function UsersPage() {
           <SearchField
             className='max-w-xs'
             placeholder={t('users.searchPlaceholder')}
-            defaultValue={q}
+            {...defined({ defaultValue: q })}
             // q 变即回第 1 页;SearchField 已归一化(trim 后空串 → undefined)。
             onQueryValueChange={next => update({ page: 1, q: next })}
           />

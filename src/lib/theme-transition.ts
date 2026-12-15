@@ -33,7 +33,9 @@ export function toggleThemeWithTransition(callback: () => void): void {
 
   const transition = document.startViewTransition(async () => {
     callback()
-    await new Promise(resolve => setTimeout(resolve, 0))
+    await new Promise(resolve => {
+      setTimeout(resolve, 0)
+    })
   })
 
   transition.ready
@@ -59,5 +61,7 @@ export function toggleThemeWithTransition(callback: () => void): void {
       // 无论过渡成功还是被跳过,这个标记都必须摘掉 —— 留着会一直禁用 CSS 过渡。
       document.documentElement.classList.remove('theme-transitioning')
     })
-    .catch(() => {})
+    .catch(() => {
+      // 被跳过时 finished 也会 reject;要做的清理在 finally 里已经做了。
+    })
 }

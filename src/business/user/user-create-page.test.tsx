@@ -140,7 +140,9 @@ describe('userCreatePage', () => {
     fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'secret' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
-    await new Promise(resolve => setTimeout(resolve, 30))
+    await new Promise(resolve => {
+      setTimeout(resolve, 30)
+    })
     expect(h.mutateAsync).not.toHaveBeenCalled()
   })
 })

@@ -94,7 +94,7 @@ describe('profilePage', () => {
 
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')
     const file = new File(['x'], 'a.png', { type: 'image/png' })
-    fireEvent.change(input as HTMLInputElement, { target: { files: [file] } })
+    fireEvent.change(input!, { target: { files: [file] } })
     await waitFor(() => expect(h.mutateUpload).toHaveBeenCalledWith(file))
 
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))

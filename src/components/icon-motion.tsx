@@ -24,8 +24,12 @@ export function PlayOnHover({ children }: { children: ReactElement }): ReactElem
 }
 
 interface HostHoverIconProps {
-  icon: ComponentType<{ animate?: boolean; className?: string; ref?: Ref<SVGSVGElement> }>
-  className?: string
+  icon: ComponentType<{
+    animate?: boolean
+    className?: string | undefined
+    ref?: Ref<SVGSVGElement>
+  }>
+  className?: string | undefined
 }
 
 /**

@@ -36,8 +36,7 @@ class MockIntersectionObserver implements IntersectionObserver {
   root: Element | Document | null = null
   rootMargin = ''
   scrollMargin = ''
-  thresholds: ReadonlyArray<number> = []
-  constructor(_cb: IntersectionObserverCallback) {}
+  thresholds: readonly number[] = []
   observe() {}
   unobserve() {}
   disconnect() {}
@@ -100,14 +99,7 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', MockResizeObserver)
   vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
   if (!('PointerEvent' in window)) {
-    vi.stubGlobal(
-      'PointerEvent',
-      class extends Event {
-        constructor(type: string, init?: EventInit) {
-          super(type, init)
-        }
-      },
-    )
+    vi.stubGlobal('PointerEvent', class extends Event {})
   }
   if (
     typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function'
@@ -202,7 +194,7 @@ describe('userInfiniteSelect', () => {
     fireEvent.click(await screen.findByText('User 0'))
 
     // cadenza 的 onValueChange 多带一个 eventDetails(cancel 协议),只校验选中项本身。
-    expect(onChange.mock.calls[0]?.[0]).toEqual(user)
+    expect(onChange.mock.calls[0]?.[0]).toStrictEqual(user)
     // onOpenChange 第二参是 cadenza 的 eventDetails,只校验开合本身。
     expect(onOpenChange.mock.calls.at(-1)?.[0]).toBe(false)
   })

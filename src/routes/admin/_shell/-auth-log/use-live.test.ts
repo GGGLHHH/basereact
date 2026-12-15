@@ -73,7 +73,7 @@ describe('useAuthEventStream', () => {
     const { hook, onResumed } = setup()
     act(() => latest().onopen?.())
     act(() => latest().onerror?.())
-    expect(sources[0].closed).toBe(true)
+    expect(sources[0]!.closed).toBe(true)
     expect(getMyPermissions).not.toHaveBeenCalled()
 
     await act(() => vi.advanceTimersByTimeAsync(RECONNECT_MIN_MS))
@@ -89,6 +89,7 @@ describe('useAuthEventStream', () => {
     setup()
     for (let failure = 0; failure < 12; failure++) {
       act(() => latest().onerror?.())
+      // oxlint-disable-next-line no-await-in-loop -- 一次次推进假时钟,必须按顺序
       await act(() => vi.advanceTimersByTimeAsync(RECONNECT_MAX_MS))
     }
     // 每次失败恰好一次探测、一条新连接。
@@ -171,9 +172,11 @@ describe('useLiveStats', () => {
       ]),
     )
     expect(result.current.kpi).toMatchObject({ totalEvents: 4, failedCount: 2, successRate: 0.5 })
-    expect(result.current.activity).toEqual([{ t: '2026-12-09T08:00:00Z', success: 2, failure: 2 }])
-    expect(result.current.reasons).toEqual([{ key: 'bad_password', count: 2 }])
-    expect(result.current.topIps).toEqual([
+    expect(result.current.activity).toStrictEqual([
+      { t: '2026-12-09T08:00:00Z', success: 2, failure: 2 },
+    ])
+    expect(result.current.reasons).toStrictEqual([{ key: 'bad_password', count: 2 }])
+    expect(result.current.topIps).toStrictEqual([
       { ip: '10.0.0.1', failures: 1, total: 3 },
       { ip: '10.0.0.2', failures: 1, total: 1 },
     ])

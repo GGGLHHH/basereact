@@ -49,7 +49,10 @@ export function ActivityChart({ data }: { data: HourBucket[] }) {
             />
             <ChartTooltip
               content={
-                <ChartTooltipContent labelFormatter={v => hm(String(v))} className='font-mono' />
+                <ChartTooltipContent
+                  labelFormatter={v => (typeof v === 'string' ? hm(v) : v)}
+                  className='font-mono'
+                />
               }
             />
             {/* 失败在下(贴底、显眼),成功堆其上 —— 失败带是你要盯的信号。 */}

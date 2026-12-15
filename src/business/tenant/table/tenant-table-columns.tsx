@@ -3,22 +3,22 @@ import type { DataTableColumn } from '@gedatou/cadenza-ui'
 import { Button } from '@gedatou/cadenza-ui'
 import type { TFunction } from 'i18next'
 
+import { TenantStatusBadge } from '@/business/tenant/tenant-badges'
 import { PlayOnHover } from '@/components/icon-motion'
 import { stopRowActivation } from '@/components/table/stop-row-activation'
 import type { TenantView } from '@/generated/api-types'
 import { formatDateTime } from '@/lib/datetime'
-
-import { TenantStatusBadge } from '../tenant-badges'
+import { cn } from '@/lib/utils'
 
 export type TenantColumnDef = DataTableColumn<TenantView>
 
 export interface TenantRowActions {
-  onManage?: (tenant: TenantView) => void
+  onManage?: ((tenant: TenantView) => void) | undefined
   /** 停用 / 恢复(方向由当前状态决定);调用方负责弹确认框,不要直接改。 */
-  onToggleStatus?: (tenant: TenantView) => void
+  onToggleStatus?: ((tenant: TenantView) => void) | undefined
 }
 
-function actionsColumn(t: TFunction<'common'>, actions: TenantRowActions): TenantColumnDef {
+function actionsColumn(t: TFunction, actions: TenantRowActions): TenantColumnDef {
   return {
     id: 'actions',
     header: t('tenants.actions'),
@@ -51,9 +51,9 @@ function actionsColumn(t: TFunction<'common'>, actions: TenantRowActions): Tenan
                   ? t('tenants.suspend.action')
                   : t('tenants.resume.action')
               }
-              className={
-                tenant.status === 'active' ? 'text-destructive hover:text-destructive' : undefined
-              }
+              className={cn(
+                tenant.status === 'active' && 'text-destructive hover:text-destructive',
+              )}
               onKeyDown={stopRowActivation}
               onClick={event => {
                 event.stopPropagation()
@@ -75,10 +75,7 @@ function actionsColumn(t: TFunction<'common'>, actions: TenantRowActions): Tenan
   }
 }
 
-export function createTenantColumns(
-  t: TFunction<'common'>,
-  actions?: TenantRowActions,
-): TenantColumnDef[] {
+export function createTenantColumns(t: TFunction, actions?: TenantRowActions): TenantColumnDef[] {
   const columns: TenantColumnDef[] = [
     {
       id: 'name',

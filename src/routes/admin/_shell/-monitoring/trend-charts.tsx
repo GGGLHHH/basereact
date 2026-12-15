@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { ChartConfig } from '@/components/ui/chart'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import type { HistoryPoint } from '@/generated/api-types'
+import { cn } from '@/lib/utils'
 
 import { dayTime, hm, hms } from './format'
 import type { TrendRange } from './ranges'
@@ -25,11 +26,11 @@ interface TrendChartsProps {
   range: TrendRange
   onRangeChange: (range: TrendRange) => void
   /** 点了图上某个点:那一段时间是 [at, at + stepSecs)。 */
-  onPick?: (at: string, stepSecs: number) => void
+  onPick?: ((at: string, stepSecs: number) => void) | undefined
   stepSecs: number
   loading?: boolean
   /** 范围上方的提示(如"没配 ops 数据库,只有最近一段")。 */
-  notice?: string
+  notice?: string | undefined
 }
 
 /** 小多图:每张一个指标、各用各的 y 轴(不做双轴),悬停看具体时刻的值,点击跳到那段时间的日志。 */
@@ -162,7 +163,7 @@ function MiniChart({
   series: Series
   history: HistoryPoint[]
   tick: (iso: string) => string
-  onPick?: (at: string) => void
+  onPick?: ((at: string) => void) | undefined
 }) {
   const gradientId = useId().replaceAll(':', '')
   const data = history.map(p => ({ t: p.at, value: series.pick(p) }))
@@ -178,7 +179,7 @@ function MiniChart({
           <AreaChart
             data={data}
             margin={{ left: 0, right: 8, top: 6 }}
-            className={onPick === undefined ? undefined : 'cursor-pointer'}
+            className={cn(onPick !== undefined && 'cursor-pointer')}
             onClick={state => {
               const label = state?.activeLabel
               if (onPick !== undefined && typeof label === 'string') onPick(label)
@@ -212,7 +213,7 @@ function MiniChart({
             <ChartTooltip
               content={
                 <ChartTooltipContent
-                  labelFormatter={v => hms(String(v))}
+                  labelFormatter={v => (typeof v === 'string' ? hms(v) : v)}
                   formatter={value => (
                     <span className='flex w-full justify-between gap-3'>
                       <span className='text-muted-foreground'>{series.title}</span>

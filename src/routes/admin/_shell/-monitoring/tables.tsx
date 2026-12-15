@@ -45,7 +45,7 @@ function Count({ n, alert = false }: { n: number; alert?: boolean }) {
   return <span className={cn(alert && n > 0 && 'font-semibold text-auth-fail')}>{num(n)}</span>
 }
 
-function routeColumns(t: TFunction<'common'>): DataTableColumn<RouteStats>[] {
+function routeColumns(t: TFunction): DataTableColumn<RouteStats>[] {
   return [
     {
       id: 'route',
@@ -99,7 +99,7 @@ function routeColumns(t: TFunction<'common'>): DataTableColumn<RouteStats>[] {
   ]
 }
 
-function dbColumns(t: TFunction<'common'>): DataTableColumn<DbOperationStats>[] {
+function dbColumns(t: TFunction): DataTableColumn<DbOperationStats>[] {
   return [
     {
       id: 'name',
@@ -136,7 +136,7 @@ function dbColumns(t: TFunction<'common'>): DataTableColumn<DbOperationStats>[] 
   ]
 }
 
-function outboxColumns(t: TFunction<'common'>): DataTableColumn<OutboxStatus>[] {
+function outboxColumns(t: TFunction): DataTableColumn<OutboxStatus>[] {
   return [
     {
       id: 'source',
@@ -180,7 +180,7 @@ function outboxColumns(t: TFunction<'common'>): DataTableColumn<OutboxStatus>[] 
   ]
 }
 
-function projectorColumns(t: TFunction<'common'>): DataTableColumn<ProjectorStatus>[] {
+function projectorColumns(t: TFunction): DataTableColumn<ProjectorStatus>[] {
   return [
     {
       id: 'name',

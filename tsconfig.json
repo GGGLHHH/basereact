@@ -15,6 +15,14 @@
     "allowImportingTsExtensions": true,
     "strict": true,
     "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    /* 数组下标、Record 取出来的值都可能是 undefined */
+    "noUncheckedIndexedAccess": true,
+    /* 索引签名里的键用 ['x'] 取,和写明了的字段区分开 */
+    "noPropertyAccessFromIndexSignature": true,
+    /* `x?: T` 表示「可以不写」,不等于「可以写 undefined」;要后者就写 `x?: T | undefined` */
+    "exactOptionalPropertyTypes": true,
     /* Unused-symbol checks delegated to linter; shadcn sources trip them */
     "noUnusedLocals": false,
     "noUnusedParameters": false,

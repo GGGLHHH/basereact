@@ -3,6 +3,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { defined } from '@/lib/defined'
+
 import { AutoFitDataTable } from './auto-fit-data-table'
 
 // 自适应高度靠 ResizeObserver + getBoundingClientRect 驱动,happy-dom 两者都不真量。
@@ -36,7 +38,12 @@ afterEach(() => {
 function countObservedFor(maxHeight?: number): number {
   observed.length = 0
   render(
-    <AutoFitDataTable aria-label='Widgets' columns={COLUMNS} items={ITEMS} maxHeight={maxHeight} />,
+    <AutoFitDataTable
+      aria-label='Widgets'
+      columns={COLUMNS}
+      items={ITEMS}
+      {...defined({ maxHeight })}
+    />,
   )
   // 渲染确实发生了,计数才有意义。
   expect(screen.getByText('Ada')).not.toBeNull()

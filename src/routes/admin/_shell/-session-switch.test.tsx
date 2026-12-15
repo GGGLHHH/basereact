@@ -21,8 +21,8 @@ import type {
 import { globalRouter } from '@/lib/global-router'
 import { requireAdmin } from '@/lib/route-guard'
 import { SESSION_CHANNEL, SessionSync } from '@/lib/session-sync'
+import { AdminShell } from '@/routes/admin/-shell-layout'
 
-import { AdminShell } from '../-shell-layout'
 import { MembersPage } from './-members-page'
 
 // 渲染层回归(复审 #1 / #2):真实的后台壳 + 成员页 + 切换器 + 守卫 + api-client,只把 fetch 换成
@@ -58,8 +58,10 @@ const ROWS: Record<OrgId, MemberView[]> = {
 function PlainWidgetsPage() {
   const { data } = useQuery({
     placeholderData: keepPreviousData,
-    queryFn: async () =>
-      (await fetch('/api/v1/admin/widgets')).json() as Promise<{ names: string[] }>,
+    queryFn: async () => {
+      const response = await fetch('/api/v1/admin/widgets')
+      return (await response.json()) as { names: string[] }
+    },
     queryKey: ['widgets', 'plain'],
   })
   return <div>{data ? data.names.join(', ') : 'widgets loading'}</div>
@@ -276,7 +278,7 @@ afterEach(() => {
 })
 
 async function switchTo(name: RegExp) {
-  fireEvent.click(document.querySelector<HTMLElement>('[data-tenant-switcher]') as HTMLElement)
+  fireEvent.click(document.querySelector<HTMLElement>('[data-tenant-switcher]')!)
   fireEvent.click(await screen.findByRole('menuitemradio', { name }))
 }
 
@@ -289,7 +291,7 @@ function postFromOtherTab(reason: 'login' | 'logout' | 'tenant-switched') {
 
 async function openRemoveDialogFor(name: string) {
   const row = [...document.querySelectorAll('tr')].find(tr => tr.textContent.includes(name))
-  fireEvent.click(row?.querySelector('[aria-label="Remove"]') as HTMLElement)
+  fireEvent.click(row!.querySelector('[aria-label="Remove"]')!)
   expect(await screen.findByText('Remove member?')).toBeTruthy()
 }
 
@@ -297,7 +299,7 @@ describe('switching the organization in this tab', () => {
   it('refetches the members page and never shows the previous organization rows', async () => {
     renderAdmin()
     expect(await screen.findByText('Ada of A')).toBeTruthy()
-    expect(server.memberFetches).toEqual(['org-a'])
+    expect(server.memberFetches).toStrictEqual(['org-a'])
 
     // 切换之后的请求先挂起:观察「cookie 已经换成新组织、新数据还没回来」这段时间页面上显示什么。
     const release = holdResponses()
@@ -311,7 +313,7 @@ describe('switching the organization in this tab', () => {
     release()
     // 以新组织身份重新请求了成员列表,显示的是新组织的行。
     expect(await screen.findByText('Bob of B')).toBeTruthy()
-    expect(server.memberFetches).toEqual(['org-a', 'org-b'])
+    expect(server.memberFetches).toStrictEqual(['org-a', 'org-b'])
     expect(screen.queryByText('Ada of A')).toBeNull()
   })
 
@@ -353,7 +355,7 @@ describe('session changed in another tab', () => {
     expect(await screen.findByText('Bob of B')).toBeTruthy()
     expect(screen.queryByText('Ada of A')).toBeNull()
     await waitFor(() => expect(screen.queryByText('Remove member?')).toBeNull())
-    expect(server.memberFetches).toEqual(['org-a', 'org-b'])
+    expect(server.memberFetches).toStrictEqual(['org-a', 'org-b'])
   })
 
   it('tenant switch elsewhere: a page that does not subscribe to router state refetches too', async () => {
@@ -413,13 +415,13 @@ describe('session changed in another tab', () => {
         .getQueryCache()
         .getAll()
         .map(query => query.state.data ?? null),
-    ).toEqual(
+    ).toStrictEqual(
       queryClient
         .getQueryCache()
         .getAll()
         .map(() => null),
     )
     // 不以已经结束的会话再发请求(否则 401 → 刷新梯 → 「会话过期」提示)。
-    expect(server.requestsWhileLoggedOut).toEqual([])
+    expect(server.requestsWhileLoggedOut).toStrictEqual([])
   })
 })

@@ -69,9 +69,9 @@ describe('arrayOf', () => {
   it('keeps arrays whose items are all listed, as a copy', () => {
     const input = ['user', 'admin']
     const output = arrayOf(input, roles)
-    expect(output).toEqual(['user', 'admin'])
+    expect(output).toStrictEqual(['user', 'admin'])
     expect(output).not.toBe(input)
-    expect(arrayOf([], roles)).toEqual([])
+    expect(arrayOf([], roles)).toStrictEqual([])
   })
 
   it('rejects the whole array when any item is not listed, and non-arrays', () => {
@@ -94,14 +94,14 @@ describe('parseSearch', () => {
   }
 
   it('drops undeclared keys and fills defaults', () => {
-    expect(parse({ extra: 'x' })).toEqual({ page: 1 })
-    expect(parse({ page: 3, q: ' a ' })).toEqual({ page: 3, q: 'a' })
+    expect(parse({ extra: 'x' })).toStrictEqual({ page: 1 })
+    expect(parse({ page: 3, q: ' a ' })).toStrictEqual({ page: 3, q: 'a' })
   })
 
   it('omits an absent optional key but keeps a present one as undefined', () => {
     // 缺失的可选参数不占键;带了但不合法的,键留着、值是 undefined。
-    expect(Object.keys(parse({}))).toEqual(['page'])
-    expect(Object.keys(parse({ q: '' }))).toEqual(['page', 'q'])
+    expect(Object.keys(parse({}))).toStrictEqual(['page'])
+    expect(Object.keys(parse({ q: '' }))).toStrictEqual(['page', 'q'])
     expect(parse({ q: '' }).q).toBeUndefined()
   })
 })

@@ -26,7 +26,7 @@ function FieldError({
   errors,
   ...props
 }: ComponentProps<'div'> & {
-  errors?: Array<{ message?: string } | undefined>
+  errors?: ({ message?: string } | undefined)[] | undefined
 }) {
   // Only ever surface a single message: render explicit children if provided, otherwise the
   // first error that carries a message. Extra errors are intentionally collapsed to one line.

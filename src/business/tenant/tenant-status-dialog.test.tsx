@@ -39,9 +39,7 @@ beforeEach(() => {
     .mockImplementation(async ({ request }: { request: { status: string } }) =>
       tenant({ status: request.status as TenantView['status'] }),
     )
-})
 
-beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {

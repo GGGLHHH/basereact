@@ -13,7 +13,7 @@ import {
 import { MembersPage } from './-members-page'
 
 interface MembersSearch extends PagedSearch {
-  q?: string
+  q?: string | undefined
 }
 
 // 非法、缺失一律回默认值。
@@ -32,10 +32,10 @@ function validateMembersSearch(search: Partial<MembersSearch> & SearchSchemaInpu
 // 写操作(加人 / 改角色 / 移除)要 members:admin,页面里按钮级判断。
 export const Route = createFileRoute('/admin/_shell/members')({
   component: MembersPage,
+  validateSearch: validateMembersSearch,
   search: {
     middlewares: [stripSearchParams(PAGED_SEARCH_DEFAULTS)],
   },
-  validateSearch: validateMembersSearch,
   staticData: {
     titleKey: 'titles.adminMembers',
     menuTitleKey: 'titles.adminMembers',

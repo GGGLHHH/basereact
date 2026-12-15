@@ -28,7 +28,11 @@ interface SessionChangedMessage {
   senderId: string
 }
 
-const REASONS: readonly SessionChangeReason[] = ['login', 'logout', 'tenant-switched']
+const REASONS: ReadonlySet<unknown> = new Set<SessionChangeReason>([
+  'login',
+  'logout',
+  'tenant-switched',
+])
 
 // 每个标签页(每次加载本模块)一个 id。
 const TAB_ID =
@@ -40,9 +44,12 @@ function isSessionChanged(data: unknown): data is SessionChangedMessage {
   return (
     typeof data === 'object' &&
     data !== null &&
-    (data as { type?: unknown }).type === 'session-changed' &&
-    REASONS.includes((data as { reason?: unknown }).reason as SessionChangeReason) &&
-    typeof (data as { senderId?: unknown }).senderId === 'string'
+    'type' in data &&
+    data.type === 'session-changed' &&
+    'reason' in data &&
+    REASONS.has(data.reason) &&
+    'senderId' in data &&
+    typeof data.senderId === 'string'
   )
 }
 
@@ -65,7 +72,9 @@ export function broadcastSessionChanged(reason: SessionChangeReason): void {
 /** 订阅其他标签页的会话变更(本标签页自己的广播被忽略);返回取消订阅。 */
 function onSessionChanged(handler: (reason: SessionChangeReason) => void): () => void {
   if (!hasChannel()) {
-    return () => {}
+    return () => {
+      // 没订阅,没有要取消的。
+    }
   }
   const channel = new BroadcastChannel(SESSION_CHANNEL)
   channel.onmessage = (event: MessageEvent) => {

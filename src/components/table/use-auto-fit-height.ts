@@ -39,7 +39,7 @@ const STABLE_ANCESTOR_SLOTS = new Set([
 function findLimitedHeightAncestor(start: HTMLElement): HTMLElement {
   let cur: HTMLElement | null = start.parentElement
   while (cur && cur !== document.body) {
-    const slot = cur.dataset.slot
+    const slot = cur.dataset['slot']
     if (slot !== undefined && STABLE_ANCESTOR_SLOTS.has(slot)) return cur
     cur = cur.parentElement
   }
@@ -53,13 +53,12 @@ function measureReservedAfter(start: HTMLElement, end: HTMLElement): number {
   while (cur.parentElement && cur !== end) {
     const parent = cur.parentElement
     const parentStyle = window.getComputedStyle(parent)
-    const children = Array.from(parent.children) as HTMLElement[]
+    const children = [...parent.children]
     const idx = children.indexOf(cur)
-    if (idx < 0) break
+    if (idx === -1) break
 
     let prevBottom = cur.getBoundingClientRect().bottom
-    for (let i = idx + 1; i < children.length; i++) {
-      const sibling = children[i]
+    for (const sibling of children.slice(idx + 1)) {
       const sStyle = window.getComputedStyle(sibling)
       if (
         sStyle.display === 'none' ||
@@ -76,6 +75,7 @@ function measureReservedAfter(start: HTMLElement, end: HTMLElement): number {
     }
 
     if (parent !== end) {
+      // oxlint-disable-next-line unicorn/prefer-number-coercion -- 值带单位("16px"),Number() 会得到 NaN
       reserved += Number.parseFloat(parentStyle.paddingBottom) || 0
     }
 
@@ -85,7 +85,7 @@ function measureReservedAfter(start: HTMLElement, end: HTMLElement): number {
   return reserved
 }
 
-function computeAutoFitHeight(container: HTMLElement, safetyBuffer: number): number {
+function computeAutoFitHeight(container: HTMLElement): number {
   const ancestor = findLimitedHeightAncestor(container)
   const containerRect = container.getBoundingClientRect()
   const reserved = measureReservedAfter(container, ancestor)
@@ -96,7 +96,7 @@ function computeAutoFitHeight(container: HTMLElement, safetyBuffer: number): num
     ancestor === document.documentElement
       ? window.innerHeight
       : ancestor.getBoundingClientRect().bottom
-  return ancestorBottom - containerRect.top - reserved - safetyBuffer
+  return ancestorBottom - containerRect.top - reserved - AUTO_FIT_SAFETY_BUFFER
 }
 
 /**
@@ -107,8 +107,6 @@ export function useAutoFitHeight(
   containerRef: RefObject<HTMLElement | null>,
   enabled = true,
 ): number | undefined {
-  const minHeight = AUTO_FIT_MIN_HEIGHT
-  const safetyBuffer = AUTO_FIT_SAFETY_BUFFER
   // The measurement only means anything while auto-fit is on, so the disabled
   // case is derived during render instead of reset from inside the effect
   // (which would cost an extra render on every toggle).
@@ -129,8 +127,8 @@ export function useAutoFitHeight(
       rafId = requestAnimationFrame(() => {
         const node = containerRef.current
         if (!node) return
-        const next = computeAutoFitHeight(node, safetyBuffer)
-        setMeasured(Math.max(Math.round(next), minHeight))
+        const next = computeAutoFitHeight(node)
+        setMeasured(Math.max(Math.round(next), AUTO_FIT_MIN_HEIGHT))
       })
     }
 
@@ -148,9 +146,8 @@ export function useAutoFitHeight(
       observe(cur)
       const parent = cur.parentElement
       if (parent) {
-        const children = Array.from(parent.children)
-        const idx = children.indexOf(cur)
-        for (let i = idx + 1; i < children.length; i++) observe(children[i])
+        const children = [...parent.children]
+        for (const sibling of children.slice(children.indexOf(cur) + 1)) observe(sibling)
       }
       if (cur === ancestor) break
       cur = cur.parentElement
@@ -170,7 +167,7 @@ export function useAutoFitHeight(
       scrollAncestor?.removeEventListener('scroll', recompute)
       window.removeEventListener('resize', recompute)
     }
-  }, [enabled, minHeight, safetyBuffer, containerRef])
+  }, [enabled, containerRef])
 
   return enabled ? measured : undefined
 }

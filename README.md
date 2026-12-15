@@ -20,7 +20,9 @@ pnpm dev               # http://localhost:7621,/api 代理到 BACKEND_ORIGIN(默
 |---|---|
 | `pnpm dev` | 开发服务器(端口 `FRONTEND_DEV_PORT`) |
 | `pnpm build` / `pnpm start` | 生产构建(产物 `.output/`)/ 本地跑构建产物 |
-| `pnpm lint` / `pnpm fix` | ESLint 检查 / 自动修复 |
+| `pnpm lint` | Oxlint 检查(规则在 `oxlint.config.ts`,关掉的每条都写了原因) |
+| `pnpm fmt` / `pnpm fmt:check` | Oxfmt 格式化 / 只检查 |
+| `pnpm fix` | Oxlint 自动修复 + 格式化。自动修复偶尔会改坏类型,修完跑 `pnpm tsc` |
 | `pnpm tsc` | 类型检查 |
 | `pnpm test` | Vitest 单元 / 组件测试(happy-dom) |
 | `pnpm resolve-stack <目录>` | 用 sourcemap 还原线上前端错误的调用栈,见下 |
@@ -28,7 +30,7 @@ pnpm dev               # http://localhost:7621,/api 代理到 BACKEND_ORIGIN(默
 | `pnpm generate` | 从运行中的后端(`${BACKEND_ORIGIN}/api-docs/openapi.json`)重新生成 `src/generated/*` |
 | `pnpm generate-routes` | 重新生成 `src/routeTree.gen.ts`(`pnpm dev` / `pnpm build` 也会自动重生成) |
 
-CI(`.github/workflows/ci.yml`)依次跑 lint、tsc、test、build。
+CI(`.github/workflows/ci.yml`)依次跑 fmt:check、lint、tsc、test、build。
 
 ## 目录
 

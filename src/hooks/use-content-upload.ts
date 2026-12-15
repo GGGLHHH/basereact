@@ -10,6 +10,7 @@ import {
   updateContent,
   uploadContent,
 } from '@/generated/client'
+import { defined } from '@/lib/defined'
 import { queryKeys } from '@/lib/query-keys'
 
 export type ContentUploadPhase =
@@ -87,19 +88,21 @@ export async function uploadContentFlow(input: ContentUploadInput): Promise<Cont
     let content = uploaded.content
     if (input.request?.description != null || input.request?.owner_type != null) {
       content = await updateContent({
-        body: {
+        body: defined({
           description: input.request.description ?? uploaded.content.description,
           document_type: uploaded.content.document_type,
           name: uploaded.content.name,
           owner_type: input.request.owner_type ?? uploaded.content.owner_type,
-        },
+        }),
         path: { id: uploaded.content.id },
       })
     }
 
     // prepare 建的账被 multipart 新建的 content 取代,清掉孤儿行。
     // best-effort:失败(如无 contents:delete 权限)不影响上传结果。
-    await deleteContent({ path: { id: prepared.content.id } }).catch(() => {})
+    await deleteContent({ path: { id: prepared.content.id } }).catch(() => {
+      // 见上:尽力而为。
+    })
 
     input.onProgress?.('done')
     return content

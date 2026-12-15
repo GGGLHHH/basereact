@@ -42,7 +42,7 @@ it('攒一会儿再成批发,带上当前页面', () => {
   expect(sent).toHaveLength(0)
   vi.advanceTimersByTime(FLUSH_DELAY_MS)
   expect(sent).toHaveLength(1)
-  expect(errorsOf(sent[0]).map(e => [e.kind, e.message, e.page])).toEqual([
+  expect(errorsOf(sent[0]!).map(e => [e.kind, e.message, e.page])).toStrictEqual([
     ['error', 'a', '/admin/users'],
     ['unhandled_rejection', 'b', '/admin/users'],
   ])
@@ -98,13 +98,15 @@ it('按后端上限截断,一批不超过请求体上限,带上版本', () => {
   }
   r.flush()
   expect(sent.length).toBeGreaterThan(1)
-  for (const body of sent)
+  for (const body of sent) {
     expect(new TextEncoder().encode(body).length).toBeLessThanOrEqual(MAX_BODY_BYTES)
+  }
   const all = sent.flatMap(errorsOf)
   expect(all).toHaveLength(MAX_BATCH)
-  expect(Array.from(all[0].message)).toHaveLength(MAX_MESSAGE_CHARS + 1)
-  expect(Array.from(all[0].stack ?? '')).toHaveLength(MAX_STACK_CHARS + 1)
-  expect(all[0].release).toBe('abc123')
+  const [first] = all
+  expect(Array.from(first!.message)).toHaveLength(MAX_MESSAGE_CHARS + 1)
+  expect(Array.from(first!.stack ?? '')).toHaveLength(MAX_STACK_CHARS + 1)
+  expect(first!.release).toBe('abc123')
 })
 
 it('栈顶帧:跳过 Chrome 的消息行,扩展帧不在栈顶就照报', () => {
@@ -117,5 +119,5 @@ it('栈顶帧:跳过 Chrome 的消息行,扩展帧不在栈顶就照报', () => 
   e.stack = 'Error: mine\n    at f (/assets/app.js:1:1)\n    at chrome-extension://abc/hook.js:2:2'
   r.report('error', e)
   r.flush()
-  expect(sent.flatMap(errorsOf).map(x => x.message)).toEqual(['mine'])
+  expect(sent.flatMap(errorsOf).map(x => x.message)).toStrictEqual(['mine'])
 })

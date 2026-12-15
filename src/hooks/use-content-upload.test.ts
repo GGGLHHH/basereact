@@ -84,8 +84,8 @@ describe('uploadContentFlow', () => {
     expect(confirmUpload).toHaveBeenCalledWith({ path: { id: 'c1' } })
     expect(uploadContent).not.toHaveBeenCalled()
     expect(deleteContent).not.toHaveBeenCalled()
-    expect(phases).toEqual(['preparing', 'uploading', 'confirming', 'done'])
-    expect(result).toEqual(fakeContent('c1', { status: 'uploaded' }))
+    expect(phases).toStrictEqual(['preparing', 'uploading', 'confirming', 'done'])
+    expect(result).toStrictEqual(fakeContent('c1', { status: 'uploaded' }))
   })
 
   it('falls back to one-step multipart and cleans up the prepared row when upload_url is null', async () => {
@@ -110,7 +110,7 @@ describe('uploadContentFlow', () => {
 
     expect(fetchMock).not.toHaveBeenCalled()
     expect(confirmUpload).not.toHaveBeenCalled()
-    const form = vi.mocked(uploadContent).mock.calls[0]?.[0].body
+    const form = vi.mocked(uploadContent).mock.calls[0]![0].body
     const filePart = form.get('file') as File
     expect(filePart.name).toBe('hello.txt')
     expect(filePart.type).toBe('text/plain')
@@ -120,8 +120,8 @@ describe('uploadContentFlow', () => {
     expect(updateContent).not.toHaveBeenCalled()
     // prepare 建的孤儿账要清掉
     expect(deleteContent).toHaveBeenCalledWith({ path: { id: 'c1' } })
-    expect(phases).toEqual(['preparing', 'uploading', 'done'])
-    expect(result).toEqual(fakeContent('c2', { status: 'uploaded' }))
+    expect(phases).toStrictEqual(['preparing', 'uploading', 'done'])
+    expect(result).toStrictEqual(fakeContent('c2', { status: 'uploaded' }))
   })
 
   it('patches multipart-unsupported fields and carries the declared mime on fallback', async () => {
@@ -148,7 +148,7 @@ describe('uploadContentFlow', () => {
     expect(prepareUpload).toHaveBeenCalledWith({
       body: { description: 'quarterly', file_name: 'report.md', mime_type: 'text/markdown' },
     })
-    const form = vi.mocked(uploadContent).mock.calls[0]?.[0].body
+    const form = vi.mocked(uploadContent).mock.calls[0]![0].body
     // file.type 为空时 part 的 mime 必须来自申报值,两条路径落库一致
     expect((form.get('file') as File).type).toBe('text/markdown')
     expect(updateContent).toHaveBeenCalledWith({

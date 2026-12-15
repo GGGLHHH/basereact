@@ -182,7 +182,7 @@ describe('useSwitchTenant', () => {
     const { result } = renderHook(() => useSwitchTenant(), { wrapper: wrapper(client) })
     await expect(result.current.mutateAsync('t2')).rejects.toThrow('forbidden')
 
-    expect(client.getQueryData(queryKeys.widgets.list())).toEqual({ items: ['tenant-a-row'] })
+    expect(client.getQueryData(queryKeys.widgets.list())).toStrictEqual({ items: ['tenant-a-row'] })
     expect(h.broadcast).not.toHaveBeenCalled()
     expect(h.invalidate).not.toHaveBeenCalled()
   })
@@ -222,7 +222,7 @@ describe('login clears every cached query', () => {
     expect(client.getQueryData(queryKeys.members.list())).toBeUndefined()
     expect(client.getQueryData(queryKeys.auth.tenants())).toBeUndefined()
     expect(client.getQueryCache().getAll()).toHaveLength(1)
-    expect(client.getQueryData(queryKeys.auth.me())).toEqual(user)
+    expect(client.getQueryData(queryKeys.auth.me())).toStrictEqual(user)
   })
 
   it('keeps the cache when login fails', async () => {
@@ -231,9 +231,11 @@ describe('login clears every cached query', () => {
     seedPreviousSession(client)
 
     const { result } = renderHook(() => useLogin(), { wrapper: wrapper(client) })
-    await expect(result.current.mutateAsync({ identifier: 'bob', password: 'x' })).rejects.toThrow()
+    await expect(result.current.mutateAsync({ identifier: 'bob', password: 'x' })).rejects.toThrow(
+      'bad credentials',
+    )
 
-    expect(client.getQueryData(queryKeys.widgets.list())).toEqual({
+    expect(client.getQueryData(queryKeys.widgets.list())).toStrictEqual({
       items: ['previous-account-row'],
     })
   })
@@ -277,7 +279,7 @@ describe('session changes are broadcast to other tabs', () => {
       password: 'pw',
     })
 
-    expect(h.broadcast.mock.calls).toEqual([['logout'], ['logout'], ['logout']])
+    expect(h.broadcast.mock.calls).toStrictEqual([['logout'], ['logout'], ['logout']])
   })
 
   // 先清缓存再离开的话,还挂着的组件会以失效的会话重新取数:一串 401,再触发刷新。
@@ -298,7 +300,7 @@ describe('session changes are broadcast to other tabs', () => {
     }).result.current.mutateAsync()
 
     expect(h.navigate).toHaveBeenCalledExactlyOnceWith({ to: target })
-    expect(cachedAtNavigate).toEqual({ items: ['row-of-ended-session'] })
+    expect(cachedAtNavigate).toStrictEqual({ items: ['row-of-ended-session'] })
     expect(client.getQueryData(queryKeys.widgets.list())).toBeUndefined()
     expect(client.getQueryData(queryKeys.admin.auth.me())).toBeNull()
   })
@@ -313,10 +315,10 @@ describe('session changes are broadcast to other tabs', () => {
         identifier: 'a',
         password: 'b',
       }),
-    ).rejects.toThrow()
+    ).rejects.toThrow('bad credentials')
     await expect(
       renderHook(() => useLogout(), { wrapper: wrapper(client) }).result.current.mutateAsync(),
-    ).rejects.toThrow()
+    ).rejects.toThrow('network')
     // 没登出成:会话还在,也不跳走。
     expect(h.navigate).not.toHaveBeenCalled()
 
@@ -351,9 +353,12 @@ describe('useChangePassword ends the session like logout', () => {
     expect(changePassword).toHaveBeenCalledWith({
       body: { current_password: 'old-pw', new_password: 'new-password-1' },
     })
-    expect(h.broadcast.mock.calls).toEqual([['logout']])
+    expect(h.broadcast.mock.calls).toStrictEqual([['logout']])
     expect(h.navigate).toHaveBeenCalledExactlyOnceWith({ to: '/admin/login' })
-    expect(atNavigate).toEqual({ adminMe: null, widgets: { items: ['row-of-ended-session'] } })
+    expect(atNavigate).toStrictEqual({
+      adminMe: null,
+      widgets: { items: ['row-of-ended-session'] },
+    })
     // 上一个会话的数据一条不留,只剩两个 surface 的显式匿名标记。
     expect(client.getQueryData(queryKeys.widgets.list())).toBeUndefined()
     expect(client.getQueryData(queryKeys.admin.auth.me())).toBeNull()
@@ -387,8 +392,8 @@ describe('useChangePassword ends the session like logout', () => {
 
     expect(h.broadcast).not.toHaveBeenCalled()
     expect(h.navigate).not.toHaveBeenCalled()
-    expect(client.getQueryData(queryKeys.admin.auth.me())).toEqual(fakeUser())
-    expect(client.getQueryData(queryKeys.widgets.list())).toEqual({
+    expect(client.getQueryData(queryKeys.admin.auth.me())).toStrictEqual(fakeUser())
+    expect(client.getQueryData(queryKeys.widgets.list())).toStrictEqual({
       items: ['row-of-ended-session'],
     })
   })

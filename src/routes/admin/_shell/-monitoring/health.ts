@@ -8,7 +8,8 @@ export const ERROR_RATE_WARN = 0.05
 /** 进程整体健康:拉不到 / 任一依赖不可用 → 异常;5xx 偏多 → 警告。 */
 export function instanceHealth(i: InstanceReport): Health {
   if (!i.reachable || i.checks.some(c => !c.ok)) return 'down'
-  if (i.traffic.requests > 0 && i.traffic.errors_5xx / i.traffic.requests > ERROR_RATE_WARN)
+  if (i.traffic.requests > 0 && i.traffic.errors_5xx / i.traffic.requests > ERROR_RATE_WARN) {
     return 'warn'
+  }
   return 'ok'
 }

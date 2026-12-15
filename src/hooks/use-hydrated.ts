@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 
 function subscribe(): () => void {
-  return () => {}
+  return () => {
+    // 没有订阅任何东西,也就没有要取消的。
+  }
 }
 
 /**

@@ -16,9 +16,7 @@ vi.mock('@/api/tenants', () => ({
 
 beforeEach(() => {
   h.mutateAsync.mockReset().mockResolvedValue({ id: 't9' })
-})
 
-beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {

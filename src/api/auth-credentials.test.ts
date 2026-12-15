@@ -41,11 +41,13 @@ function jsonResponse(status: number, body?: unknown) {
 }
 
 /** 后端对「密码确认错」的真实回包(AppError::InvalidCredentials)。 */
-const invalidCredentials = () =>
-  jsonResponse(401, { code: 'invalid_credentials', error: 'Authentication failed' })
+function invalidCredentials() {
+  return jsonResponse(401, { code: 'invalid_credentials', error: 'Authentication failed' })
+}
 /** 后端对「token 失效 / 没登录」的真实回包(AppError::Unauthorized)。 */
-const sessionExpired = () =>
-  jsonResponse(401, { code: 'unauthorized', error: 'Authentication failed' })
+function sessionExpired() {
+  return jsonResponse(401, { code: 'unauthorized', error: 'Authentication failed' })
+}
 
 let client: typeof import('@/generated/client')
 let navigate: ReturnType<typeof vi.fn>
@@ -91,13 +93,15 @@ function record(handler: (request: Request) => Response) {
 
 async function flushTimers() {
   // handleAuthFailure 的 toast 推到 setTimeout(0) 之后;等它一拍再断言「没弹」。
-  await new Promise(resolve => setTimeout(resolve, 0))
+  await new Promise(resolve => {
+    setTimeout(resolve, 0)
+  })
 }
 
 function expectSessionUntouched() {
   expect(navigate).not.toHaveBeenCalled()
   expect(h.toastError).not.toHaveBeenCalled()
-  expect(queryClient.getQueryData(['widgets', 'list'])).toEqual({ items: ['row-1'] })
+  expect(queryClient.getQueryData(['widgets', 'list'])).toStrictEqual({ items: ['row-1'] })
   expect(queryClient.getQueryData(['auth', 'me'])).toMatchObject({ username: 'alice' })
 }
 
@@ -109,7 +113,7 @@ describe('wrong password on change-password / delete-me is a caller error, not a
       .changePassword({ body: { current_password: 'wrong', new_password: 'newpass456' } })
       .then(
         () => null,
-        (e: unknown) => e as ApiErrorClass,
+        (error_: unknown) => error_ as ApiErrorClass,
       )
 
     expect(error).toMatchObject({
@@ -117,7 +121,7 @@ describe('wrong password on change-password / delete-me is a caller error, not a
       status: 401,
       message: 'Authentication failed',
     })
-    expect(calls).toEqual([`POST ${ME_PASSWORD}`])
+    expect(calls).toStrictEqual([`POST ${ME_PASSWORD}`])
     await flushTimers()
     expectSessionUntouched()
   })
@@ -129,7 +133,7 @@ describe('wrong password on change-password / delete-me is a caller error, not a
       code: 'invalid_credentials',
       status: 401,
     })
-    expect(calls).toEqual([`DELETE ${ME}`])
+    expect(calls).toStrictEqual([`DELETE ${ME}`])
     await flushTimers()
     expectSessionUntouched()
   })
@@ -147,7 +151,7 @@ describe('wrong password on change-password / delete-me is a caller error, not a
     await expect(
       client.changePassword({ body: { current_password: 'pwd', new_password: 'newpass456' } }),
     ).resolves.toBeUndefined()
-    expect(calls).toEqual([`POST ${ME_PASSWORD}`, `POST ${REFRESH}`, `POST ${ME_PASSWORD}`])
+    expect(calls).toStrictEqual([`POST ${ME_PASSWORD}`, `POST ${REFRESH}`, `POST ${ME_PASSWORD}`])
     await flushTimers()
     expectSessionUntouched()
   })
@@ -165,7 +169,7 @@ describe('wrong password on change-password / delete-me is a caller error, not a
     await expect(
       client.changePassword({ body: { current_password: 'wrong', new_password: 'newpass456' } }),
     ).rejects.toMatchObject({ code: 'invalid_credentials', status: 401 })
-    expect(calls).toEqual([`POST ${ME_PASSWORD}`, `POST ${REFRESH}`, `POST ${ME_PASSWORD}`])
+    expect(calls).toStrictEqual([`POST ${ME_PASSWORD}`, `POST ${REFRESH}`, `POST ${ME_PASSWORD}`])
     await flushTimers()
     expectSessionUntouched()
   })
@@ -176,7 +180,7 @@ describe('wrong password on change-password / delete-me is a caller error, not a
     await expect(
       client.changePassword({ body: { current_password: 'pwd', new_password: 'newpass456' } }),
     ).rejects.toMatchObject({ code: 'unauthorized', status: 401 })
-    expect(calls).toEqual([`POST ${ME_PASSWORD}`, `POST ${REFRESH}`])
+    expect(calls).toStrictEqual([`POST ${ME_PASSWORD}`, `POST ${REFRESH}`])
     await flushTimers()
     expect(navigate).toHaveBeenCalledWith({ to: '/admin/login' })
     expect(h.toastError).toHaveBeenCalledTimes(1)

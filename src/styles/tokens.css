@@ -8,7 +8,7 @@
    留下的只有库里没有的:认证状态色与根字号。 */
 :root {
   /* Base knobs — tune sizing here. Radius steps derive in theme.css;
-     root font-size applies in base.css (keep eslint.config.js's
+     root font-size applies in base.css (keep oxlint.config.ts's
      better-tailwindcss rootFontSize in sync). */
   --font-size-base: 16px;
 

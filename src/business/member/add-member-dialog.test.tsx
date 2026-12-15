@@ -20,9 +20,7 @@ vi.mock('@/api/members', () => ({
 
 beforeEach(() => {
   h.mutateAsync.mockReset().mockResolvedValue({ id: 'u9', username: 'ada' })
-})
 
-beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {

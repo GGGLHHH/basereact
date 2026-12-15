@@ -97,6 +97,7 @@ export function LoginForm({
                     label={t('auth.login.passwordLabel')}
                     required
                     labelEnd={
+                      // oxlint-disable-next-line jsx-a11y/anchor-is-valid -- 占位:还没有找回密码的页面
                       <a
                         href='#'
                         className='ml-auto inline-block text-sm underline-offset-4 hover:underline'

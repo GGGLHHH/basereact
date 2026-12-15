@@ -15,7 +15,7 @@ export type AuthEventColumnDef = DataTableColumn<AuthEvent>
 // 认证事件表列。与 user-table-columns 一致:纯列定义、cell 自渲染,t 由调用方注入。
 // 固定宽的列(时间/通道/结果)给 width;其余自适应。cell 直接收行数据本身
 // (cadenza 的列模型是纯数组,没有 TanStack 的 row 包装)。
-export function createAuthEventColumns(t: TFunction<'common'>): AuthEventColumnDef[] {
+export function createAuthEventColumns(t: TFunction): AuthEventColumnDef[] {
   return [
     {
       id: 'time',

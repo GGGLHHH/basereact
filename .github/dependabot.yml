@@ -9,9 +9,19 @@ updates:
     schedule:
       interval: monthly
     groups:
+      # lint / 格式化单独一个 PR:新版本可能多报问题、改变排版,要连同全仓修复一起提交。
+      oxc:
+        patterns:
+          - 'oxlint'
+          - 'oxlint-tsgolint'
+          - 'oxfmt'
       minor-and-patch:
         patterns:
           - '*'
+        exclude-patterns:
+          - 'oxlint'
+          - 'oxlint-tsgolint'
+          - 'oxfmt'
         update-types:
           - minor
           - patch

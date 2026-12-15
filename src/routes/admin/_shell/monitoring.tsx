@@ -23,8 +23,8 @@ interface MonitoringSearch extends PagedSearch {
   q: string
   rid: string
   span: (typeof SPANS)[number]
-  from?: string
-  to?: string
+  from?: string | undefined
+  to?: string | undefined
 }
 
 // 标签页 / 时间范围 / 日志筛选都进 URL search:能分享、能后退,刷新不丢。非法、缺失都回默认。

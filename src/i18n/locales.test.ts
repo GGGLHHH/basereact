@@ -16,7 +16,7 @@ function keysOf(value: object, prefix = ''): string[] {
 describe.each(SUPPORTED_LOCALES.filter(locale => locale !== DEFAULT_LOCALE))('%s', locale => {
   it.each(['common', 'route'])(`%s has the same keys as ${DEFAULT_LOCALE}`, namespace => {
     const keys = (language: string) =>
-      keysOf(modules[`./locales/${language}/${namespace}.json`].default).sort()
-    expect(keys(locale)).toEqual(keys(DEFAULT_LOCALE))
+      keysOf(modules[`./locales/${language}/${namespace}.json`]!.default).sort()
+    expect(keys(locale)).toStrictEqual(keys(DEFAULT_LOCALE))
   })
 })

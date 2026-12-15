@@ -52,8 +52,10 @@ it('refreshes the session and retries the original request after a 401', async (
     return jsonResponse(401, { error: 'expired' })
   })
 
-  await expect(requestJson('frontend/widgets', { method: 'GET' })).resolves.toEqual({ ok: true })
-  expect(calls).toEqual([
+  await expect(requestJson('frontend/widgets', { method: 'GET' })).resolves.toStrictEqual({
+    ok: true,
+  })
+  expect(calls).toStrictEqual([
     '/api/v1/frontend/widgets',
     '/api/v1/public/auth/refresh',
     '/api/v1/frontend/widgets',
@@ -94,7 +96,7 @@ it('still refreshes for probe requests but never navigates on terminal 401', asy
     requestJson('admin/auth/me', { headers: { [AUTH_PROBE_HEADER]: '1' }, method: 'GET' }),
   ).rejects.toMatchObject({ status: 401 })
   // 探针照常尝试续期(持有效 refresh token 的用户不能被误踢)……
-  expect(calls).toEqual(['/api/v1/admin/auth/me', '/api/v1/public/auth/refresh'])
+  expect(calls).toStrictEqual(['/api/v1/admin/auth/me', '/api/v1/public/auth/refresh'])
   // ……但终态失败不做命令式跳转,redirect 归 route-guard。
   expect(navigate).not.toHaveBeenCalled()
 })
@@ -136,7 +138,7 @@ it('gives up after the refreshed retry still returns 401 and routes to login', a
   await expect(requestJson('frontend/widgets', { method: 'GET' })).rejects.toMatchObject({
     status: 401,
   })
-  expect(calls).toEqual([
+  expect(calls).toStrictEqual([
     '/api/v1/frontend/widgets',
     '/api/v1/public/auth/refresh',
     '/api/v1/frontend/widgets',
@@ -155,7 +157,9 @@ it('shares one refresh across concurrent 401s', async () => {
     const request = input as Request
     if (request.url.endsWith('/auth/refresh')) {
       refreshCalls += 1
-      await new Promise(resolve => setTimeout(resolve, 10))
+      await new Promise(resolve => {
+        setTimeout(resolve, 10)
+      })
       return jsonResponse(200)
     }
     if (request.headers.get('x-retried-after-refresh') === '1') {

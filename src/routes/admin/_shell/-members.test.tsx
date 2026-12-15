@@ -79,9 +79,7 @@ beforeEach(() => {
   h.permissions = []
   h.remove.mockReset().mockResolvedValue(undefined)
   h.setRoles.mockReset().mockResolvedValue({ ...ada, roles: ['admin'] })
-})
 
-beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {

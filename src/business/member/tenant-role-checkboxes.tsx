@@ -19,7 +19,7 @@ interface TenantRoleCheckboxesProps {
   onValueChange: (roles: TenantRoleName[]) => void
   onBlur?: () => void
   /** 已过门禁的错误(调用方用 cadenza-form 的 fieldErrors 取)。 */
-  errors?: Array<{ message?: string } | undefined>
+  errors?: ({ message?: string } | undefined)[] | undefined
   disabled?: boolean
 }
 

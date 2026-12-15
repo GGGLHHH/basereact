@@ -15,7 +15,7 @@ function Tile({
 }: {
   label: string
   value: string
-  foot?: string
+  foot?: string | undefined
   alert?: boolean
 }) {
   return (

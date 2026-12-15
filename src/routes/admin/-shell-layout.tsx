@@ -173,7 +173,7 @@ function readSidebarOpen(): boolean {
   if (typeof document === 'undefined') {
     return true
   }
-  const match = document.cookie.match(/(?:^|;\s*)sidebar_state=(true|false)/)
+  const match = /(?:^|;\s*)sidebar_state=(true|false)/.exec(document.cookie)
   return match ? match[1] === 'true' : true
 }
 

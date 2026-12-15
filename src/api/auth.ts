@@ -96,7 +96,7 @@ const myTenantsQueryOptions = queryOptions({
 
 // soft:软探测(SOFT_AUTH_HEADER)—— 给可能被匿名访问的页面(如 /403)用,401 只报错,
 // 不走刷新梯、不跳登录页。与常规版共用同一份缓存。
-export function useMyTenants(options?: { enabled?: boolean; soft?: boolean }) {
+export function useMyTenants(options?: { enabled?: boolean; soft?: boolean | undefined }) {
   return useQuery({
     ...myTenantsQueryOptions,
     ...(options?.soft === true
@@ -174,7 +174,7 @@ function useLeaveSession(to?: SessionExit): () => Promise<void> {
 }
 
 /** 登出。成功后离开当前页:默认回所在 surface 的登录页,前台这类要留在公开页的给 `to`。失败时会话还在,不跳转。 */
-export function useLogout({ to }: { to?: SessionExit } = {}) {
+export function useLogout({ to }: { to?: SessionExit | undefined } = {}) {
   return useMutation({ mutationFn: () => logoutApi({}), onSuccess: useLeaveSession(to) })
 }
 

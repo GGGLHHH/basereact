@@ -14,8 +14,8 @@ function validateTenantsSearch(search: Partial<PagedSearch> & SearchSchemaInput)
 // /admin/tenants 落地内容。标题挂在父 route.tsx,本 index 不设 titleKey(免面包屑重复)。
 export const Route = createFileRoute('/admin/_shell/tenants/')({
   component: TenantsPage,
+  validateSearch: validateTenantsSearch,
   search: {
     middlewares: [stripSearchParams(PAGED_SEARCH_DEFAULTS)],
   },
-  validateSearch: validateTenantsSearch,
 })

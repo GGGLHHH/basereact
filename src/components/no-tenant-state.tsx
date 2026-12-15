@@ -48,7 +48,7 @@ interface NoTenantViewProps {
   /** 进入某个组织成功之后(缓存已清、路由已重新进入)去哪,由页面决定。 */
   onEntered: () => void
   /** 软探测取列表(页面可能被匿名访问时用,见 useMyTenants)。 */
-  soft?: boolean
+  soft?: boolean | undefined
 }
 
 /**
@@ -75,7 +75,9 @@ export function NoTenantView({ children, onEntered, soft }: NoTenantViewProps) {
       return
     }
     switchTenant.mutate(tenantId, {
-      onError: error => toast.error(getErrorMessage(error, t('tenant.switcher.failed'))),
+      onError: error => {
+        toast.error(getErrorMessage(error, t('tenant.switcher.failed')))
+      },
       onSuccess: () => onEntered(),
     })
   }

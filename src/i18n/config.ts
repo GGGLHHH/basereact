@@ -61,8 +61,8 @@ export function negotiateLocale({
   acceptLanguage,
   cookie,
 }: {
-  acceptLanguage?: string
-  cookie?: string
+  acceptLanguage?: string | undefined
+  cookie?: string | undefined
 }): AppLocale {
   const chosen = readCookie(cookie ?? '', LOCALE_COOKIE)
   const candidates = [

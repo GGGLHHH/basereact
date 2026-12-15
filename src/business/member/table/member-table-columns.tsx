@@ -4,28 +4,27 @@ import { Avatar, AvatarFallback, AvatarImage, Button } from '@gedatou/cadenza-ui
 import type { TFunction } from 'i18next'
 
 import { dash } from '@/business/common'
+import { MemberRoleBadges, MemberStatusBadge } from '@/business/member/member-badges'
 import { PlayOnHover } from '@/components/icon-motion'
 import { stopRowActivation } from '@/components/table/stop-row-activation'
 import type { MemberView } from '@/generated/api-types'
 import { nameInitials } from '@/lib/display-name'
 
-import { MemberRoleBadges, MemberStatusBadge } from '../member-badges'
-
 export type MemberColumnDef = DataTableColumn<MemberView>
 
 export interface MemberRowActions {
-  onEditRoles?: (member: MemberView) => void
-  onRemove?: (member: MemberView) => void
+  onEditRoles?: ((member: MemberView) => void) | undefined
+  onRemove?: ((member: MemberView) => void) | undefined
   /**
    * 这一行能不能改角色 / 移出(缺省 = 能)。持平台角色的成员(superadmin / 平台管理员)只有 platform:roles
    * 能动 —— 不能动的行不出操作按钮,后端兜底 403。
    */
-  canManage?: (member: MemberView) => boolean
+  canManage?: ((member: MemberView) => boolean) | undefined
 }
 
 // currentUserId:自己那一行不给改角色 / 移除(后端也会 409 兜底:不能移出自己、改自己不能丢成员管理权)。
 function actionsColumn(
-  t: TFunction<'common'>,
+  t: TFunction,
   actions: MemberRowActions,
   currentUserId?: string,
 ): MemberColumnDef {
@@ -78,7 +77,7 @@ function actionsColumn(
 
 // 身份列(头像 + 用户名 + 邮箱)沿用账号表的词汇;角色是本租户里的租户角色。
 export function createMemberColumns(
-  t: TFunction<'common'>,
+  t: TFunction,
   actions?: MemberRowActions,
   currentUserId?: string,
 ): MemberColumnDef[] {

@@ -2,13 +2,15 @@ import type { QueryKey } from '@tanstack/react-query'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
 
+import { defined } from '@/lib/defined'
+
 /**
  * Cursor pagination response envelope for APIs that expose `next_cursor`.
  * Empty backend pages may return `items: null`; this hook normalizes them.
  */
 interface InfiniteCursorPage<TItem> {
   items: TItem[] | null
-  nextCursor?: string
+  nextCursor?: string | undefined
 }
 
 /**
@@ -24,7 +26,7 @@ interface InfiniteCursorPaginationParams {
  */
 export interface BaseInfiniteListOptions {
   /** Page size. Defaults to 20. */
-  pageSize?: number
+  pageSize?: number | undefined
   /** Forwarded to react-query. */
   enabled?: boolean
   staleTime?: number
@@ -60,8 +62,6 @@ export interface InfiniteSelectAdapterProps<TItem> {
 
 const DEFAULT_PAGE_SIZE = 20
 
-const EMPTY_ITEMS: readonly never[] = Object.freeze([])
-
 /**
  * Wraps `useInfiniteQuery` for cursor-based list APIs that expose `next_cursor`.
  *
@@ -83,14 +83,15 @@ export function useInfiniteCursorList<TItem, TExtraParams extends object = objec
     gcTime,
   } = options
 
+  // baseParams、pageSize 由调用方体现在 queryKey 里(见 UseInfiniteCursorListOptions 的说明)。
+  // oxlint-disable-next-line tanstack-query/exhaustive-deps -- 同上
   const query = useInfiniteQuery({
-    enabled,
-    ...(gcTime !== undefined && { gcTime }),
-    ...(staleTime !== undefined && { staleTime }),
+    ...defined({ enabled, gcTime, staleTime }),
     queryKey,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       queryFn({
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 没传 baseParams 时 TExtraParams 是缺省的 object
         ...((baseParams ?? {}) as TExtraParams),
         limit: pageSize,
         ...(pageParam !== undefined && pageParam !== '' ? { cursor: pageParam } : {}),
@@ -99,19 +100,20 @@ export function useInfiniteCursorList<TItem, TExtraParams extends object = objec
   })
 
   const items = useMemo<TItem[]>(() => {
-    if (!query.data) return EMPTY_ITEMS as unknown as TItem[]
+    if (!query.data) return []
     const out: TItem[] = []
     // `items: null` is how the backend spells an empty page; flatten it as [].
     for (const page of query.data.pages) out.push(...(page.items ?? []))
     return out
   }, [query.data])
 
-  const fetchNextPage = useCallback((): void => {
-    void query.fetchNextPage()
-  }, [query])
-  const refetch = useCallback((): void => {
-    void query.refetch()
-  }, [query])
+  const { fetchNextPage, refetch } = query
+  const onLoadMore = useCallback((): void => {
+    void fetchNextPage()
+  }, [fetchNextPage])
+  const onRetry = useCallback((): void => {
+    void refetch()
+  }, [refetch])
 
   return useMemo<InfiniteSelectAdapterProps<TItem>>(
     () => ({
@@ -120,8 +122,8 @@ export function useInfiniteCursorList<TItem, TExtraParams extends object = objec
       isFetchingNextPage: query.isFetchingNextPage,
       hasNextPage: query.hasNextPage,
       isError: query.isError,
-      onLoadMore: fetchNextPage,
-      onRetry: refetch,
+      onLoadMore,
+      onRetry,
     }),
     [
       items,
@@ -129,8 +131,8 @@ export function useInfiniteCursorList<TItem, TExtraParams extends object = objec
       query.isFetchingNextPage,
       query.hasNextPage,
       query.isError,
-      fetchNextPage,
-      refetch,
+      onLoadMore,
+      onRetry,
     ],
   )
 }

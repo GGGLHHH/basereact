@@ -54,7 +54,7 @@ afterEach(() => {
 describe('profileQueryOptions', () => {
   it('reads GET /profiles/me under the profile.me key', async () => {
     vi.mocked(getMyProfile).mockResolvedValue(fakeProfile({ display_name: 'Jane Doe' }))
-    expect(profileQueryOptions.queryKey).toEqual(queryKeys.profile.me())
+    expect(profileQueryOptions.queryKey).toStrictEqual(queryKeys.profile.me())
 
     const client = makeClient()
     const { result } = renderHook(() => useMyProfile(), { wrapper: wrapper(client) })
@@ -85,7 +85,7 @@ describe('useUpdateProfile', () => {
       body: { avatar_content_id: 'c9', display_name: 'New Name', phone: '123' },
     })
     // onSuccess 种缓存:侧边栏 NavUser 与页面共读 profile.me,存后即刷。
-    expect(client.getQueryData(queryKeys.profile.me())).toEqual(updated)
+    expect(client.getQueryData(queryKeys.profile.me())).toStrictEqual(updated)
   })
 
   it('forwards a cleared (null) field as-is (PUT clears, not skips)', async () => {
@@ -119,10 +119,14 @@ describe('useUploadAvatar', () => {
     const [path, options] = vi.mocked(requestJson).mock.calls[0] ?? []
     expect(path).toBe('frontend/profiles/me/avatar')
     expect(options?.method).toBe('POST')
-    expect((options?.body as FormData).get('file')).toBe(file)
+    const body = options?.body
+    if (!(body instanceof FormData)) {
+      throw new TypeError('the avatar should be sent as multipart form data')
+    }
+    expect(body.get('file')).toBe(file)
     // 上传即绑定:返回的就是更新后的资料,侧栏头像即刻换新。
     expect(out).toBe(bound)
-    expect(client.getQueryData(queryKeys.profile.me())).toEqual(bound)
+    expect(client.getQueryData(queryKeys.profile.me())).toStrictEqual(bound)
   })
 
   it('rejects a file over the limit without uploading it', async () => {

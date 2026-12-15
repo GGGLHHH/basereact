@@ -1,4 +1,5 @@
 import type { ClientErrorKind, ClientErrorReport } from '@/generated/api-types'
+import { defined } from '@/lib/defined'
 
 /**
  * 前端错误上报:把浏览器里的未捕获异常、没人处理的 Promise 拒绝、路由错误边界接住的渲染错误
@@ -25,7 +26,7 @@ export const MAX_MESSAGE_CHARS = 1000
 export const MAX_STACK_CHARS = 4000
 const MAX_SHORT_CHARS = 300
 
-const RELEASE_ENV = import.meta.env.VITE_APP_RELEASE as string | undefined
+const RELEASE_ENV = import.meta.env.VITE_APP_RELEASE
 const RELEASE = RELEASE_ENV != null && RELEASE_ENV !== '' ? RELEASE_ENV : undefined
 
 // 跨域脚本出错时浏览器只给 "Script error.",没有任何可用信息。
@@ -69,7 +70,7 @@ function takeBatch(queue: ClientErrorReport[]): ClientErrorReport[] {
   return batch
 }
 
-function describe(error: unknown): { message: string; stack?: string } {
+function describe(error: unknown): { message: string; stack?: string | undefined } {
   if (error instanceof Error) {
     return { message: error.message || error.name, stack: error.stack }
   }
@@ -116,10 +117,12 @@ export function createErrorReporter(sender: Sender, page: () => string, release 
     queue.push({
       kind,
       message: clip(message, MAX_MESSAGE_CHARS),
-      stack: stack == null ? undefined : clip(stack, MAX_STACK_CHARS),
-      source: source == null ? undefined : clip(source, MAX_SHORT_CHARS),
       page: clip(page(), MAX_SHORT_CHARS),
-      release,
+      ...defined({
+        stack: stack == null ? undefined : clip(stack, MAX_STACK_CHARS),
+        source: source == null ? undefined : clip(source, MAX_SHORT_CHARS),
+        release,
+      }),
     })
     if (queue.length >= MAX_BATCH) flush()
     else timer ??= setTimeout(flush, FLUSH_DELAY_MS)
@@ -135,7 +138,9 @@ function sendFetch(body: string) {
     body,
     keepalive: true,
     credentials: 'same-origin',
-  }).catch(() => {})
+  }).catch(() => {
+    // 上报自己失败不再上报,也没人能处理。
+  })
 }
 
 const browserSender: Sender = {
@@ -163,7 +168,11 @@ export function reportClientError(kind: ClientErrorKind, error: unknown, source?
 
 /** 挂全局监听(客户端调一次),返回卸载函数。 */
 export function installErrorReporting(): () => void {
-  if (!enabled() || reporter != null) return () => {}
+  if (!enabled() || reporter != null) {
+    return () => {
+      // 没挂监听,没有要卸的。
+    }
+  }
   const r = createErrorReporter(browserSender, () => window.location.pathname)
   reporter = r
   const onError = (e: ErrorEvent) => {

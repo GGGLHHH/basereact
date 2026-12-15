@@ -8,10 +8,10 @@ type GroupKey = NonNullable<StaticDataRouteOption['groupKey']>
 export interface AdminMenuEntry<TPath extends string = string> {
   /** 嵌套子项(按 fullPath 前缀构建);叶子为 []。 */
   children: AdminMenuEntry<TPath>[]
-  icon?: StaticDataRouteOption['icon']
+  icon?: StaticDataRouteOption['icon'] | undefined
   /** 硬编码 fallback(menuTitle ?? title),labelKey 缺席时用。 */
-  label?: string
-  labelKey?: StaticDataRouteOption['menuTitleKey']
+  label?: string | undefined
+  labelKey?: StaticDataRouteOption['menuTitleKey'] | undefined
   order: number
   url: TPath
 }
@@ -38,9 +38,9 @@ interface WorkNode<TPath extends string> {
   children: WorkNode<TPath>[]
   fullPath: TPath
   group: GroupKey
-  icon?: StaticDataRouteOption['icon']
-  label?: string
-  labelKey?: StaticDataRouteOption['menuTitleKey']
+  icon?: StaticDataRouteOption['icon'] | undefined
+  label?: string | undefined
+  labelKey?: StaticDataRouteOption['menuTitleKey'] | undefined
   order: number
   staticData: StaticDataRouteOption
 }

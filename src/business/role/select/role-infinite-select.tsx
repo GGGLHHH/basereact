@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next'
 import { useInfiniteRoleOptions } from '@/api/roles'
 import { getInfiniteComboboxSelectionProps } from '@/components/select/selection-props'
 import type { RoleView } from '@/generated/api-types'
+import { defined } from '@/lib/defined'
 
 interface RoleInfiniteSelectCommonProps {
   /**
@@ -82,11 +83,13 @@ export function RoleInfiniteSelect(props: RoleInfiniteSelectProps) {
     slots,
   } = props
 
-  const combobox = useInfiniteComboboxState({
-    defaultOpen: props.defaultOpen,
-    onOpenChange: props.onOpenChange,
-    open: props.open,
-  })
+  const combobox = useInfiniteComboboxState(
+    defined({
+      defaultOpen: props.defaultOpen,
+      onOpenChange: props.onOpenChange,
+      open: props.open,
+    }),
+  )
 
   const fetched = useInfiniteRoleOptions({
     enabled: combobox.open && props.options === undefined,

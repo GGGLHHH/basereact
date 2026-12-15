@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Card } from '@/components/ui/card'
 import type { HistoryRange, InstanceRole } from '@/generated/api-types'
+import { oneOf } from '@/lib/search-params'
 import { cn } from '@/lib/utils'
 
 import { useMonitoring, useMonitoringHistory } from './-monitoring/data'
@@ -46,8 +47,9 @@ export function MonitoringPage() {
 
   let notice: string | undefined
   if (hist !== undefined && !hist.persistent) notice = t('monitoring.charts.notPersistent')
-  else if (hist !== undefined && hist.details_from > hist.from)
+  else if (hist !== undefined && hist.details_from > hist.from) {
     notice = t('monitoring.charts.detailsSince', { from: dayTime(hist.details_from) })
+  }
 
   const setSearch = (patch: Partial<typeof search>, resetScroll = false) =>
     void navigate({ resetScroll, search: prev => ({ ...prev, ...patch }) })
@@ -61,7 +63,12 @@ export function MonitoringPage() {
         </div>
         <div className='flex items-center gap-3'>
           {instances.length > 1 && search.tab === 'overview' ? (
-            <Tabs value={current?.role} onValueChange={value => setSelected(value as InstanceRole)}>
+            <Tabs
+              value={current?.role}
+              onValueChange={value =>
+                setSelected(instances.find(i => i.role === value)?.role ?? null)
+              }
+            >
               <TabsList>
                 {instances.map(i => (
                   <TabsTab key={i.role} value={i.role} className='gap-1.5'>
@@ -89,7 +96,9 @@ export function MonitoringPage() {
 
       <Tabs
         value={search.tab}
-        onValueChange={value => setSearch({ tab: value as 'overview' | 'logs' }, true)}
+        onValueChange={value =>
+          setSearch({ tab: oneOf(value, ['overview', 'logs'], 'overview') }, true)
+        }
       >
         <TabsList>
           <TabsTab value='overview'>{t('monitoring.tabs.overview')}</TabsTab>

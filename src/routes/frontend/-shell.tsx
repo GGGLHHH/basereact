@@ -36,7 +36,9 @@ export function FrontendShell() {
                 disabled={logout.isPending}
                 onClick={() =>
                   logout.mutate(undefined, {
-                    onError: error => toast.error(getErrorMessage(error)),
+                    onError: error => {
+                      toast.error(getErrorMessage(error))
+                    },
                   })
                 }
               >

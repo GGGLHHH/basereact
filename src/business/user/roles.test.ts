@@ -44,11 +44,11 @@ describe('platform-role account guards (mirror of the backend take-over guard)',
   })
 
   it('offers every platform role as an account-list filter, independent of the grantable catalog', () => {
-    expect(PLATFORM_ROLE_NAMES).toEqual(['superadmin', 'platform_admin'])
+    expect(PLATFORM_ROLE_NAMES).toStrictEqual(['superadmin', 'platform_admin'])
   })
 
   it('derives the role list for URL validation from the exhaustive label table', () => {
-    expect([...ROLE_NAMES].sort()).toEqual(['admin', 'platform_admin', 'superadmin', 'user'])
-    expect(Object.keys(ROLE_LABEL_KEYS)).toEqual(ROLE_NAMES)
+    expect([...ROLE_NAMES].sort()).toStrictEqual(['admin', 'platform_admin', 'superadmin', 'user'])
+    expect(Object.keys(ROLE_LABEL_KEYS)).toStrictEqual(ROLE_NAMES)
   })
 })

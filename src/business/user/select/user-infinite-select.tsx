@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next'
 import { useInfiniteUserOptions } from '@/api/users'
 import { getInfiniteComboboxSelectionProps } from '@/components/select/selection-props'
 import type { AdminUserView } from '@/generated/api-types'
+import { defined } from '@/lib/defined'
 
 interface UserInfiniteSelectCommonProps {
   /** 触发器。位置化 children:第一个 child 是 trigger,状态插槽由本组件在其后补齐。 */
@@ -70,11 +71,13 @@ export function UserInfiniteSelect(props: UserInfiniteSelectProps) {
     slots,
   } = props
 
-  const combobox = useInfiniteComboboxState({
-    defaultOpen: props.defaultOpen,
-    onOpenChange: props.onOpenChange,
-    open: props.open,
-  })
+  const combobox = useInfiniteComboboxState(
+    defined({
+      defaultOpen: props.defaultOpen,
+      onOpenChange: props.onOpenChange,
+      open: props.open,
+    }),
+  )
 
   const list = useInfiniteUserOptions({
     search: combobox.queryValue,

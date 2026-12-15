@@ -22,13 +22,13 @@ function Number({ mv, number, height }: NumberProps) {
     return memo
   })
 
-  const baseStyle: React.CSSProperties = {
+  const baseStyle = {
     position: 'absolute',
     inset: 0,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-  }
+  } as const
 
   return <motion.span style={{ ...baseStyle, y }}>{number}</motion.span>
 }
@@ -48,7 +48,7 @@ interface DigitProps {
   place: PlaceValue
   value: number
   height: number
-  digitStyle?: React.CSSProperties
+  digitStyle?: React.CSSProperties | undefined
 }
 
 // 小数点位不需要任何 hook,数字位要 useSpring + useEffect。写在同一个组件里,
@@ -122,7 +122,7 @@ interface CounterProps {
   fontWeight?: React.CSSProperties['fontWeight']
   containerStyle?: React.CSSProperties
   counterStyle?: React.CSSProperties
-  digitStyle?: React.CSSProperties
+  digitStyle?: React.CSSProperties | undefined
   gradientHeight?: number
   gradientFrom?: string
   gradientTo?: string
@@ -134,7 +134,7 @@ export default function Counter({
   value,
   fontSize = 100,
   padding = 0,
-  places = [...value.toString()].map((ch, i, a) => {
+  places = Array.from(value.toString()).map((ch, i, a) => {
     if (ch === '.') {
       return '.'
     }

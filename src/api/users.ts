@@ -25,6 +25,7 @@ import {
   setUserRoles as setUserRolesApi,
   updateUser as updateUserApi,
 } from '@/generated/client'
+import { defined } from '@/lib/defined'
 import { queryKeys } from '@/lib/query-keys'
 
 // 列表查询按 {page,size} 分片缓存,key 前缀 [users.all,'list'] 命中所有已缓存分页
@@ -138,7 +139,7 @@ export function useResetUserPassword() {
 
 export interface UseInfiniteUserOptionsOptions extends BaseInfiniteListOptions {
   /** Username substring (ILIKE). Blank input is normalized to undefined. */
-  search?: string
+  search?: string | undefined
 }
 
 /**
@@ -156,7 +157,7 @@ export function useInfiniteUserOptions(options: UseInfiniteUserOptionsOptions = 
   const trimmedSearch = search?.trim()
   const username = trimmedSearch === undefined || trimmedSearch === '' ? undefined : trimmedSearch
 
-  return useInfiniteCursorList<AdminUserView, { username?: string }>({
+  return useInfiniteCursorList<AdminUserView, { username?: string | undefined }>({
     ...rest,
     queryKey: queryKeys.users.optionsInfiniteList({ username }),
     queryFn: ({ limit, cursor, username: usernameParam }) =>
@@ -164,7 +165,7 @@ export function useInfiniteUserOptions(options: UseInfiniteUserOptionsOptions = 
         query: {
           size: limit,
           cursor: cursor ?? '',
-          ...(usernameParam === undefined ? {} : { username: usernameParam }),
+          ...defined({ username: usernameParam }),
         },
       }).then(res => ({
         items: res.items,

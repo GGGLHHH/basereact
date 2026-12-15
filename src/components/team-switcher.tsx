@@ -31,9 +31,9 @@ const MIN_TENANTS_FOR_SWITCHER = 2
 
 interface TenantSwitchOptions {
   /** 软探测取列表(页面可能被匿名访问时用,见 useMyTenants)。 */
-  soft?: boolean
+  soft?: boolean | undefined
   /** 切换成功(缓存已清、当前路由已重新进入)之后再做的事,如离开 /403。 */
-  onSwitched?: () => void
+  onSwitched?: (() => void) | undefined
 }
 
 function useTenantSwitch({ onSwitched, soft }: TenantSwitchOptions = {}) {
@@ -49,7 +49,9 @@ function useTenantSwitch({ onSwitched, soft }: TenantSwitchOptions = {}) {
       return
     }
     switchTenant.mutate(tenantId, {
-      onError: error => toast.error(getErrorMessage(error, t('tenant.switcher.failed'))),
+      onError: error => {
+        toast.error(getErrorMessage(error, t('tenant.switcher.failed')))
+      },
       onSuccess: () => onSwitched?.(),
     })
   }

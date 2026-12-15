@@ -6,7 +6,7 @@ import { NotFoundScreen } from '@/components/error-state'
 
 import { RootDocument } from './-root-document'
 
-import appCss from '../styles.css?url'
+import appCss from '@/styles.css?url'
 
 export const Route = createRootRouteWithContext<{ i18n: i18n; queryClient: QueryClient }>()({
   head: ({ match }) => ({

@@ -17,12 +17,13 @@ import {
 } from '@gedatou/cadenza-ui'
 import { getRouteApi } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PagedDataTable } from '@/components/table/paged-data-table'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
 import type { LogRecordView } from '@/generated/api-types'
+import { objectKeys } from '@/lib/object-keys'
 
 import { useMonitoringLogs } from './data'
 import { hm, ms, stamp } from './format'
@@ -42,7 +43,6 @@ function useCurrentMinute(): number {
 }
 
 const SPAN_MINUTES = { '1h': 60, '24h': 24 * 60, '7d': 7 * 24 * 60, '15d': 15 * 24 * 60 } as const
-type Span = keyof typeof SPAN_MINUTES
 /** 表格行高:满页刚好铺满(同登录审计表)。 */
 const ROW_H = 52
 
@@ -79,10 +79,10 @@ function requestSummary(r: LogRecordView): string | null {
 }
 
 function columns(
-  t: TFunction<'common'>,
+  t: TFunction,
   onRequestId: (rid: string) => void,
 ): DataTableColumn<LogRecordView>[] {
-  const cols: DataTableColumn<LogRecordView>[] = [
+  return [
     {
       id: 'ts',
       header: t('monitoring.logs.time'),
@@ -96,14 +96,12 @@ function columns(
       width: 72,
       cell: r => <LevelBadge severity={r.severity} />,
     },
-  ]
-  cols.push({
-    id: 'service',
-    header: t('monitoring.logs.service'),
-    width: 64,
-    cell: r => <span className='font-mono text-xs'>{r.service}</span>,
-  })
-  cols.push(
+    {
+      id: 'service',
+      header: t('monitoring.logs.service'),
+      width: 64,
+      cell: r => <span className='font-mono text-xs'>{r.service}</span>,
+    },
     {
       id: 'body',
       header: t('monitoring.logs.message'),
@@ -149,8 +147,7 @@ function columns(
           </button>
         ),
     },
-  )
-  return cols
+  ]
 }
 
 /** 一条日志的全部字段(含脱敏后的结构化字段)。 */
@@ -169,7 +166,7 @@ function LogDetail({ log, onClose }: { log: LogRecordView | null; onClose: () =>
           [t('monitoring.logs.request'), requestSummary(log) ?? '—'],
         ]
   // 调用栈单独按原样多行显示,其余结构化字段放 JSON 里。
-  const stack = typeof log?.attributes.stack === 'string' ? log.attributes.stack : null
+  const stack = typeof log?.attributes['stack'] === 'string' ? log.attributes['stack'] : null
   const rest =
     log == null
       ? {}
@@ -249,8 +246,12 @@ export function LogsPanel() {
   const navigate = routeApi.useNavigate()
   const [selected, setSelected] = useState<LogRecordView | null>(null)
   // 翻页 / 筛选只改 search,留在原位(见 router.tsx 的滚动约定)。
-  const update = (patch: Partial<typeof search>) =>
-    void navigate({ resetScroll: false, search: prev => ({ ...prev, page: 1, ...patch }) })
+  const update = useCallback(
+    (patch: Partial<typeof search>) => {
+      void navigate({ resetScroll: false, search: prev => ({ ...prev, page: 1, ...patch }) })
+    },
+    [navigate],
+  )
 
   const explicit = search.from !== undefined || search.to !== undefined
   // 没有指定时间段时按"最近 N"查:起点取整到分钟(每分钟前进一次),查询键一分钟内稳定。
@@ -266,17 +267,13 @@ export function LogsPanel() {
     page: search.page,
     size: search.size,
   })
-  const cols = useMemo(
-    () => columns(t, rid => update({ rid })),
-    // eslint-disable-next-line react/exhaustive-deps -- update 每次渲染新建,但只读最新 search,不影响列定义
-    [t],
-  )
+  const cols = useMemo(() => columns(t, rid => update({ rid })), [t, update])
 
   const levelItems = [
     { value: 'all', label: t('monitoring.logs.allLevels') },
     { value: 'ERROR', label: t('monitoring.logs.errorsOnly') },
   ]
-  const spanItems = (Object.keys(SPAN_MINUTES) as Span[]).map(s => ({
+  const spanItems = objectKeys(SPAN_MINUTES).map(s => ({
     value: s,
     label: t(`monitoring.logs.span.${s}`),
   }))

@@ -31,11 +31,16 @@ export function privateSourcemaps(root: string): Plugin {
       if (this.environment.name !== 'client' || options.dir === undefined) {
         return
       }
-      for (const fileName of Object.keys(bundle).filter(name => name.endsWith('.map'))) {
-        const target = path.join(root, SOURCEMAP_DIRECTORY, fileName)
-        await mkdir(path.dirname(target), { recursive: true })
-        await rename(path.join(options.dir, fileName), target)
-      }
+      const { dir } = options
+      await Promise.all(
+        Object.keys(bundle)
+          .filter(name => name.endsWith('.map'))
+          .map(async fileName => {
+            const target = path.join(root, SOURCEMAP_DIRECTORY, fileName)
+            await mkdir(path.dirname(target), { recursive: true })
+            await rename(path.join(dir, fileName), target)
+          }),
+      )
     },
   }
 }

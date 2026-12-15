@@ -8,9 +8,9 @@ describe('toDataPagination', () => {
   it('maps offset PageInfo (size→limit, nullish total→0)', () => {
     expect(
       toDataPagination({ mode: 'offset', page: 2, size: 50, total: 137, total_pages: 3 }),
-    ).toEqual({ limit: 50, page: 2, total: 137 })
+    ).toStrictEqual({ limit: 50, page: 2, total: 137 })
     // total 省略/为 null → 兜 0。
-    expect(toDataPagination({ mode: 'offset', page: 1, size: 20 })).toEqual({
+    expect(toDataPagination({ mode: 'offset', page: 1, size: 20 })).toStrictEqual({
       limit: 20,
       page: 1,
       total: 0,
@@ -18,7 +18,7 @@ describe('toDataPagination', () => {
   })
 
   it('falls back to an empty first page when info is undefined (loading)', () => {
-    expect(toDataPagination(undefined)).toEqual({ limit: 20, page: 1, total: 0 })
+    expect(toDataPagination(undefined)).toStrictEqual({ limit: 20, page: 1, total: 0 })
   })
 
   it('throws on cursor mode — a numbered pager cannot represent it', () => {
@@ -59,6 +59,6 @@ describe('pageHandlers', () => {
     const handlers = pageHandlers(update)
     handlers.onPageChange(3)
     handlers.onLimitChange(50)
-    expect(update.mock.calls).toEqual([[{ page: 3 }], [{ page: 1, size: 50 }]])
+    expect(update.mock.calls).toStrictEqual([[{ page: 3 }], [{ page: 1, size: 50 }]])
   })
 })

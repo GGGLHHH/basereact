@@ -28,7 +28,7 @@ interface ConfirmDialogProps {
   /** 真正的操作。抛错 → toast 错误并留在原地,可以重试。 */
   onConfirm: () => Promise<unknown>
   /** 成功并关闭之后(如详情页删除后跳回列表)。 */
-  onConfirmed?: () => void
+  onConfirmed?: (() => void) | undefined
   onOpenChange: (open: boolean) => void
 }
 

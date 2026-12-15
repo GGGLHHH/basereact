@@ -36,6 +36,7 @@ import { FlyoutMenuNode, MenuIcon } from '@/components/menu-flyout'
 import { NavUser } from '@/components/nav-user'
 import { TeamSwitcher } from '@/components/team-switcher'
 import { ThemeToggle } from '@/components/theme-toggle'
+import { defined } from '@/lib/defined'
 import type { AdminMenuEntry } from '@/lib/route-menu'
 import { pickActiveMenuUrl } from '@/lib/route-menu'
 import { useAdminMenu } from '@/lib/use-admin-menu'
@@ -115,7 +116,11 @@ function MenuNodeItem({
       return (
         <SidebarMenuItem>
           <PlayOnHover>
-            <SidebarMenuButton tooltip={label} render={<Link to={node.url} />} {...highlightProps}>
+            <SidebarMenuButton
+              {...defined({ tooltip: label })}
+              render={<Link to={node.url} />}
+              {...highlightProps}
+            >
               <MenuIcon icon={node.icon} />
               <span className='group-data-[collapsible=icon]:sr-only'>{label}</span>
             </SidebarMenuButton>
@@ -158,7 +163,9 @@ function MenuNodeItem({
         render={<SidebarMenuItem />}
       >
         <PlayOnHover>
-          <CollapsibleTrigger render={<SidebarMenuButton tooltip={label} {...highlightProps} />}>
+          <CollapsibleTrigger
+            render={<SidebarMenuButton {...defined({ tooltip: label })} {...highlightProps} />}
+          >
             <MenuIcon icon={node.icon} />
             <span className='group-data-[collapsible=icon]:sr-only'>{label}</span>
             {chevron}

@@ -7,7 +7,7 @@ import type { ParseKeys } from 'i18next'
 import type { AuthEventType, FailureReason, Tone } from './types'
 
 // common 命名空间的合法翻译键(编译期查错字);与 app 的 RouteTitleKey 同范式。
-type CommonKey = ParseKeys<'common'>
+type CommonKey = ParseKeys
 
 // 色调 → CSS 变量(tokens.css 的数据层)。图表/内联样式都引这个,主题自适应。
 export const TONE_VAR: Record<Tone, string> = {

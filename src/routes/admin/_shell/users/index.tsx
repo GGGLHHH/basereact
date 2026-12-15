@@ -15,8 +15,8 @@ import {
 import { UsersPage } from './-users-page'
 
 interface UsersSearch extends PagedSearch {
-  q?: string
-  role?: RoleName[]
+  q?: string | undefined
+  role?: RoleName[] | undefined
 }
 
 // 非法、缺失一律回默认值,不抛错误页(缺失也回默认:跨路由 navigate 到本页时 search 可省)。
@@ -37,9 +37,9 @@ function validateUsersSearch(search: Partial<UsersSearch> & SearchSchemaInput): 
 // 建号/详情/编辑不继承(它们不需要 page/size)。
 export const Route = createFileRoute('/admin/_shell/users/')({
   component: UsersPage,
+  validateSearch: validateUsersSearch,
   search: {
     // 等于默认值的 page/size 从 URL 剥掉,地址栏不显示冗余默认参数。
     middlewares: [stripSearchParams(PAGED_SEARCH_DEFAULTS)],
   },
-  validateSearch: validateUsersSearch,
 })

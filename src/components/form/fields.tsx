@@ -16,10 +16,11 @@ import { useTranslation } from 'react-i18next'
 import { Field, FieldError, FieldLabel } from '@/components/field'
 import { PlayOnHover } from '@/components/icon-motion'
 import { useHydrated } from '@/hooks/use-hydrated'
+import { defined } from '@/lib/defined'
 import { cn } from '@/lib/utils'
 
-import type { FormSelectFieldOption } from './index'
-import { hasNode, useFieldIds } from './index'
+import type { FormSelectFieldOption } from './field-helpers'
+import { hasNode, useFieldIds } from './field-helpers'
 
 interface BaseAppFieldProps {
   controlClassName?: string
@@ -28,7 +29,8 @@ interface BaseAppFieldProps {
   label?: ReactNode
   labelEnd?: ReactNode
   labelRowClassName?: string
-  labelClassName?: string
+  labelClassName?: string | undefined
+  /** 星号和 aria-required;不传给原生控件,校验由表单的 schema 做。 */
   required?: boolean
 }
 
@@ -37,7 +39,15 @@ interface TextFieldProps
     BaseAppFieldProps,
     Omit<
       ComponentProps<typeof Input>,
-      'aria-describedby' | 'aria-invalid' | 'id' | 'name' | 'onBlur' | 'onChange' | 'ref' | 'value'
+      | 'aria-describedby'
+      | 'aria-invalid'
+      | 'id'
+      | 'name'
+      | 'onBlur'
+      | 'onChange'
+      | 'ref'
+      | 'required'
+      | 'value'
     > {
   endAdornment?: ReactNode
   startAdornment?: ReactNode
@@ -122,7 +132,7 @@ export function TextField({
           )}
         >
           {hasNode(label) ? (
-            <FieldLabel htmlFor={controlId} required={required} className={labelClassName}>
+            <FieldLabel htmlFor={controlId} {...defined({ required, className: labelClassName })}>
               {label}
             </FieldLabel>
           ) : null}
@@ -193,7 +203,7 @@ export function SelectField({
   return (
     <Field data-invalid={invalid} className={fieldClassName}>
       {hasNode(label) ? (
-        <FieldLabel htmlFor={controlId} required={required} className={labelClassName}>
+        <FieldLabel htmlFor={controlId} {...defined({ required, className: labelClassName })}>
           {label}
         </FieldLabel>
       ) : null}
