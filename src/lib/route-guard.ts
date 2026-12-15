@@ -21,6 +21,7 @@ import {
 } from '@/lib/api-client'
 import { globalRouter } from '@/lib/global-router'
 import { queryKeys } from '@/lib/query-keys'
+import { PUBLIC_SITE } from '@/site'
 
 /**
  * 守卫只吃目标 location 的 pathname/search——结构化最小类型,测试免造完整
@@ -136,7 +137,7 @@ export function requireAdminGuest(queryClient: QueryClient): void {
 export async function requireUser(queryClient: QueryClient): Promise<{ me: UserResponse }> {
   const cached = queryClient.getQueryData<UserResponse | null>(queryKeys.auth.me())
   if (cached === null) {
-    throw redirect({ to: '/frontend/login' })
+    throw redirect({ to: PUBLIC_SITE.login })
   }
 
   try {
@@ -149,7 +150,7 @@ export async function requireUser(queryClient: QueryClient): Promise<{ me: UserR
     const status = error instanceof ApiErrorClass ? error.status : undefined
     if (status === 401) {
       queryClient.setQueryData(queryKeys.auth.me(), null)
-      throw redirect({ to: '/frontend/login' })
+      throw redirect({ to: PUBLIC_SITE.login })
     }
     throw error
   }
@@ -162,6 +163,6 @@ export async function requireUser(queryClient: QueryClient): Promise<{ me: UserR
 export function requireUserGuest(queryClient: QueryClient): void {
   const cached = queryClient.getQueryData<UserResponse | null>(queryKeys.auth.me())
   if (cached) {
-    throw redirect({ to: '/frontend/home' })
+    throw redirect({ to: PUBLIC_SITE.home })
   }
 }

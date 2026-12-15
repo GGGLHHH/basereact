@@ -5,6 +5,8 @@ import { useEffect } from 'react'
 
 import { LOGIN_ROUTE } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
+import { isAdminPath } from '@/lib/surface'
+import { PUBLIC_SITE } from '@/site'
 
 /**
  * 多标签页会话同步(spec §6.1):会话(登录账号 + 当前租户)放在所有标签页共享的 cookie 里。
@@ -104,12 +106,10 @@ export async function refreshSession(
   await router.invalidate()
 }
 
-const FRONTEND_LOGIN_ROUTE = '/frontend/login' satisfies LinkProps['to']
-
-/** 会话结束后能去的页面,都是匿名可达的。 */
+/** 会话结束后能去的页面,都是匿名可达的(公开站的两个见 src/site.ts)。 */
 export type SessionExit = Extract<
   LinkProps['to'],
-  '/frontend/home' | typeof FRONTEND_LOGIN_ROUTE | typeof LOGIN_ROUTE
+  typeof PUBLIC_SITE.home | typeof PUBLIC_SITE.login | typeof LOGIN_ROUTE
 >
 
 function markAnonymous(queryClient: QueryClient): void {
@@ -137,7 +137,7 @@ export async function leaveEndedSession(
   await queryClient.cancelQueries()
   markAnonymous(queryClient)
   const pathname = router.state.location.pathname
-  const target = to ?? (pathname.startsWith('/frontend') ? FRONTEND_LOGIN_ROUTE : LOGIN_ROUTE)
+  const target = to ?? (isAdminPath(pathname) ? LOGIN_ROUTE : PUBLIC_SITE.login)
   if (pathname !== target) {
     await router.navigate({ to: target })
   }

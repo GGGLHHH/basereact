@@ -106,6 +106,15 @@ describe('session sync across tabs', () => {
     hook.unmount()
   })
 
+  it('a logout in another tab sends any page outside /admin to the public login', async () => {
+    const { hook, navigate } = setup('/')
+
+    fromOtherTab('logout')
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/frontend/login' }))
+    hook.unmount()
+  })
+
   it('does not navigate when already on the login page', async () => {
     const { hook, navigate, queryClient } = setup('/admin/login')
 

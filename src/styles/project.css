@@ -1,0 +1,6 @@
+/* **项目自己的样式**(和 src/brand.tsx、src/site.ts 一样):从底座起的新项目把自己的主题变量
+   (Tailwind v4 的 @theme)、全局样式写在这里。底座里这个文件保持为空,以后同步不会冲突。
+
+   它由 src/styles.css 在底座的 tokens / theme / base 之后引入:lint(better-tailwindcss 的 entryPoint)
+   和 Tailwind 都只认 src/styles.css 这条引入链,所以项目的 @theme 变量放在这里才能生成工具类、通过 lint。
+   别为此去改 styles.css 或 styles/ 下底座的文件。 */

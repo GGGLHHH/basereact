@@ -13,6 +13,8 @@ import { refresh as buildRefreshPath } from '@/generated/api'
 import type { ErrorBody, UserResponse } from '@/generated/api-types'
 import { globalRouter } from '@/lib/global-router'
 import { queryKeys } from '@/lib/query-keys'
+import { isAdminPath } from '@/lib/surface'
+import { PUBLIC_SITE } from '@/site'
 
 export const API_BASE_URL = '/api/v1'
 export const LOGIN_ROUTE = '/admin/login' satisfies LinkProps['to']
@@ -24,7 +26,6 @@ export const TENANT_REQUIRED_CODE = 'tenant_required' satisfies ErrorBody['code'
  */
 export const INVALID_CREDENTIALS_CODE = 'invalid_credentials' satisfies ErrorBody['code']
 export const ADMIN_NO_TENANT_ROUTE = '/admin/no-tenant' satisfies LinkProps['to']
-const FRONTEND_NO_TENANT_ROUTE = '/frontend/no-tenant' satisfies LinkProps['to']
 const RETRIED_AFTER_REFRESH_HEADER = 'x-retried-after-refresh'
 
 /**
@@ -116,17 +117,21 @@ function handleAuthFailure() {
     toast.error(i18next.t('auth.session.expired'))
   }, 0)
 
+  // 去所在那一边的登录页:后台 → 后台登录页,其余 → 公开站登录页(src/site.ts)。
   // ponytail: 要"回跳来源页"时,从 xchangeai-web 移植完整 handleAuthFailure。
   if (router) {
-    if (router.state.location.pathname !== LOGIN_ROUTE) {
-      void router.navigate({ to: LOGIN_ROUTE })
+    const pathname = router.state.location.pathname
+    const target = isAdminPath(pathname) ? LOGIN_ROUTE : PUBLIC_SITE.login
+    if (pathname !== target) {
+      void router.navigate({ to: target })
     }
     return
   }
 
   // router 尚未登记(极早期请求):整页跳转兜底。
-  if (!window.location.pathname.startsWith(LOGIN_ROUTE)) {
-    window.location.assign(LOGIN_ROUTE)
+  const target = isAdminPath(window.location.pathname) ? LOGIN_ROUTE : PUBLIC_SITE.login
+  if (!window.location.pathname.startsWith(target)) {
+    window.location.assign(target)
   }
 }
 
@@ -153,7 +158,7 @@ function handleTenantRequired() {
     return
   }
   const pathname = router.state.location.pathname
-  const target = pathname.startsWith('/admin') ? ADMIN_NO_TENANT_ROUTE : FRONTEND_NO_TENANT_ROUTE
+  const target = isAdminPath(pathname) ? ADMIN_NO_TENANT_ROUTE : PUBLIC_SITE.noTenant
   if (pathname !== target) {
     void router.navigate({ to: target })
   }

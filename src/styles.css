@@ -13,6 +13,8 @@
 @import './styles/tokens.css';
 @import './styles/theme.css';
 @import './styles/base.css';
+/* 项目自己的样式,底座里为空(见文件头注释)。 */
+@import './styles/project.css';
 
 @custom-variant dark (&:is(.dark *));
 
