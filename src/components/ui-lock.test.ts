@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, relative } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
@@ -9,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 // @gedatou/cadenza-ui,这里只剩还有消费者的几个。
 // 此测试对整个 ui/ 目录逐文件取 sha256 快照钉住:任一文件漂移(re-add 覆盖、误改)即
 // 转红,提示人工确认。有意升级 / 增删文件后,跑 `vitest -u` 重钉快照。
-const UI_DIR = join(dirname(fileURLToPath(import.meta.url)), 'ui')
+const UI_DIR = join(import.meta.dirname, 'ui')
 
 function collectFiles(dir: string): string[] {
   const out: string[] = []
@@ -17,8 +16,7 @@ function collectFiles(dir: string): string[] {
     const full = join(dir, entry.name)
     if (entry.isDirectory()) {
       out.push(...collectFiles(full))
-    }
-    else {
+    } else {
       out.push(full)
     }
   }

@@ -1,6 +1,12 @@
-import type { AuthOutcome } from './-auth-log/types'
 import { ClockIcon } from '@gedatou/cadenza-icons'
-import { SearchField, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from '@gedatou/cadenza-ui'
+import {
+  SearchField,
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from '@gedatou/cadenza-ui'
 import { getRouteApi } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -19,6 +25,7 @@ import {
 } from './-auth-log/data'
 import { EventTape } from './-auth-log/event-tape'
 import { KpiTiles } from './-auth-log/kpi-tiles'
+import type { AuthOutcome } from './-auth-log/types'
 import { useAuthEventStream, useLiveStats, useThrottledEvents } from './-auth-log/use-live'
 
 // 组件与路由定义分文件:路由文件只导出 Route(单一导出才吃得到代码分割 / fast refresh),
@@ -59,7 +66,7 @@ export function AuthLogPage() {
   const navigate = routeApi.useNavigate()
   const [outcome, setOutcome] = useState<'all' | AuthOutcome>('all')
   const [q, setQ] = useState('')
-  const outcomeItems: { value: 'all' | AuthOutcome, label: string }[] = [
+  const outcomeItems: { value: 'all' | AuthOutcome; label: string }[] = [
     { value: 'all', label: t('authLog.table.allOutcomes') },
     { value: 'success', label: t('authLog.chart.success') },
     { value: 'failure', label: t('authLog.chart.failure') },
@@ -82,10 +89,7 @@ export function AuthLogPage() {
         </div>
         <span className='inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground'>
           {/* 说明性徽标:进入视口时播一遍。 */}
-          <ClockIcon
-            animateOnView
-            className='size-3.5'
-          />
+          <ClockIcon animateOnView className='size-3.5' />
           {t('authLog.window')}
         </span>
       </header>
@@ -103,11 +107,7 @@ export function AuthLogPage() {
       <div className='grid grid-cols-1 gap-4 lg:grid-cols-3'>
         <div className='flex flex-col gap-4 lg:col-span-2'>
           <ActivityChart data={mapped.activity} />
-          <Breakdowns
-            reasons={mapped.reasons}
-            types={mapped.types}
-            topIps={mapped.topIps}
-          />
+          <Breakdowns reasons={mapped.reasons} types={mapped.types} topIps={mapped.topIps} />
         </div>
         <div className='lg:relative'>
           <div className='lg:absolute lg:inset-0'>
@@ -129,7 +129,7 @@ export function AuthLogPage() {
           </h2>
           <div className='flex items-center gap-2'>
             <SearchField
-              onQueryValueChange={(v) => {
+              onQueryValueChange={v => {
                 setQ(v ?? '')
                 update({ page: 1 })
               }}
@@ -140,27 +140,20 @@ export function AuthLogPage() {
               // SelectValue 不读选项列表,只从 items 映射里取显示文字;不给就直接打印原始值(all)。
               items={outcomeItems}
               value={outcome}
-              onValueChange={(v) => {
+              onValueChange={v => {
                 // cadenza 的 onValueChange 第二参是 eventDetails(cancel 协议),这里用不到。
                 // 单选清空时它给的是 null 而非空串 —— 本 Select 没有清除键,不会走到。
-                if (v === null)
-                  return
+                if (v === null) return
                 setOutcome(v)
                 update({ page: 1 })
               }}
             >
-              <SelectTrigger
-                size='sm'
-                className='w-32'
-              >
+              <SelectTrigger size='sm' className='w-32'>
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
                 {outcomeItems.map(item => (
-                  <SelectItem
-                    key={item.value}
-                    value={item.value}
-                  >
+                  <SelectItem key={item.value} value={item.value}>
                     {item.label}
                   </SelectItem>
                 ))}

@@ -7,6 +7,8 @@
 //
 // 约定:非法值一律回落到默认值,不抛错误页;没声明的键丢弃。
 
+import { objectKeys } from '@/lib/object-keys'
+
 /**
  * 按 parsers 逐键规整 search,返回只含这些键的新对象。
  * 规整结果是 undefined 的键:输入里带了这个键才保留(值为 undefined),没带就不出现 ——
@@ -16,21 +18,22 @@ export function parseSearch<T extends object>(
   search: object,
   parsers: { [K in keyof T]-?: (value: unknown) => T[K] },
 ): T {
-  const input = search as Record<string, unknown>
+  const input: Record<string, unknown> = { ...search }
   const result: Partial<T> = {}
-  for (const key of Object.keys(parsers) as (keyof T & string)[]) {
+  for (const key of objectKeys(parsers)) {
     const value = parsers[key](input[key])
     if (value !== undefined || key in input) {
       result[key] = value
     }
   }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- parsers 覆盖 T 的每个键,上面的循环逐键填过了
   return result as T
 }
 
 /** 安全整数且落在 [min, max] 内才取用;缺失、非数字、小数、越界都回 fallback。 */
 export function intInRange(
   value: unknown,
-  { fallback, max = Number.MAX_SAFE_INTEGER, min }: { fallback: number, max?: number, min: number },
+  { fallback, max = Number.MAX_SAFE_INTEGER, min }: { fallback: number; max?: number; min: number },
 ): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
     return fallback
@@ -57,9 +60,12 @@ export const pagedSearchParsers: { [K in keyof PagedSearch]: (value: unknown) =>
 }
 
 /** 是 options 之一才取用,否则回 fallback。 */
-export function oneOf<const T extends string>(value: unknown, options: readonly T[], fallback: T): T {
-  const allowed: readonly unknown[] = options
-  return allowed.includes(value) ? (value as T) : fallback
+export function oneOf<const T extends string>(
+  value: unknown,
+  options: readonly T[],
+  fallback: T,
+): T {
+  return options.find(option => option === value) ?? fallback
 }
 
 /** 字符串原样取用(不 trim,空串也算),其余回 fallback。 */
@@ -77,11 +83,13 @@ export function nonBlank(value: unknown): string | undefined {
 }
 
 /** 数组且每一项都是 options 之一才取用(有一项不合法就整体作废),否则 undefined。 */
-export function arrayOf<const T extends string>(value: unknown, options: readonly T[]): T[] | undefined {
+export function arrayOf<const T extends string>(
+  value: unknown,
+  options: readonly T[],
+): T[] | undefined {
   if (!Array.isArray(value)) {
     return undefined
   }
-  const items: unknown[] = value
-  const allowed: readonly unknown[] = options
-  return items.every(item => allowed.includes(item)) ? [...items] as T[] : undefined
+  const items = value.map((item: unknown) => options.find(option => option === item))
+  return items.every(item => item !== undefined) ? items : undefined
 }

@@ -54,8 +54,7 @@ async function caught(promise: Promise<unknown>): Promise<unknown> {
   try {
     await promise
     return undefined
-  }
-  catch (error) {
+  } catch (error) {
     return error
   }
 }
@@ -81,8 +80,8 @@ describe('requireAdmin', () => {
     mocks.adminGetMe.mockResolvedValue(me)
     const queryClient = freshClient()
 
-    await expect(requireAdmin(queryClient, adminHome)).resolves.toEqual({ me })
-    await expect(requireAdmin(queryClient, adminHome)).resolves.toEqual({ me })
+    await expect(requireAdmin(queryClient, adminHome)).resolves.toStrictEqual({ me })
+    await expect(requireAdmin(queryClient, adminHome)).resolves.toStrictEqual({ me })
 
     // 第二次命中新鲜缓存,探针只发一次;探针必须带 AUTH_PROBE_HEADER
     // (刷新梯终态 401 才不会命令式跳转)。
@@ -146,20 +145,22 @@ describe('requireAdmin', () => {
     const stale = { id: 'u1', roles: ['admin'], username: 'root' }
     const fresh = { id: 'u1', roles: ['admin'], username: 'renamed' }
     let finishProbe: (value: unknown) => void = () => {}
-    mocks.adminGetMe.mockReturnValue(new Promise((resolve) => {
-      finishProbe = resolve
-    }))
+    mocks.adminGetMe.mockReturnValue(
+      new Promise(resolve => {
+        finishProbe = resolve
+      }),
+    )
     const queryClient = freshClient()
     queryClient.setQueryData(queryKeys.admin.auth.me(), stale, { updatedAt: staleAt() })
 
     // 探针还悬着,守卫已经拿缓存里的用户放行:壳内导航不被探针往返阻塞。
-    await expect(requireAdmin(queryClient, adminHome)).resolves.toEqual({ me: stale })
+    await expect(requireAdmin(queryClient, adminHome)).resolves.toStrictEqual({ me: stale })
     expect(mocks.adminGetMe).toHaveBeenCalledTimes(1)
 
     // 后台再验落地后写回缓存。
     finishProbe(fresh)
     await vi.waitFor(() => {
-      expect(queryClient.getQueryData(queryKeys.admin.auth.me())).toEqual(fresh)
+      expect(queryClient.getQueryData(queryKeys.admin.auth.me())).toStrictEqual(fresh)
     })
   })
 
@@ -171,12 +172,12 @@ describe('requireAdmin', () => {
 
     // 后台再验的 401 不归守卫管(没有重定向,也不冒成未处理的 rejection):
     // 真正的会话死亡由下一个真实 API 调用的刷新梯兜底。
-    await expect(requireAdmin(queryClient, adminHome)).resolves.toEqual({ me: stale })
+    await expect(requireAdmin(queryClient, adminHome)).resolves.toStrictEqual({ me: stale })
     await vi.waitFor(() => {
       expect(queryClient.isFetching()).toBe(0)
     })
     expect(mocks.adminGetMe).toHaveBeenCalledTimes(1)
-    expect(queryClient.getQueryData(queryKeys.admin.auth.me())).toEqual(stale)
+    expect(queryClient.getQueryData(queryKeys.admin.auth.me())).toStrictEqual(stale)
   })
 
   it('never fetches permissions when no matched route declares access', async () => {
@@ -234,7 +235,7 @@ describe('requireAdmin', () => {
     await expect(requireAdmin(queryClient, adminHome)).resolves.toMatchObject({ me: { id: 'u1' } })
     expect(mocks.getMyPermissions).toHaveBeenCalledTimes(1)
     await vi.waitFor(() => {
-      expect(queryClient.getQueryData(queryKeys.admin.auth.permissions())).toEqual({
+      expect(queryClient.getQueryData(queryKeys.admin.auth.permissions())).toStrictEqual({
         permissions: ['contents:read'],
         roles: ['ops'],
       })
@@ -278,9 +279,8 @@ describe('requireAdminGuest', () => {
     let error: unknown
     try {
       requireAdminGuest(queryClient)
-    }
-    catch (thrown) {
-      error = thrown
+    } catch (error_) {
+      error = error_
     }
     expect(redirectTarget(error)).toBe('/admin/home')
     expect(mocks.adminGetMe).not.toHaveBeenCalled()
@@ -307,8 +307,8 @@ describe('requireUser', () => {
     mocks.getMe.mockResolvedValue(me)
     const queryClient = freshClient()
 
-    await expect(requireUser(queryClient)).resolves.toEqual({ me })
-    await expect(requireUser(queryClient)).resolves.toEqual({ me })
+    await expect(requireUser(queryClient)).resolves.toStrictEqual({ me })
+    await expect(requireUser(queryClient)).resolves.toStrictEqual({ me })
 
     // 新鲜缓存复用:探针只发一次,且必带 AUTH_PROBE_HEADER。
     expect(mocks.getMe).toHaveBeenCalledTimes(1)
@@ -322,18 +322,20 @@ describe('requireUser', () => {
     const stale = { id: 'u1', username: 'alice' }
     const fresh = { id: 'u1', username: 'alice2' }
     let finishProbe: (value: unknown) => void = () => {}
-    mocks.getMe.mockReturnValue(new Promise((resolve) => {
-      finishProbe = resolve
-    }))
+    mocks.getMe.mockReturnValue(
+      new Promise(resolve => {
+        finishProbe = resolve
+      }),
+    )
     const queryClient = freshClient()
     queryClient.setQueryData(queryKeys.auth.me(), stale, { updatedAt: staleAt() })
 
-    await expect(requireUser(queryClient)).resolves.toEqual({ me: stale })
+    await expect(requireUser(queryClient)).resolves.toStrictEqual({ me: stale })
     expect(mocks.getMe).toHaveBeenCalledTimes(1)
 
     finishProbe(fresh)
     await vi.waitFor(() => {
-      expect(queryClient.getQueryData(queryKeys.auth.me())).toEqual(fresh)
+      expect(queryClient.getQueryData(queryKeys.auth.me())).toStrictEqual(fresh)
     })
   })
 
@@ -343,12 +345,12 @@ describe('requireUser', () => {
     const queryClient = freshClient()
     queryClient.setQueryData(queryKeys.auth.me(), stale, { updatedAt: staleAt() })
 
-    await expect(requireUser(queryClient)).resolves.toEqual({ me: stale })
+    await expect(requireUser(queryClient)).resolves.toStrictEqual({ me: stale })
     await vi.waitFor(() => {
       expect(queryClient.isFetching()).toBe(0)
     })
     expect(mocks.getMe).toHaveBeenCalledTimes(1)
-    expect(queryClient.getQueryData(queryKeys.auth.me())).toEqual(stale)
+    expect(queryClient.getQueryData(queryKeys.auth.me())).toStrictEqual(stale)
   })
 
   it('redirects to the frontend login on 401 and writes the anonymous marker', async () => {
@@ -391,9 +393,8 @@ describe('requireUserGuest', () => {
     let error: unknown
     try {
       requireUserGuest(queryClient)
-    }
-    catch (thrown) {
-      error = thrown
+    } catch (error_) {
+      error = error_
     }
     expect(redirectTarget(error)).toBe('/frontend/home')
     expect(mocks.getMe).not.toHaveBeenCalled()

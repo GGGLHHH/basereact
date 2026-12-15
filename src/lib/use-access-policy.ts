@@ -1,7 +1,7 @@
-import type { AccessPolicyKey } from '@/generated/access-policies'
 import { useQuery } from '@tanstack/react-query'
 
 import { myPermissionsQueryOptions } from '@/api/auth'
+import type { AccessPolicyKey } from '@/generated/access-policies'
 import { isPolicyGranted } from '@/lib/access-control'
 
 /**

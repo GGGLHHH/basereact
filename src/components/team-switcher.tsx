@@ -1,16 +1,28 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import type { MyTenantView } from '@/generated/api-types'
-
 import { ChevronUpDownIcon } from '@gedatou/cadenza-icons'
-import { Button, DropdownMenu, DropdownMenuGroup, DropdownMenuGroupLabel, DropdownMenuPopup, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@gedatou/cadenza-ui'
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuGroup,
+  DropdownMenuGroupLabel,
+  DropdownMenuPopup,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from '@gedatou/cadenza-ui'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { useMyTenants, useSwitchTenant } from '@/api/auth'
 import { BRAND } from '@/brand'
 import { PlayOnHover } from '@/components/icon-motion'
+import type { MyTenantView } from '@/generated/api-types'
 import { getErrorMessage } from '@/lib/api-client'
 
 // 切换器只在账号属于 ≥ 2 个租户时出现(spec §1 / §4.8):单租户项目登录后
@@ -19,9 +31,9 @@ const MIN_TENANTS_FOR_SWITCHER = 2
 
 interface TenantSwitchOptions {
   /** 软探测取列表(页面可能被匿名访问时用,见 useMyTenants)。 */
-  soft?: boolean
+  soft?: boolean | undefined
   /** 切换成功(缓存已清、当前路由已重新进入)之后再做的事,如离开 /403。 */
-  onSwitched?: () => void
+  onSwitched?: (() => void) | undefined
 }
 
 function useTenantSwitch({ onSwitched, soft }: TenantSwitchOptions = {}) {
@@ -37,7 +49,9 @@ function useTenantSwitch({ onSwitched, soft }: TenantSwitchOptions = {}) {
       return
     }
     switchTenant.mutate(tenantId, {
-      onError: error => toast.error(getErrorMessage(error, t('tenant.switcher.failed'))),
+      onError: error => {
+        toast.error(getErrorMessage(error, t('tenant.switcher.failed')))
+      },
       onSuccess: () => onSwitched?.(),
     })
   }
@@ -65,11 +79,7 @@ function TenantRadioItems({
         onValueChange={value => onSelect(String(value))}
       >
         {tenants.map(tenant => (
-          <DropdownMenuRadioItem
-            key={tenant.id}
-            value={tenant.id}
-            closeOnClick
-          >
+          <DropdownMenuRadioItem key={tenant.id} value={tenant.id} closeOnClick>
             {tenant.name}
           </DropdownMenuRadioItem>
         ))}
@@ -82,7 +92,8 @@ function BrandMark({ className }: { className: string }) {
   return <div className={className}>{BRAND.logo}</div>
 }
 
-const MARK_CLASS = 'flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground'
+const MARK_CLASS =
+  'flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground'
 
 /** 后台侧栏左上角:单租户 = 品牌;≥ 2 个租户 = 租户切换器。 */
 export function TeamSwitcher() {
@@ -93,10 +104,7 @@ export function TeamSwitcher() {
     return (
       <SidebarMenu>
         <SidebarMenuItem>
-          <SidebarMenuButton
-            size='lg'
-            render={<div />}
-          >
+          <SidebarMenuButton size='lg' render={<div />}>
             <BrandMark className={MARK_CLASS} />
             <div className='grid flex-1 text-left text-sm/tight'>
               <span className='truncate font-medium'>{BRAND.name}</span>
@@ -115,17 +123,19 @@ export function TeamSwitcher() {
           <PlayOnHover>
             <DropdownMenuTrigger
               data-tenant-switcher=''
-              render={(
+              render={
                 <SidebarMenuButton
                   size='lg'
                   className='data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground'
                 />
-              )}
+              }
             >
               <BrandMark className={MARK_CLASS} />
               <div className='grid flex-1 text-left text-sm/tight'>
                 <span className='truncate font-medium'>{current?.name ?? BRAND.name}</span>
-                <span className='truncate text-xs'>{current === undefined ? BRAND.tagline : BRAND.name}</span>
+                <span className='truncate text-xs'>
+                  {current === undefined ? BRAND.tagline : BRAND.name}
+                </span>
               </div>
               <ChevronUpDownIcon className='ml-auto' />
             </DropdownMenuTrigger>
@@ -136,11 +146,7 @@ export function TeamSwitcher() {
             side={isMobile ? 'bottom' : 'right'}
             sideOffset={4}
           >
-            <TenantRadioItems
-              current={current}
-              onSelect={select}
-              tenants={tenants}
-            />
+            <TenantRadioItems current={current} onSelect={select} tenants={tenants} />
           </DropdownMenuPopup>
         </DropdownMenu>
       </SidebarMenuItem>
@@ -164,27 +170,18 @@ export function TenantMenu({ hint, ...options }: TenantSwitchOptions & { hint?: 
     <DropdownMenu>
       <DropdownMenuTrigger
         data-tenant-switcher=''
-        aria-label={current === undefined ? t('tenant.switcher.label') : t('tenant.switcher.trigger', { name: current.name })}
-        render={(
-          <Button
-            variant='ghost'
-            size='sm'
-          />
-        )}
+        aria-label={
+          current === undefined
+            ? t('tenant.switcher.label')
+            : t('tenant.switcher.trigger', { name: current.name })
+        }
+        render={<Button variant='ghost' size='sm' />}
       >
         <span className='max-w-40 truncate'>{current?.name ?? t('tenant.switcher.label')}</span>
         <ChevronUpDownIcon className='size-4' />
       </DropdownMenuTrigger>
-      <DropdownMenuPopup
-        className='min-w-48'
-        align='end'
-        sideOffset={4}
-      >
-        <TenantRadioItems
-          current={current}
-          onSelect={select}
-          tenants={tenants}
-        />
+      <DropdownMenuPopup className='min-w-48' align='end' sideOffset={4}>
+        <TenantRadioItems current={current} onSelect={select} tenants={tenants} />
       </DropdownMenuPopup>
     </DropdownMenu>
   )

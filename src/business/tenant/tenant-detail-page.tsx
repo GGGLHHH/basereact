@@ -1,4 +1,3 @@
-import type { MemberView, TenantView } from '@/generated/api-types'
 import { PauseIcon, PlayIcon, UserPlusIcon } from '@gedatou/cadenza-icons'
 import {
   Button,
@@ -30,6 +29,7 @@ import { Field } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
 import { PlayOnHover } from '@/components/icon-motion'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
+import type { MemberView, TenantView } from '@/generated/api-types'
 import { getErrorMessage } from '@/lib/api-client'
 import { formatDateTime } from '@/lib/datetime'
 import { useMyPermissions, usePolicyGranted } from '@/lib/use-access-policy'
@@ -63,10 +63,7 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
               <TenantStatusBadge status={tenant.status} />
             </div>
             <p className='truncate font-mono text-sm text-muted-foreground'>{tenant.slug}</p>
-            <AccountStamp
-              id={tenant.id}
-              label={t('tenants.detail.id')}
-            />
+            <AccountStamp id={tenant.id} label={t('tenants.detail.id')} />
           </div>
         </CardHeader>
         <CardContent>
@@ -87,17 +84,16 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
           </CardHeader>
           <CardContent>
             {/* 换租户 / 名字被别处改了 → 重挂载,表单按新值播种。 */}
-            <RenameTenantForm
-              key={`${tenant.id}:${tenant.name}`}
-              tenant={tenant}
-            />
+            <RenameTenantForm key={`${tenant.id}:${tenant.name}`} tenant={tenant} />
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle>{t('tenants.detail.statusTitle')}</CardTitle>
             <CardDescription>
-              {tenant.status === 'active' ? t('tenants.detail.statusActive') : t('tenants.detail.statusSuspended')}
+              {tenant.status === 'active'
+                ? t('tenants.detail.statusActive')
+                : t('tenants.detail.statusSuspended')}
             </CardDescription>
           </CardHeader>
           <CardContent className='flex justify-end'>
@@ -106,8 +102,14 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
                 onClick={() => setStatusOpen(true)}
                 variant={tenant.status === 'active' ? 'destructive' : 'default'}
               >
-                {tenant.status === 'active' ? <PauseIcon className='size-4' /> : <PlayIcon className='size-4' />}
-                {tenant.status === 'active' ? t('tenants.suspend.action') : t('tenants.resume.action')}
+                {tenant.status === 'active' ? (
+                  <PauseIcon className='size-4' />
+                ) : (
+                  <PlayIcon className='size-4' />
+                )}
+                {tenant.status === 'active'
+                  ? t('tenants.suspend.action')
+                  : t('tenants.resume.action')}
               </Button>
             </PlayOnHover>
           </CardContent>
@@ -116,11 +118,7 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
 
       <TenantMembersCard tenantId={tenant.id} />
 
-      <TenantStatusDialog
-        open={statusOpen}
-        tenant={tenant}
-        onOpenChange={setStatusOpen}
-      />
+      <TenantStatusDialog open={statusOpen} tenant={tenant} onOpenChange={setStatusOpen} />
     </div>
   )
 }
@@ -131,7 +129,7 @@ function RenameTenantForm({ tenant }: { tenant: TenantView }) {
   const schema = useMemo(
     () =>
       z.object({
-        name: z.string().refine((value) => {
+        name: z.string().refine(value => {
           const length = value.trim().length
           return length > 0 && length <= 100
         }, t('tenants.create.nameInvalid')),
@@ -144,9 +142,11 @@ function RenameTenantForm({ tenant }: { tenant: TenantView }) {
     onSubmit: async ({ value }) => {
       try {
         // PUT 全量:状态原样带上,只改名。
-        await update.mutateAsync({ id: tenant.id, request: { name: value.name.trim(), status: tenant.status } })
-      }
-      catch (error) {
+        await update.mutateAsync({
+          id: tenant.id,
+          request: { name: value.name.trim(), status: tenant.status },
+        })
+      } catch (error) {
         toast.error(getErrorMessage(error))
         return
       }
@@ -157,20 +157,13 @@ function RenameTenantForm({ tenant }: { tenant: TenantView }) {
   return (
     <form {...formProps(form)}>
       <form.AppField name='name'>
-        {field => (
-          <field.TextField
-            autoComplete='off'
-            label={t('tenants.columns.name')}
-            required
-          />
-        )}
+        {field => <field.TextField autoComplete='off' label={t('tenants.columns.name')} required />}
       </form.AppField>
-      <Field
-        className='justify-end'
-        orientation='horizontal'
-      >
+      <Field className='justify-end' orientation='horizontal'>
         <form.AppForm>
-          <form.SubmitButton pendingLabel={t('action.saving')}>{t('action.save')}</form.SubmitButton>
+          <form.SubmitButton pendingLabel={t('action.saving')}>
+            {t('action.save')}
+          </form.SubmitButton>
         </form.AppForm>
       </Field>
     </form>
@@ -199,18 +192,16 @@ function TenantMembersCard({ tenantId }: { tenantId: string }) {
       <CardHeader>
         <CardTitle>{t('tenants.detail.members')}</CardTitle>
         <CardDescription>{t('tenants.detail.membersDescription')}</CardDescription>
-        {canPickAccounts
-          ? (
-              <CardAction>
-                <PlayOnHover>
-                  <Button onClick={() => setAddOpen(true)}>
-                    <UserPlusIcon className='size-4' />
-                    {t('tenants.detail.addMember')}
-                  </Button>
-                </PlayOnHover>
-              </CardAction>
-            )
-          : null}
+        {canPickAccounts ? (
+          <CardAction>
+            <PlayOnHover>
+              <Button onClick={() => setAddOpen(true)}>
+                <UserPlusIcon className='size-4' />
+                {t('tenants.detail.addMember')}
+              </Button>
+            </PlayOnHover>
+          </CardAction>
+        ) : null}
       </CardHeader>
       <CardContent className='flex flex-col gap-2'>
         <MemberTable
@@ -225,20 +216,16 @@ function TenantMembersCard({ tenantId }: { tenantId: string }) {
           onRemove={setRemoveTarget}
         />
       </CardContent>
-      <AddTenantMemberDialog
-        open={addOpen}
-        tenantId={tenantId}
-        onOpenChange={setAddOpen}
-      />
+      <AddTenantMemberDialog open={addOpen} tenantId={tenantId} onOpenChange={setAddOpen} />
       <EditMemberRolesDialog
         member={rolesTarget}
         open={rolesTarget !== null}
-        onOpenChange={(open) => {
+        onOpenChange={open => {
           if (!open) {
             setRolesTarget(null)
           }
         }}
-        onSubmit={async (roles) => {
+        onSubmit={async roles => {
           if (rolesTarget) {
             await put.mutateAsync({ roles, tenantId, userId: rolesTarget.id })
           }
@@ -252,7 +239,7 @@ function TenantMembersCard({ tenantId }: { tenantId: string }) {
             await remove.mutateAsync({ tenantId, userId: removeTarget.id })
           }
         }}
-        onOpenChange={(open) => {
+        onOpenChange={open => {
           if (!open) {
             setRemoveTarget(null)
           }

@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 
-import type { AccessPolicyKey } from '@/generated/access-policies'
-import type { MemberView } from '@/generated/api-types'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { AccessPolicyKey } from '@/generated/access-policies'
+import type { MemberView } from '@/generated/api-types'
 
 import { MembersPage } from './-members-page'
 
@@ -78,9 +79,7 @@ beforeEach(() => {
   h.permissions = []
   h.remove.mockReset().mockResolvedValue(undefined)
   h.setRoles.mockReset().mockResolvedValue({ ...ada, roles: ['admin'] })
-})
 
-beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -89,7 +88,9 @@ beforeEach(() => {
       disconnect() {}
     },
   )
-  if (typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function') {
+  if (
+    typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function'
+  ) {
     Element.prototype.hasPointerCapture = vi.fn<() => boolean>(() => false)
     Element.prototype.releasePointerCapture = vi.fn<() => void>()
     Element.prototype.setPointerCapture = vi.fn<() => void>()
@@ -141,10 +142,12 @@ describe('membersPage', () => {
     fireEvent.click(await screen.findByRole('checkbox', { name: /Administrator/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(h.setRoles).toHaveBeenCalledWith({ roles: ['admin', 'user'], userId: 'u1' }))
+    await waitFor(() =>
+      expect(h.setRoles).toHaveBeenCalledWith({ roles: ['admin', 'user'], userId: 'u1' }),
+    )
   })
 
-  it('hides edit / remove on the signed-in admin\'s own row', () => {
+  it("hides edit / remove on the signed-in admin's own row", () => {
     h.granted = new Set(['listMembers', 'addMember', 'setMemberRoles', 'removeMember'])
     render(<MembersPage />)
 
@@ -159,7 +162,8 @@ describe('membersPage', () => {
 
   it('hides edit / remove on members holding a platform role unless the operator has platform:roles', () => {
     h.granted = new Set(['listMembers', 'addMember', 'setMemberRoles', 'removeMember'])
-    const rowOf = (name: string) => [...document.querySelectorAll('tr')].find(row => row.textContent.includes(name))
+    const rowOf = (name: string) =>
+      [...document.querySelectorAll('tr')].find(row => row.textContent.includes(name))
 
     render(<MembersPage />)
     expect(rowOf('Root')?.querySelector('[aria-label="Remove"]')).toBeNull()

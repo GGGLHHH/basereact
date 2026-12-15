@@ -1,6 +1,7 @@
-import type { Plugin } from 'vite'
 import { mkdir, rename, rm } from 'node:fs/promises'
 import path from 'node:path'
+
+import type { Plugin } from 'vite'
 
 /** 浏览器端 sourcemap 的去处(仓库根下,已 gitignore)。里面保持 `assets/…` 的相对路径。 */
 export const SOURCEMAP_DIRECTORY = '.sourcemaps'
@@ -30,11 +31,16 @@ export function privateSourcemaps(root: string): Plugin {
       if (this.environment.name !== 'client' || options.dir === undefined) {
         return
       }
-      for (const fileName of Object.keys(bundle).filter(name => name.endsWith('.map'))) {
-        const target = path.join(root, SOURCEMAP_DIRECTORY, fileName)
-        await mkdir(path.dirname(target), { recursive: true })
-        await rename(path.join(options.dir, fileName), target)
-      }
+      const { dir } = options
+      await Promise.all(
+        Object.keys(bundle)
+          .filter(name => name.endsWith('.map'))
+          .map(async fileName => {
+            const target = path.join(root, SOURCEMAP_DIRECTORY, fileName)
+            await mkdir(path.dirname(target), { recursive: true })
+            await rename(path.join(dir, fileName), target)
+          }),
+      )
     },
   }
 }

@@ -5,7 +5,6 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Toaster } from '@/components/feedback/toaster'
-
 import { ThemeProvider } from '@/components/theme-provider'
 import { migrateStoredLocale } from '@/i18n/config'
 import { installErrorReporting } from '@/lib/error-reporting'
@@ -37,16 +36,9 @@ export function RootDocument({ children }: { children: React.ReactNode }) {
     // 界面语言和浏览器语言不一致时(用户自己选的)Chrome 会自动翻译;
     // 翻译会替换文字节点,之后 React 对这些节点的更新全部丢失(分页显示「本页 0 · 共 0 条」
     // 一直停在首帧)。
-    <html
-      lang={i18n.language}
-      translate='no'
-      suppressHydrationWarning
-    >
+    <html lang={i18n.language} translate='no' suppressHydrationWarning>
       <head>
-        <meta
-          name='google'
-          content='notranslate'
-        />
+        <meta name='google' content='notranslate' />
         <HeadContent />
       </head>
       <body>

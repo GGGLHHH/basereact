@@ -9,7 +9,7 @@ function memoryStorage(): Storage {
   return {
     getItem: (key: string) => store.get(key) ?? null,
     setItem: (key: string, value: string) => {
-      store.set(key, String(value))
+      store.set(key, value)
     },
     removeItem: (key: string) => {
       store.delete(key)

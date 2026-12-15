@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 
-import type { ReactNode } from 'react'
-import type { MyTenantView } from '@/generated/api-types'
 import { cleanup, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import type { MyTenantView } from '@/generated/api-types'
 
 import { ForbiddenScreen } from './forbidden-screen'
 
@@ -27,11 +28,8 @@ vi.mock('sonner', () => ({
 
 // ErrorState 的按钮要路由:Link 换成普通锚点,history.back / navigate 打桩。
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, ...props }: { children?: ReactNode, to: string }) => (
-    <a
-      href={to}
-      {...props}
-    >
+  Link: ({ children, to, ...props }: { children?: ReactNode; to: string }) => (
+    <a href={to} {...props}>
       {children}
     </a>
   ),

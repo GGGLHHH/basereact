@@ -20,9 +20,7 @@ vi.mock('@/api/members', () => ({
 
 beforeEach(() => {
   h.mutateAsync.mockReset().mockResolvedValue({ id: 'u9', username: 'ada' })
-})
 
-beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -31,7 +29,9 @@ beforeEach(() => {
       disconnect() {}
     },
   )
-  if (typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function') {
+  if (
+    typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function'
+  ) {
     Element.prototype.hasPointerCapture = vi.fn<() => boolean>(() => false)
     Element.prototype.releasePointerCapture = vi.fn<() => void>()
     Element.prototype.setPointerCapture = vi.fn<() => void>()
@@ -47,12 +47,7 @@ afterEach(() => {
 
 function renderDialog() {
   const onOpenChange = vi.fn<(open: boolean) => void>()
-  render(
-    <AddMemberDialog
-      open
-      onOpenChange={onOpenChange}
-    />,
-  )
+  render(<AddMemberDialog open onOpenChange={onOpenChange} />)
   return { onOpenChange }
 }
 
@@ -63,7 +58,9 @@ describe('addMemberDialog', () => {
     fireEvent.change(screen.getByLabelText(/Username/), { target: { value: '  ada ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
-    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledWith({ roles: ['user'], username: 'ada' }))
+    await waitFor(() =>
+      expect(h.mutateAsync).toHaveBeenCalledWith({ roles: ['user'], username: 'ada' }),
+    )
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
     expect(h.toastSuccess).toHaveBeenCalled()
   })
@@ -92,13 +89,17 @@ describe('addMemberDialog', () => {
     const { onOpenChange } = renderDialog()
 
     // 409(已是成员 / 冲突)不落字段,走通用错误
-    h.mutateAsync.mockRejectedValueOnce(new ApiErrorClass('Already a member', { code: 'conflict', status: 409 }))
+    h.mutateAsync.mockRejectedValueOnce(
+      new ApiErrorClass('Already a member', { code: 'conflict', status: 409 }),
+    )
     fireEvent.change(screen.getByLabelText(/Username/), { target: { value: 'ada' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     await waitFor(() => expect(h.toastError).toHaveBeenCalledWith('Already a member'))
 
     // 没有 account_not_found 机器码的 404 也不能说成「账号不存在」
-    h.mutateAsync.mockRejectedValueOnce(new ApiErrorClass('Not found', { code: 'not_found', status: 404 }))
+    h.mutateAsync.mockRejectedValueOnce(
+      new ApiErrorClass('Not found', { code: 'not_found', status: 404 }),
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     await waitFor(() => expect(h.toastError).toHaveBeenCalledWith('Not found'))
 
@@ -114,7 +115,9 @@ describe('addMemberDialog', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /Member/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
 
-    await waitFor(() => expect(h.mutateAsync).toHaveBeenCalledWith({ roles: ['admin'], username: 'ada' }))
+    await waitFor(() =>
+      expect(h.mutateAsync).toHaveBeenCalledWith({ roles: ['admin'], username: 'ada' }),
+    )
   })
 
   it('blocks submit without a username or without any role', async () => {

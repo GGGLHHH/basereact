@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 
-import type { ReactNode } from 'react'
-import type { MyTenantView } from '@/generated/api-types'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { MyTenantView } from '@/generated/api-types'
 
 import { FrontendNoTenantPage } from './-no-tenant-page'
 
@@ -19,11 +20,8 @@ vi.mock('@/api/auth', () => ({
 }))
 
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, to, ...props }: { children?: ReactNode, to: string }) => (
-    <a
-      href={to}
-      {...props}
-    >
+  Link: ({ children, to, ...props }: { children?: ReactNode; to: string }) => (
+    <a href={to} {...props}>
       {children}
     </a>
   ),
@@ -58,8 +56,13 @@ describe('frontendNoTenantPage', () => {
 
   // 平台上下文里只属于 1 个组织:顶栏没有切换器(≥ 2 才出现),这页是唯一入口。
   it('lets a member of a single organization enter it', async () => {
-    h.tenants = { data: [{ current: false, id: 't1', name: 'Acme', roles: ['user'], slug: 'acme' }], isPending: false }
-    h.switchTenant.mockImplementation((_id: string, options: { onSuccess: () => void }) => options.onSuccess())
+    h.tenants = {
+      data: [{ current: false, id: 't1', name: 'Acme', roles: ['user'], slug: 'acme' }],
+      isPending: false,
+    }
+    h.switchTenant.mockImplementation((_id: string, options: { onSuccess: () => void }) =>
+      options.onSuccess(),
+    )
     render(<FrontendNoTenantPage />)
 
     expect(screen.queryByText('Not in any organization yet')).toBeNull()

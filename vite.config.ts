@@ -6,9 +6,7 @@ import { devtools } from '@tanstack/devtools-vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import { codeInspectorPlugin } from 'code-inspector-plugin'
-
 import { nitro } from 'nitro/vite'
-
 import { defineConfig, loadEnv } from 'vite'
 import { openapiCodegen } from 'vite-plugin-openapi-codegen'
 
@@ -20,10 +18,11 @@ import { privateSourcemaps } from './scripts/private-sourcemaps.ts'
 const config = defineConfig(({ command, mode }) => {
   const root = fileURLToPath(new URL('.', import.meta.url))
   const env = loadEnv(mode, root, '')
-  const backend = env.BACKEND_ORIGIN ?? 'http://localhost:8137'
+  const backend = env['BACKEND_ORIGIN'] ?? 'http://localhost:8137'
 
   return {
     resolve: { tsconfigPaths: true },
+    // oxlint-disable-next-line typescript/no-unsafe-assignment -- code-inspector-plugin 的返回类型是 any
     plugins: [
       // 关 consolePiping(服务端 console → 浏览器):Vite 8 的 server.forwardConsole 在 agent
       // 启动时默认开(浏览器 console → 终端),两者互喂 → 一条 console.error 就无限回环。
@@ -51,18 +50,18 @@ const config = defineConfig(({ command, mode }) => {
       // woff2 这类已压缩的不算)各出一份 .br 和 .gz,Nitro 的静态处理按请求的 Accept-Encoding
       // 直接发预压缩文件(br 优先),运行时零压缩开销。前面的 nginx 没开 gzip,压缩全靠这里。
       // SSR 出的 HTML 文档不在此列(不是静态文件),仍是不压缩的。
-      ...(command === 'build' && process.env.VITEST !== 'true'
+      ...(command === 'build' && process.env['VITEST'] !== 'true'
         ? [nitro({ compressPublicAssets: { brotli: true, gzip: true } })]
         : []),
       codeInspectorPlugin({
         bundler: 'vite',
-        dev: () => process.env.NODE_ENV === 'development' && process.env.VITEST !== 'true',
+        dev: () => process.env['NODE_ENV'] === 'development' && process.env['VITEST'] !== 'true',
       }),
       viteReact(),
       privateSourcemaps(root),
     ],
     server: {
-      port: Number(env.FRONTEND_DEV_PORT ?? 7621),
+      port: Number(env['FRONTEND_DEV_PORT'] ?? 7621),
       proxy: {
         '/api': {
           target: backend,

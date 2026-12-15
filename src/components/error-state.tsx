@@ -1,7 +1,6 @@
-import type { LinkProps } from '@tanstack/react-router'
 import { Button, LinkButton } from '@gedatou/cadenza-ui'
+import type { LinkProps } from '@tanstack/react-router'
 import { Link, useRouter } from '@tanstack/react-router'
-
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
@@ -24,10 +23,7 @@ export function ErrorState({ className, code, description, homeTo = '/', title }
       <h1 className='text-xl font-semibold'>{title}</h1>
       <p className='text-sm text-muted-foreground'>{description}</p>
       <div className='mt-3 flex gap-2'>
-        <Button
-          variant='outline'
-          onClick={() => router.history.back()}
-        >
+        <Button variant='outline' onClick={() => router.history.back()}>
           {t('action.goBack')}
         </Button>
         <LinkButton render={<Link to={homeTo} />}>{t('action.home')}</LinkButton>

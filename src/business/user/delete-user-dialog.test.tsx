@@ -23,7 +23,9 @@ beforeEach(() => {
       disconnect() {}
     },
   )
-  if (typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function') {
+  if (
+    typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function'
+  ) {
     Element.prototype.hasPointerCapture = vi.fn<() => boolean>(() => false)
     Element.prototype.releasePointerCapture = vi.fn<() => void>()
     Element.prototype.setPointerCapture = vi.fn<() => void>()
@@ -41,13 +43,7 @@ const target = { id: 'u1', username: 'ada' }
 
 describe('deleteUserDialog', () => {
   it('names the target user in the confirmation copy', () => {
-    render(
-      <DeleteUserDialog
-        open
-        user={target}
-        onOpenChange={() => {}}
-      />,
-    )
+    render(<DeleteUserDialog open user={target} onOpenChange={() => {}} />)
     expect(screen.getByText(/ada/)).toBeTruthy()
   })
 
@@ -55,12 +51,7 @@ describe('deleteUserDialog', () => {
     const onOpenChange = vi.fn<(open: boolean) => void>()
     const onDeleted = vi.fn<() => void>()
     render(
-      <DeleteUserDialog
-        open
-        user={target}
-        onDeleted={onDeleted}
-        onOpenChange={onOpenChange}
-      />,
+      <DeleteUserDialog open user={target} onDeleted={onDeleted} onOpenChange={onOpenChange} />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))

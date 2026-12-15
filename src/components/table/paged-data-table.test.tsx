@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 
-import type { PagedTableProps } from './pagination'
 import { DataTableEmpty } from '@gedatou/cadenza-ui'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PagedDataTable } from './paged-data-table'
+import type { PagedTableProps } from './pagination'
 
 class MockResizeObserver {
   observe() {}
@@ -13,7 +13,9 @@ class MockResizeObserver {
   disconnect() {}
 }
 
-interface Row { id: string }
+interface Row {
+  id: string
+}
 
 function renderTable(props: Partial<PagedTableProps<Row>>) {
   const onRetry = vi.fn<() => void>()
@@ -48,7 +50,7 @@ afterEach(() => {
 })
 
 describe('pagedDataTable', () => {
-  it('shows the caller\'s empty message when the request succeeded with no rows', () => {
+  it("shows the caller's empty message when the request succeeded with no rows", () => {
     renderTable({})
     expect(screen.getByText('Nothing here')).toBeTruthy()
     expect(screen.queryByText('Load failed')).toBeNull()

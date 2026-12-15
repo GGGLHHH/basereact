@@ -1,8 +1,7 @@
-import type { ChangeEvent } from 'react'
 import { Button, Spinner } from '@gedatou/cadenza-ui'
+import type { ChangeEvent } from 'react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-
 import { toast } from 'sonner'
 
 import { useMyProfile, useUpdateProfile, useUploadAvatar } from '@/api/profile'
@@ -55,8 +54,7 @@ export function ProfilePage() {
       }
       localUrlRef.current = nextUrl
       setAvatarContentId(updated.avatar_content_id ?? null)
-    }
-    catch (error) {
+    } catch (error) {
       // 失败:撤销这枚失败 URL,预览与 id 一起回退到选前状态。
       URL.revokeObjectURL(nextUrl)
       setPreview(prevPreview)
@@ -82,8 +80,7 @@ export function ProfilePage() {
           avatar_content_id: avatarContentId,
         })
         toast.success(t('profile.saved'))
-      }
-      catch (error) {
+      } catch (error) {
         toast.error(getErrorMessage(error))
       }
     },
@@ -103,19 +100,14 @@ export function ProfilePage() {
         <div className='mb-6 flex items-center gap-4'>
           <div className='relative'>
             <Avatar size='lg'>
-              <AvatarImage
-                src={preview ?? undefined}
-                alt={profile.display_name ?? ''}
-              />
+              <AvatarImage src={preview ?? undefined} alt={profile.display_name ?? ''} />
               <AvatarFallback>{nameInitials(profile.display_name)}</AvatarFallback>
             </Avatar>
-            {uploadAvatar.isPending
-              ? (
-                  <span className='absolute inset-0 flex items-center justify-center rounded-full bg-background/60'>
-                    <Spinner className='size-4' />
-                  </span>
-                )
-              : null}
+            {uploadAvatar.isPending ? (
+              <span className='absolute inset-0 flex items-center justify-center rounded-full bg-background/60'>
+                <Spinner className='size-4' />
+              </span>
+            ) : null}
           </div>
           <div className='flex flex-col gap-1'>
             <Button
@@ -127,14 +119,16 @@ export function ProfilePage() {
             >
               {t('profile.changeAvatar')}
             </Button>
-            <p className='text-xs text-muted-foreground'>{t('profile.avatarHint', { max: MAX_UPLOAD_MB })}</p>
+            <p className='text-xs text-muted-foreground'>
+              {t('profile.avatarHint', { max: MAX_UPLOAD_MB })}
+            </p>
           </div>
           <input
             ref={fileInputRef}
             type='file'
             accept='image/*'
             className='hidden'
-            onChange={(event) => {
+            onChange={event => {
               void onPickFile(event)
             }}
           />

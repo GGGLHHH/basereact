@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 
-import type { MyTenantView } from '@/generated/api-types'
 import { SidebarProvider } from '@gedatou/cadenza-ui'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BRAND } from '@/brand'
+import type { MyTenantView } from '@/generated/api-types'
 
 import { TeamSwitcher, TenantMenu } from './team-switcher'
 
@@ -77,7 +77,7 @@ describe('teamSwitcher (admin sidebar)', () => {
     expect(trigger).not.toBeNull()
     expect(trigger?.textContent).toContain('Default Org')
 
-    fireEvent.click(trigger as HTMLElement)
+    fireEvent.click(trigger!)
     fireEvent.click(await screen.findByRole('menuitemradio', { name: /Demo Org/ }))
 
     expect(h.mutate).toHaveBeenCalledTimes(1)
@@ -88,7 +88,7 @@ describe('teamSwitcher (admin sidebar)', () => {
     h.tenants = [tenant('t1', 'Default Org', true), tenant('t2', 'Demo Org')]
     renderSidebarSwitcher()
 
-    fireEvent.click(document.querySelector<HTMLElement>(TRIGGER) as HTMLElement)
+    fireEvent.click(document.querySelector<HTMLElement>(TRIGGER)!)
     fireEvent.click(await screen.findByRole('menuitemradio', { name: /Default Org/ }))
 
     expect(h.mutate).not.toHaveBeenCalled()
@@ -101,7 +101,7 @@ describe('teamSwitcher without a current marker', () => {
     h.tenants = [tenant('t1', 'Default Org'), tenant('t2', 'Demo Org')]
     renderSidebarSwitcher()
 
-    fireEvent.click(document.querySelector<HTMLElement>(TRIGGER) as HTMLElement)
+    fireEvent.click(document.querySelector<HTMLElement>(TRIGGER)!)
     fireEvent.click(await screen.findByRole('menuitemradio', { name: /Default Org/ }))
 
     expect(h.mutate.mock.calls[0]?.[0]).toBe('t1')
@@ -123,7 +123,7 @@ describe('tenantMenu (frontend header)', () => {
 
     const trigger = document.querySelector<HTMLElement>(TRIGGER)
     expect(trigger?.textContent).toContain('Default Org')
-    fireEvent.click(trigger as HTMLElement)
+    fireEvent.click(trigger!)
     fireEvent.click(await screen.findByRole('menuitemradio', { name: /Demo Org/ }))
 
     expect(h.mutate.mock.calls[0]?.[0]).toBe('t2')

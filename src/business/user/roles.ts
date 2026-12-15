@@ -1,4 +1,5 @@
 import type { AdminUserView, MemberView, Perm, RoleName } from '@/generated/api-types'
+import { objectKeys } from '@/lib/object-keys'
 
 // 角色闭集的显示名 key(Record<RoleName, …> 穷尽:后端加角色、前端不补这里 = 编译错,不会静默显示机器码)。
 // 平台角色走 users.roles.*,组织角色复用成员页的 members.roles.*。
@@ -10,7 +11,7 @@ export const ROLE_LABEL_KEYS = {
 } as const satisfies Record<RoleName, string>
 
 // 角色闭集的取值(给 URL search 的校验用),从上面的穷尽表派生,不手写第二份 union。
-export const ROLE_NAMES = Object.keys(ROLE_LABEL_KEYS) as [RoleName, ...RoleName[]]
+export const ROLE_NAMES = objectKeys(ROLE_LABEL_KEYS)
 
 // 哪些是平台角色(与后端 RoleName::scope 对齐;穷尽表,加角色必须表态)。
 const IS_PLATFORM_ROLE = {

@@ -1,5 +1,5 @@
-import type { ComponentType, ReactElement, Ref } from 'react'
 import { AnimateIcon } from '@gedatou/cadenza-icons'
+import type { ComponentType, ReactElement, Ref } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
 /**
@@ -17,18 +17,19 @@ import { useEffect, useRef, useState } from 'react'
  */
 export function PlayOnHover({ children }: { children: ReactElement }): ReactElement {
   return (
-    <AnimateIcon
-      animateOnHover
-      asChild
-    >
+    <AnimateIcon animateOnHover asChild>
       {children}
     </AnimateIcon>
   )
 }
 
 interface HostHoverIconProps {
-  icon: ComponentType<{ animate?: boolean, className?: string, ref?: Ref<SVGSVGElement> }>
-  className?: string
+  icon: ComponentType<{
+    animate?: boolean
+    className?: string | undefined
+    ref?: Ref<SVGSVGElement>
+  }>
+  className?: string | undefined
 }
 
 /**
@@ -57,11 +58,5 @@ export function HostHoverIcon({ icon: Icon, className }: HostHoverIconProps): Re
       host.removeEventListener('pointerleave', leave)
     }
   }, [])
-  return (
-    <Icon
-      animate={hovered}
-      className={className}
-      ref={ref}
-    />
-  )
+  return <Icon animate={hovered} className={className} ref={ref} />
 }

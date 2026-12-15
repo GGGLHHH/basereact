@@ -1,4 +1,3 @@
-import type { TenantView } from '@/generated/api-types'
 import {
   Button,
   Dialog,
@@ -18,6 +17,7 @@ import { useCreateTenant } from '@/api/tenants'
 import { FieldGroup } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
 import { clearServerError } from '@/components/form/server-error'
+import type { TenantView } from '@/generated/api-types'
 import { ApiErrorClass, getErrorMessage } from '@/lib/api-client'
 
 // 与后端同口径(CreateTenantRequest 文档):1-63 个小写字母 / 数字 / 连字符,不以连字符开头或结尾。
@@ -33,17 +33,14 @@ interface CreateTenantDialogProps {
 export function CreateTenantDialog({ open, onOpenChange, onCreated }: CreateTenantDialogProps) {
   const { t } = useTranslation('common')
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup>
         <DialogHeader>
           <DialogTitle>{t('tenants.create.title')}</DialogTitle>
           <DialogDescription>{t('tenants.create.description')}</DialogDescription>
         </DialogHeader>
         <CreateTenantForm
-          onCreated={(tenant) => {
+          onCreated={tenant => {
             onOpenChange(false)
             onCreated?.(tenant)
           }}
@@ -60,7 +57,7 @@ function CreateTenantForm({ onCreated }: { onCreated: (tenant: TenantView) => vo
   const schema = useMemo(
     () =>
       z.object({
-        name: z.string().refine((value) => {
+        name: z.string().refine(value => {
           const length = value.trim().length
           return length > 0 && length <= 100
         }, t('tenants.create.nameInvalid')),
@@ -76,14 +73,15 @@ function CreateTenantForm({ onCreated }: { onCreated: (tenant: TenantView) => vo
       let tenant: TenantView
       try {
         tenant = await create.mutateAsync({ name: value.name.trim(), slug: value.slug })
-      }
-      catch (error) {
+      } catch (error) {
         // 409 = slug 被占用(含已删除租户,slug 不复用):落在 slug 字段下。
         if (error instanceof ApiErrorClass && error.status === 409) {
           const message = t('tenants.create.slugTaken')
-          form.setFieldMeta('slug', prev => ({ ...prev, errorMap: { ...prev.errorMap, onServer: message } }))
-        }
-        else {
+          form.setFieldMeta('slug', prev => ({
+            ...prev,
+            errorMap: { ...prev.errorMap, onServer: message },
+          }))
+        } else {
           toast.error(getErrorMessage(error))
         }
         return
@@ -106,17 +104,18 @@ function CreateTenantForm({ onCreated }: { onCreated: (tenant: TenantView) => vo
             />
           )}
         </form.AppField>
-        <form.AppField
-          listeners={{ onChange: clearServerError }}
-          name='slug'
-        >
+        <form.AppField listeners={{ onChange: clearServerError }} name='slug'>
           {field => (
             <field.TextField
               autoCapitalize='none'
               autoComplete='off'
               className='font-mono'
               label={t('tenants.create.slug')}
-              labelEnd={<span className='text-xs text-muted-foreground'>{t('tenants.create.slugHint')}</span>}
+              labelEnd={
+                <span className='text-xs text-muted-foreground'>
+                  {t('tenants.create.slugHint')}
+                </span>
+              }
               placeholder={t('tenants.create.slugPlaceholder')}
               required
               spellCheck={false}
@@ -127,7 +126,9 @@ function CreateTenantForm({ onCreated }: { onCreated: (tenant: TenantView) => vo
       <DialogFooter>
         <DialogClose render={<Button variant='outline' />}>{t('action.cancel')}</DialogClose>
         <form.AppForm>
-          <form.SubmitButton pendingLabel={t('action.saving')}>{t('tenants.create.submit')}</form.SubmitButton>
+          <form.SubmitButton pendingLabel={t('action.saving')}>
+            {t('tenants.create.submit')}
+          </form.SubmitButton>
         </form.AppForm>
       </DialogFooter>
     </form>

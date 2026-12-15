@@ -1,5 +1,3 @@
-import type { AuthEvent } from './types'
-
 import { ScrollArea } from '@gedatou/cadenza-ui'
 import { useTranslation } from 'react-i18next'
 
@@ -8,10 +6,11 @@ import { cn } from '@/lib/utils'
 
 import { hms } from './format'
 import { EVENT_META, TONE_GLYPH, TONE_VAR } from './palette'
+import type { AuthEvent } from './types'
 
 const CAP = 40
 
-function TapeRow({ e, fresh }: { e: AuthEvent, fresh: boolean }) {
+function TapeRow({ e, fresh }: { e: AuthEvent; fresh: boolean }) {
   const { t } = useTranslation('common')
   const meta = EVENT_META[e.eventType]
   const tone = TONE_VAR[meta.tone]
@@ -24,19 +23,13 @@ function TapeRow({ e, fresh }: { e: AuthEvent, fresh: boolean }) {
       )}
       style={fresh ? { ['--flash' as string]: tone } : undefined}
     >
-      <span
-        className='text-center'
-        style={{ color: tone }}
-      >
+      <span className='text-center' style={{ color: tone }}>
         {TONE_GLYPH[meta.tone]}
       </span>
       <span className='text-muted-foreground tabular-nums'>{hms(e.occurredAt)}</span>
       {/* label 占位不缩,actor 溢出才截 —— 谁在做什么一眼可读,原因留给下方表格。 */}
       <span className='flex min-w-0 items-baseline gap-1.5'>
-        <span
-          className='shrink-0'
-          style={{ color: tone }}
-        >
+        <span className='shrink-0' style={{ color: tone }}>
           {t(meta.labelKey)}
         </span>
         <span className='min-w-0 truncate text-foreground/70'>{e.actor ?? '—'}</span>
@@ -78,29 +71,30 @@ export function EventTape({
           className='flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-[0.7rem] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
           aria-pressed={!paused}
         >
-          {!paused && connected
-            ? (
-                <span className='relative flex size-2'>
-                  <span className='absolute inline-flex size-full animate-ping rounded-full bg-auth-success opacity-70 motion-reduce:hidden' />
-                  <span className='relative inline-flex size-2 rounded-full bg-auth-success' />
-                </span>
-              )
-            : (
-                <span className={cn('size-2 rounded-full bg-muted-foreground', !paused && 'motion-safe:animate-pulse')} />
+          {!paused && connected ? (
+            <span className='relative flex size-2'>
+              <span className='absolute inline-flex size-full animate-ping rounded-full bg-auth-success opacity-70 motion-reduce:hidden' />
+              <span className='relative inline-flex size-2 rounded-full bg-auth-success' />
+            </span>
+          ) : (
+            <span
+              className={cn(
+                'size-2 rounded-full bg-muted-foreground',
+                !paused && 'motion-safe:animate-pulse',
               )}
+            />
+          )}
           {paused
             ? t('authLog.tape.paused')
-            : connected ? t('authLog.tape.live') : t('authLog.tape.connecting')}
+            : connected
+              ? t('authLog.tape.live')
+              : t('authLog.tape.connecting')}
         </button>
       </CardHeader>
 
       <ScrollArea className='min-h-0 flex-1'>
         {rows.map(e => (
-          <TapeRow
-            key={e.id}
-            e={e}
-            fresh={e.id === freshId}
-          />
+          <TapeRow key={e.id} e={e} fresh={e.id === freshId} />
         ))}
       </ScrollArea>
 

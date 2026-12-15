@@ -3,6 +3,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { defined } from '@/lib/defined'
+
 import { AutoFitDataTable } from './auto-fit-data-table'
 
 // 自适应高度靠 ResizeObserver + getBoundingClientRect 驱动,happy-dom 两者都不真量。
@@ -21,7 +23,7 @@ class MockResizeObserver {
 }
 
 const ITEMS = [{ id: '1', name: 'Ada' }]
-const COLUMNS = [{ id: 'name', header: 'Name', cell: (item: typeof ITEMS[number]) => item.name }]
+const COLUMNS = [{ id: 'name', header: 'Name', cell: (item: (typeof ITEMS)[number]) => item.name }]
 
 beforeEach(() => {
   observed.length = 0
@@ -40,7 +42,7 @@ function countObservedFor(maxHeight?: number): number {
       aria-label='Widgets'
       columns={COLUMNS}
       items={ITEMS}
-      maxHeight={maxHeight}
+      {...defined({ maxHeight })}
     />,
   )
   // 渲染确实发生了,计数才有意义。

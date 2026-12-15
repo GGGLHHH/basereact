@@ -15,8 +15,7 @@ export function num(n: number): string {
 
 /** 毫秒:<10 保留一位小数,其余取整;没有样本显示 "—"。 */
 export function ms(v: number | null | undefined): string {
-  if (v == null)
-    return '—'
+  if (v == null) return '—'
   return v < 10 ? `${v.toFixed(1)} ms` : `${NUM.format(Math.round(v))} ms`
 }
 
@@ -25,8 +24,7 @@ export function pct(x: number, digits = 1): string {
 }
 
 export function bytes(n: number | null | undefined): string {
-  if (n == null)
-    return '—'
+  if (n == null) return '—'
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
   let v = n
   let i = 0
@@ -43,12 +41,9 @@ export function duration(secs: number): string {
   const d = Math.floor(s / 86400)
   const h = Math.floor((s % 86400) / 3600)
   const m = Math.floor((s % 3600) / 60)
-  if (d > 0)
-    return `${d}d ${h}h`
-  if (h > 0)
-    return `${h}h ${m}m`
-  if (m > 0)
-    return `${m}m ${s % 60}s`
+  if (d > 0) return `${d}d ${h}h`
+  if (h > 0) return `${h}h ${m}m`
+  if (m > 0) return `${m}m ${s % 60}s`
   return `${s}s`
 }
 

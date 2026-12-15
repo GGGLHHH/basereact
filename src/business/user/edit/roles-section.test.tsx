@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 
-import type { AdminUserView, RoleView } from '@/generated/api-types'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { AdminUserView, RoleView } from '@/generated/api-types'
 
 import { RolesSection } from './roles-section'
 
@@ -62,7 +62,9 @@ beforeEach(() => {
       disconnect() {}
     },
   )
-  if (typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function') {
+  if (
+    typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function'
+  ) {
     Element.prototype.hasPointerCapture = vi.fn<() => boolean>(() => false)
     Element.prototype.releasePointerCapture = vi.fn<() => void>()
     Element.prototype.setPointerCapture = vi.fn<() => void>()
@@ -77,7 +79,7 @@ afterEach(() => {
 })
 
 describe('rolesSection', () => {
-  it('seeds the user\'s current roles by mapping names to catalog labels', () => {
+  it("seeds the user's current roles by mapping names to catalog labels", () => {
     render(<RolesSection user={fakeUser({ roles: ['admin'] })} />)
     // roles:['admin'] (name) → catalog id r-admin → label 'Admin' shown in the trigger.
     expect(screen.getByText('Admin')).toBeTruthy()

@@ -18,20 +18,17 @@ export function AdminNoTenantPage() {
 
   function handleLogout() {
     // 同 NavUser:成功后的清理和跳转由 useLogout 负责;失败时会话还在,留在原页说明原因。
-    logout.mutate(undefined, { onError: error => toast.error(getErrorMessage(error)) })
+    logout.mutate(undefined, {
+      onError: error => {
+        toast.error(getErrorMessage(error))
+      },
+    })
   }
 
   return (
     <div className='flex min-h-svh items-center justify-center p-6'>
-      <NoTenantView
-        soft
-        onEntered={() => void navigate({ to: '/admin/home' })}
-      >
-        <Button
-          variant='outline'
-          disabled={logout.isPending}
-          onClick={handleLogout}
-        >
+      <NoTenantView soft onEntered={() => void navigate({ to: '/admin/home' })}>
+        <Button variant='outline' disabled={logout.isPending} onClick={handleLogout}>
           {t('action.logout')}
         </Button>
       </NoTenantView>

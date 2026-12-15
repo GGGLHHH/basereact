@@ -1,13 +1,13 @@
-import type { StaticDataRouteOption } from '@tanstack/react-router'
-import type { AdminMenuEntry, MenuSourceRoute } from './route-menu'
 import { BlocksIcon, HouseIcon } from '@gedatou/cadenza-icons'
 import { QueryClient } from '@tanstack/react-query'
-
+import type { StaticDataRouteOption } from '@tanstack/react-router'
 import { createMemoryHistory, createRouter, isRedirect } from '@tanstack/react-router'
 import i18next from 'i18next'
 import { describe, expect, it } from 'vitest'
 
-import { routeTree } from '../routeTree.gen'
+import { routeTree } from '@/routeTree.gen'
+
+import type { AdminMenuEntry, MenuSourceRoute } from './route-menu'
 import { buildAdminMenu, findMenuEntry, pickActiveMenuUrl } from './route-menu'
 
 // 假体是纯对象字面量,直接满足 Record<string, MenuSourceRoute>,零 cast;
@@ -25,7 +25,7 @@ function collectUrls<TPath extends string>(entries: AdminMenuEntry<TPath>[]): TP
 }
 
 const routesById = {
-  '__root__': route(''),
+  __root__: route(''),
   '/': route('/', { menuTitleKey: 'titles.home', titleKey: 'titles.home' }),
   '/admin': route('/admin', { hideInMenu: true, titleKey: 'titles.admin' }),
   '/admin/_shell': route('/admin'),
@@ -69,7 +69,7 @@ describe('buildAdminMenu with the real route tree', () => {
   ])
 
   it('exposes the full nested tree of admin pages that declare menu titles', () => {
-    expect(collectUrls(groups.flatMap(group => group.entries))).toEqual([
+    expect(collectUrls(groups.flatMap(group => group.entries))).toStrictEqual([
       '/admin/home',
       '/admin/auth-log',
       '/admin/monitoring',
@@ -89,12 +89,12 @@ describe('buildAdminMenu with the real route tree', () => {
     const nested = groups
       .flatMap(group => group.entries)
       .find(entry => entry.url === '/admin/nested')
-    expect(nested?.children.map(child => child.url)).toEqual([
+    expect(nested?.children.map(child => child.url)).toStrictEqual([
       '/admin/nested/overview',
       '/admin/nested/reports',
     ])
     const reports = nested?.children.find(child => child.url === '/admin/nested/reports')
-    expect(reports?.children.map(child => child.url)).toEqual([
+    expect(reports?.children.map(child => child.url)).toStrictEqual([
       '/admin/nested/reports/daily',
       '/admin/nested/reports/regions',
     ])
@@ -197,8 +197,11 @@ describe('buildAdminMenu with the real route tree', () => {
   })
 
   it('groups top-level pages, Admin (home first) before Demo', () => {
-    expect(groups.map(group => group.labelKey)).toEqual(['menuGroups.admin', 'menuGroups.demo'])
-    expect(groups[0].entries[0]).toMatchObject({
+    expect(groups.map(group => group.labelKey)).toStrictEqual([
+      'menuGroups.admin',
+      'menuGroups.demo',
+    ])
+    expect(groups[0]!.entries[0]).toMatchObject({
       icon: HouseIcon,
       labelKey: 'titles.adminHome',
       url: '/admin/home',
@@ -210,24 +213,30 @@ describe('buildAdminMenu with the real route tree', () => {
   it('declares menu nodes with children as groups that redirect to their first child', () => {
     const flatten = (entries: AdminMenuEntry[]): AdminMenuEntry[] =>
       entries.flatMap(entry => [entry, ...flatten(entry.children)])
-    const parents = flatten(groups.flatMap(group => group.entries)).filter(entry => entry.children.length > 0)
+    const parents = flatten(groups.flatMap(group => group.entries)).filter(
+      entry => entry.children.length > 0,
+    )
     // 结构化最小类型(同 route-menu.ts 的 MenuSourceRoute):直接 Object.values(routesById)
     // 会塌成 any。beforeLoad 收 never:只调它看抛不抛 redirect,不关心参数。
-    const byId: Record<string, {
-      fullPath: string
-      options: { beforeLoad?: (context: never) => unknown, staticData?: StaticDataRouteOption }
-    }> = { ...router.routesById }
+    const byId: Record<
+      string,
+      {
+        fullPath: string
+        options: { beforeLoad?: (context: never) => unknown; staticData?: StaticDataRouteOption }
+      }
+    > = { ...router.routesById }
     const routes = Object.values(byId)
-    const declared = routes.filter(route => route.options.staticData?.isGroup === true).map(route => route.fullPath)
-    expect([...declared].sort()).toEqual(parents.map(entry => entry.url).sort())
+    const declared = routes
+      .filter(candidate => candidate.options.staticData?.isGroup === true)
+      .map(candidate => candidate.fullPath)
+    expect([...declared].sort()).toStrictEqual(parents.map(entry => entry.url).sort())
 
     for (const parent of parents) {
-      const index = routes.find(route => route.fullPath === `${parent.url}/`)
+      const index = routes.find(candidate => candidate.fullPath === `${parent.url}/`)
       let thrown: unknown
       try {
         index?.options.beforeLoad?.({} as never)
-      }
-      catch (error) {
+      } catch (error) {
         thrown = error
       }
       expect(isRedirect(thrown) ? thrown.options.to : undefined).toBe(parent.children[0]?.url)
@@ -235,10 +244,9 @@ describe('buildAdminMenu with the real route tree', () => {
   })
 
   it('finds a menu entry with its subtree by url', () => {
-    expect(findMenuEntry(groups, '/admin/nested/reports')?.children.map(child => child.url)).toEqual([
-      '/admin/nested/reports/daily',
-      '/admin/nested/reports/regions',
-    ])
+    expect(
+      findMenuEntry(groups, '/admin/nested/reports')?.children.map(child => child.url),
+    ).toStrictEqual(['/admin/nested/reports/daily', '/admin/nested/reports/regions'])
     expect(findMenuEntry(groups, '/admin/login')).toBeUndefined()
   })
 })
@@ -250,19 +258,22 @@ describe('buildAdminMenu', () => {
     // 这些 fixture 都是单段叶子,互不为前缀,全为顶层。
     const urls = groups.flatMap(group => group.entries.map(entry => entry.url))
     // login(仅 titleKey)、hidden(hideInMenu)、首页(非 /admin)都不进。
-    expect(urls).toEqual(['/admin/first', '/admin/widgets', '/admin/ungrouped'])
+    expect(urls).toStrictEqual(['/admin/first', '/admin/widgets', '/admin/ungrouped'])
   })
 
   it('groups by staticData.group and sorts by order', () => {
-    expect(groups.map(group => group.labelKey)).toEqual([
+    expect(groups.map(group => group.labelKey)).toStrictEqual([
       'menuGroups.admin',
       'menuGroups.general',
     ])
-    expect(groups[0].entries.map(entry => entry.url)).toEqual(['/admin/first', '/admin/widgets'])
+    expect(groups[0]!.entries.map(entry => entry.url)).toStrictEqual([
+      '/admin/first',
+      '/admin/widgets',
+    ])
   })
 
   it('keeps icon and translation key on entries', () => {
-    const widgets = groups[0].entries.find(entry => entry.url === '/admin/widgets')
+    const widgets = groups[0]!.entries.find(entry => entry.url === '/admin/widgets')
     expect(widgets?.icon).toBe(BlocksIcon)
     expect(widgets?.labelKey).toBe('titles.adminWidgets')
   })
@@ -319,10 +330,10 @@ describe('buildAdminMenu nesting', () => {
 
   it('attaches each route to its nearest menu ancestor, / boundary aware', () => {
     const roots = groups.flatMap(group => group.entries)
-    expect(roots.map(entry => entry.url)).toEqual(['/admin/section', '/admin/section-two'])
+    expect(roots.map(entry => entry.url)).toStrictEqual(['/admin/section', '/admin/section-two'])
     const section = roots.find(entry => entry.url === '/admin/section')
-    expect(section?.children.map(child => child.url)).toEqual(['/admin/section/child'])
-    expect(section?.children[0].children.map(child => child.url)).toEqual([
+    expect(section?.children.map(child => child.url)).toStrictEqual(['/admin/section/child'])
+    expect(section?.children[0]!.children.map(child => child.url)).toStrictEqual([
       '/admin/section/child/leaf',
     ])
   })

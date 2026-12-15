@@ -82,17 +82,9 @@ describe('tanStack app form fields', () => {
       })
 
       return (
-        <form
-          {...formProps(form)}
-          data-testid='demo'
-        >
+        <form {...formProps(form)} data-testid='demo'>
           <form.AppField name='email'>
-            {field => (
-              <field.TextField
-                label='Email'
-                type='email'
-              />
-            )}
+            {field => <field.TextField label='Email' type='email' />}
           </form.AppField>
         </form>
       )
@@ -285,11 +277,7 @@ describe('tanStack app form fields', () => {
 
       return (
         <form.AppForm>
-          <form.SubmitButton
-            pending
-            pendingLabel='Saving'
-            type='submit'
-          >
+          <form.SubmitButton pending pendingLabel='Saving' type='submit'>
             Save
           </form.SubmitButton>
         </form.AppForm>
@@ -354,7 +342,7 @@ describe('tanStack app form fields', () => {
     // 否则浏览器按原生表单提交(GET,字段值进地址栏 —— 登录表单的话就是密码)。
     const container = document.createElement('div')
     container.innerHTML = renderToString(<DemoForm />)
-    document.body.appendChild(container)
+    document.body.append(container)
     expect(container.querySelector('button')?.hasAttribute('disabled')).toBe(true)
 
     // 水合完成后恢复可点。
@@ -392,7 +380,7 @@ describe('tanStack app form fields', () => {
     // 那时 DOM 里有值,受控输入的 state 还是初始值 —— 不接回来就是「看着填了,提交却报必填」。
     const container = document.createElement('div')
     container.innerHTML = renderToString(<DemoForm />)
-    document.body.appendChild(container)
+    document.body.append(container)
     const input = container.querySelector('input')
     if (input === null) {
       throw new Error('server markup should contain the input')
@@ -423,10 +411,7 @@ describe('tanStack app form fields', () => {
       return (
         <form.AppField name='password'>
           {field => (
-            <field.PasswordField
-              label='Password'
-              toggleLabel='Toggle password visibility'
-            />
+            <field.PasswordField label='Password' toggleLabel='Toggle password visibility' />
           )}
         </form.AppField>
       )

@@ -44,7 +44,12 @@ function setup(pathname = '/admin/widgets') {
   queryClient.setQueryData(queryKeys.admin.auth.me(), { id: 'u1' })
   const invalidate = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
   const navigate = vi.fn<(options: { to: string }) => Promise<void>>().mockResolvedValue(undefined)
-  h.router = { invalidate, navigate, options: { context: { queryClient } }, state: { location: { pathname } } }
+  h.router = {
+    invalidate,
+    navigate,
+    options: { context: { queryClient } },
+    state: { location: { pathname } },
+  }
   const hook = renderHook(() => useSessionSync())
   return { hook, invalidate, navigate, queryClient }
 }
@@ -120,10 +125,14 @@ describe('session sync across tabs', () => {
     // 老格式 / 未知 reason 都不认。
     otherTab().postMessage({ reason: 'exploded', senderId: 'other-tab', type: 'session-changed' })
     otherTab().postMessage({ senderId: 'other-tab', tenantId: 't2', type: 'tenant-changed' })
-    await new Promise(resolve => setTimeout(resolve, 20))
+    await new Promise(resolve => {
+      setTimeout(resolve, 20)
+    })
     expect(invalidate).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
-    expect(queryClient.getQueryData(queryKeys.widgets.list())).toEqual({ items: ['tenant-a-row'] })
+    expect(queryClient.getQueryData(queryKeys.widgets.list())).toStrictEqual({
+      items: ['tenant-a-row'],
+    })
     hook.unmount()
   })
 
@@ -139,10 +148,14 @@ describe('session sync across tabs', () => {
     broadcastSessionChanged('logout')
 
     await waitFor(() => expect(fence).toHaveLength(3))
-    await new Promise(resolve => setTimeout(resolve, 20))
+    await new Promise(resolve => {
+      setTimeout(resolve, 20)
+    })
     expect(invalidate).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
-    expect(queryClient.getQueryData(queryKeys.widgets.list())).toEqual({ items: ['tenant-a-row'] })
+    expect(queryClient.getQueryData(queryKeys.widgets.list())).toStrictEqual({
+      items: ['tenant-a-row'],
+    })
     hook.unmount()
   })
 
@@ -151,7 +164,9 @@ describe('session sync across tabs', () => {
     hook.unmount()
 
     fromOtherTab('tenant-switched')
-    await new Promise(resolve => setTimeout(resolve, 20))
+    await new Promise(resolve => {
+      setTimeout(resolve, 20)
+    })
     expect(invalidate).not.toHaveBeenCalled()
   })
 

@@ -1,5 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { LinkProps } from '@tanstack/react-router'
+import { useRouter } from '@tanstack/react-router'
+
 import type {
   ChangePasswordRequest,
   DeleteMeRequest,
@@ -7,11 +10,6 @@ import type {
   RegisterRequest,
   UserResponse,
 } from '@/generated/api-types'
-import type { SessionExit } from '@/lib/session-sync'
-
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
-
 import {
   adminGetMe as adminGetMeApi,
   adminLogin as adminLoginApi,
@@ -28,6 +26,7 @@ import {
 } from '@/generated/client'
 import { AUTH_PROBE_HEADER, SOFT_AUTH_HEADER } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
+import type { SessionExit } from '@/lib/session-sync'
 import { broadcastSessionChanged, leaveEndedSession, refreshSession } from '@/lib/session-sync'
 
 // ---- admin surface (admin/auth/*) ----
@@ -78,7 +77,7 @@ export function useLogin() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (request: LoginRequest) => loginApi({ body: request }),
-    onSuccess: (user) => {
+    onSuccess: user => {
       // 同 useAdminLogin:换了账号 / 组织,先清空全部缓存,再种本次登录的 me。
       queryClient.clear()
       queryClient.setQueryData(queryKeys.auth.me(), user)
@@ -97,7 +96,7 @@ const myTenantsQueryOptions = queryOptions({
 
 // soft:软探测(SOFT_AUTH_HEADER)—— 给可能被匿名访问的页面(如 /403)用,401 只报错,
 // 不走刷新梯、不跳登录页。与常规版共用同一份缓存。
-export function useMyTenants(options?: { enabled?: boolean, soft?: boolean }) {
+export function useMyTenants(options?: { enabled?: boolean; soft?: boolean | undefined }) {
   return useQuery({
     ...myTenantsQueryOptions,
     ...(options?.soft === true
@@ -143,8 +142,7 @@ export async function frontendLandingAfterLogin(
   try {
     const tenants = await queryClient.query(myTenantsQueryOptions)
     return tenants.length === 0 ? FRONTEND_NO_TENANT : FRONTEND_HOME
-  }
-  catch {
+  } catch {
     return FRONTEND_HOME
   }
 }
@@ -153,7 +151,7 @@ export function useRegister() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (request: RegisterRequest) => registerApi({ body: request }),
-    onSuccess: (user) => {
+    onSuccess: user => {
       queryClient.setQueryData(queryKeys.auth.me(), user)
       // 注册成功即登录(后端写 auth cookie):同登录,通知其他标签页。
       broadcastSessionChanged('login')
@@ -176,7 +174,7 @@ function useLeaveSession(to?: SessionExit): () => Promise<void> {
 }
 
 /** 登出。成功后离开当前页:默认回所在 surface 的登录页,前台这类要留在公开页的给 `to`。失败时会话还在,不跳转。 */
-export function useLogout({ to }: { to?: SessionExit } = {}) {
+export function useLogout({ to }: { to?: SessionExit | undefined } = {}) {
   return useMutation({ mutationFn: () => logoutApi({}), onSuccess: useLeaveSession(to) })
 }
 

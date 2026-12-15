@@ -1,9 +1,16 @@
-import type { TenantRoleName } from '@/generated/api-types'
 import { Checkbox } from '@gedatou/cadenza-ui'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/field'
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from '@/components/field'
+import type { TenantRoleName } from '@/generated/api-types'
 
 import { sortTenantRoles, TENANT_ROLE_LABEL_KEYS, TENANT_ROLES } from './tenant-roles'
 
@@ -12,7 +19,7 @@ interface TenantRoleCheckboxesProps {
   onValueChange: (roles: TenantRoleName[]) => void
   onBlur?: () => void
   /** 已过门禁的错误(调用方用 cadenza-form 的 fieldErrors 取)。 */
-  errors?: Array<{ message?: string } | undefined>
+  errors?: ({ message?: string } | undefined)[] | undefined
   disabled?: boolean
 }
 
@@ -23,7 +30,13 @@ interface TenantRoleCheckboxesProps {
  * 布局按 writing-cadenza-forms 的「Checkbox 多选组」:FieldSet + FieldLegend(required 走
  * legend 的 prop),错误挂在组级;id 用 useId 前缀,同页多个实例不撞。
  */
-export function TenantRoleCheckboxes({ value, onValueChange, onBlur, errors, disabled }: TenantRoleCheckboxesProps) {
+export function TenantRoleCheckboxes({
+  value,
+  onValueChange,
+  onBlur,
+  errors,
+  disabled,
+}: TenantRoleCheckboxesProps) {
   const { t } = useTranslation('common')
   const id = useId()
   const errorId = `${id}-error`
@@ -31,18 +44,12 @@ export function TenantRoleCheckboxes({ value, onValueChange, onBlur, errors, dis
 
   return (
     <FieldSet data-invalid={invalid || undefined}>
-      <FieldLegend
-        required
-        variant='label'
-      >
+      <FieldLegend required variant='label'>
         {t('members.roles.legend')}
       </FieldLegend>
       <FieldGroup className='gap-2'>
         {TENANT_ROLES.map(role => (
-          <Field
-            key={role}
-            orientation='horizontal'
-          >
+          <Field key={role} orientation='horizontal'>
             <Checkbox
               aria-describedby={errorId}
               aria-invalid={invalid}
@@ -50,7 +57,7 @@ export function TenantRoleCheckboxes({ value, onValueChange, onBlur, errors, dis
               disabled={disabled}
               id={`${id}-${role}`}
               onBlur={onBlur}
-              onCheckedChange={(checked) => {
+              onCheckedChange={checked => {
                 onValueChange(
                   checked ? sortTenantRoles([...value, role]) : value.filter(r => r !== role),
                 )
@@ -60,10 +67,7 @@ export function TenantRoleCheckboxes({ value, onValueChange, onBlur, errors, dis
           </Field>
         ))}
       </FieldGroup>
-      <FieldError
-        errors={errors}
-        id={errorId}
-      />
+      <FieldError errors={errors} id={errorId} />
     </FieldSet>
   )
 }

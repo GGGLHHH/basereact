@@ -31,14 +31,18 @@ describe('normalizeLocale', () => {
 
 describe('negotiateLocale', () => {
   it('prefers the language the user picked over the browser languages', () => {
-    expect(negotiateLocale({
-      acceptLanguage: 'en-US,en;q=0.9',
-      cookie: `theme=dark; ${LOCALE_COOKIE}=zh-CN; other=1`,
-    })).toBe('zh-CN')
+    expect(
+      negotiateLocale({
+        acceptLanguage: 'en-US,en;q=0.9',
+        cookie: `theme=dark; ${LOCALE_COOKIE}=zh-CN; other=1`,
+      }),
+    ).toBe('zh-CN')
   })
 
   it('ignores an unsupported cookie value', () => {
-    expect(negotiateLocale({ acceptLanguage: 'zh-CN', cookie: `${LOCALE_COOKIE}=klingon` })).toBe('zh-CN')
+    expect(negotiateLocale({ acceptLanguage: 'zh-CN', cookie: `${LOCALE_COOKIE}=klingon` })).toBe(
+      'zh-CN',
+    )
   })
 
   it('takes the best supported browser language, not just the first one', () => {

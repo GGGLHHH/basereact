@@ -1,4 +1,5 @@
 import type { ClientErrorKind, ClientErrorReport } from '@/generated/api-types'
+import { defined } from '@/lib/defined'
 
 /**
  * 前端错误上报:把浏览器里的未捕获异常、没人处理的 Promise 拒绝、路由错误边界接住的渲染错误
@@ -25,14 +26,11 @@ export const MAX_MESSAGE_CHARS = 1000
 export const MAX_STACK_CHARS = 4000
 const MAX_SHORT_CHARS = 300
 
-const RELEASE_ENV = import.meta.env.VITE_APP_RELEASE as string | undefined
+const RELEASE_ENV = import.meta.env.VITE_APP_RELEASE
 const RELEASE = RELEASE_ENV != null && RELEASE_ENV !== '' ? RELEASE_ENV : undefined
 
 // 跨域脚本出错时浏览器只给 "Script error.",没有任何可用信息。
-const NOISE = [
-  /ResizeObserver loop/i,
-  /^Script error\.?$/i,
-]
+const NOISE = [/ResizeObserver loop/i, /^Script error\.?$/i]
 const EXTENSION_URL = /(?:chrome|moz|safari(?:-web)?)-extension:\/\//i
 
 export interface Sender {
@@ -44,15 +42,15 @@ export interface Sender {
 
 /** 截断(按码点切,别切开代理对:半个代理对的 JSON 后端解析不了)。 */
 function clip(s: string, max: number): string {
-  if (s.length <= max)
-    return s
-  return `${Array.from(s.slice(0, max * 2)).slice(0, max).join('')}…`
+  if (s.length <= max) return s
+  return `${Array.from(s.slice(0, max * 2))
+    .slice(0, max)
+    .join('')}…`
 }
 
 /** 调用栈的栈顶帧:Chrome 第一行是消息,帧是 "    at …";Firefox / Safari 每行都是 "函数@地址"。 */
 export function topFrame(stack?: string): string {
-  if (stack == null)
-    return ''
+  if (stack == null) return ''
   const lines = stack.split('\n')
   return (lines.find(l => /^\s*at\s/.test(l)) ?? lines.find(l => l.includes('@')) ?? '').trim()
 }
@@ -65,15 +63,14 @@ function takeBatch(queue: ClientErrorReport[]): ClientErrorReport[] {
   let bytes = '{"errors":[]}'.length
   for (const item of queue) {
     const n = encoder.encode(JSON.stringify(item)).length + 1
-    if (batch.length >= MAX_BATCH || (batch.length > 0 && bytes + n > MAX_BODY_BYTES))
-      break
+    if (batch.length >= MAX_BATCH || (batch.length > 0 && bytes + n > MAX_BODY_BYTES)) break
     batch.push(item)
     bytes += n
   }
   return batch
 }
 
-function describe(error: unknown): { message: string, stack?: string } {
+function describe(error: unknown): { message: string; stack?: string | undefined } {
   if (error instanceof Error) {
     return { message: error.message || error.name, stack: error.stack }
   }
@@ -82,8 +79,7 @@ function describe(error: unknown): { message: string, stack?: string } {
   }
   try {
     return { message: JSON.stringify(error) ?? String(error) }
-  }
-  catch {
+  } catch {
     return { message: String(error) }
   }
 }
@@ -103,38 +99,33 @@ export function createErrorReporter(sender: Sender, page: () => string, release 
       const batch = takeBatch(queue)
       queue = queue.slice(batch.length)
       const body = JSON.stringify({ errors: batch })
-      if (useBeacon)
-        sender.beacon(body)
-      else
-        sender.send(body)
+      if (useBeacon) sender.beacon(body)
+      else sender.send(body)
     }
   }
 
   function report(kind: ClientErrorKind, error: unknown, source?: string) {
     const { message, stack } = describe(error)
-    if (NOISE.some(re => re.test(message)))
-      return
+    if (NOISE.some(re => re.test(message))) return
     // 只看出错的位置(脚本地址 / 栈顶):扩展常包装 addEventListener、fetch,本站的错误栈中间也会夹着扩展的帧
     const top = topFrame(stack)
-    if (EXTENSION_URL.test(source ?? '') || EXTENSION_URL.test(top))
-      return
+    if (EXTENSION_URL.test(source ?? '') || EXTENSION_URL.test(top)) return
     const fingerprint = `${kind}|${message}|${top}`
-    if (seen.has(fingerprint) || reported >= MAX_PER_PAGE)
-      return
+    if (seen.has(fingerprint) || reported >= MAX_PER_PAGE) return
     seen.add(fingerprint)
     reported += 1
     queue.push({
       kind,
       message: clip(message, MAX_MESSAGE_CHARS),
-      stack: stack == null ? undefined : clip(stack, MAX_STACK_CHARS),
-      source: source == null ? undefined : clip(source, MAX_SHORT_CHARS),
       page: clip(page(), MAX_SHORT_CHARS),
-      release,
+      ...defined({
+        stack: stack == null ? undefined : clip(stack, MAX_STACK_CHARS),
+        source: source == null ? undefined : clip(source, MAX_SHORT_CHARS),
+        release,
+      }),
     })
-    if (queue.length >= MAX_BATCH)
-      flush()
-    else
-      timer ??= setTimeout(flush, FLUSH_DELAY_MS)
+    if (queue.length >= MAX_BATCH) flush()
+    else timer ??= setTimeout(flush, FLUSH_DELAY_MS)
   }
 
   return { report, flush }
@@ -147,17 +138,19 @@ function sendFetch(body: string) {
     body,
     keepalive: true,
     credentials: 'same-origin',
-  }).catch(() => {})
+  }).catch(() => {
+    // 上报自己失败不再上报,也没人能处理。
+  })
 }
 
 const browserSender: Sender = {
   send: sendFetch,
-  beacon: (body) => {
+  beacon: body => {
     // 少数 WebView 没有 sendBeacon;额度满了它返回 false。两种情况都退回 keepalive 的 fetch。
-    const sent = typeof navigator.sendBeacon === 'function'
-      && navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'application/json' }))
-    if (!sent)
-      sendFetch(body)
+    const sent =
+      typeof navigator.sendBeacon === 'function' &&
+      navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'application/json' }))
+    if (!sent) sendFetch(body)
   },
 }
 
@@ -175,8 +168,11 @@ export function reportClientError(kind: ClientErrorKind, error: unknown, source?
 
 /** 挂全局监听(客户端调一次),返回卸载函数。 */
 export function installErrorReporting(): () => void {
-  if (!enabled() || reporter != null)
-    return () => {}
+  if (!enabled() || reporter != null) {
+    return () => {
+      // 没挂监听,没有要卸的。
+    }
+  }
   const r = createErrorReporter(browserSender, () => window.location.pathname)
   reporter = r
   const onError = (e: ErrorEvent) => {
@@ -188,8 +184,7 @@ export function installErrorReporting(): () => void {
   const onHide = () => r.flush(true)
   // 手机上切到后台后常被系统直接杀掉、收不到 pagehide:页面一隐藏就先发
   const onVisibility = () => {
-    if (document.visibilityState === 'hidden')
-      r.flush(true)
+    if (document.visibilityState === 'hidden') r.flush(true)
   }
   window.addEventListener('error', onError)
   window.addEventListener('unhandledrejection', onRejection)

@@ -44,7 +44,7 @@ export interface PagedTableControls {
 export type PagedTableProps<T> = PagedTableState<T> & PagedTableControls
 
 interface PagedQuery<T> {
-  data: { items: T[], page_info: PageInfo } | undefined
+  data: { items: T[]; page_info: PageInfo } | undefined
   isError: boolean
   isPending: boolean
   refetch: () => Promise<unknown>
@@ -66,7 +66,7 @@ export function pagedTableState<T>(query: PagedQuery<T>): PagedTableState<T> {
  * `update` 必须是**合并**补丁(`{ ...prev, ...patch }`):整体替换会把搜索词和筛选条件一起抹掉。
  */
 export function pageHandlers(
-  update: (patch: { page: number, size?: number }) => void,
+  update: (patch: { page: number; size?: number }) => void,
 ): Pick<PagedTableControls, 'onLimitChange' | 'onPageChange'> {
   return {
     onLimitChange: size => update({ page: 1, size }),

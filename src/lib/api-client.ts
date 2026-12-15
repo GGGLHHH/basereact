@@ -4,14 +4,13 @@
 // tenant_required redirect.
 
 import type { LinkProps } from '@tanstack/react-router'
-import type { Options as KyOptions } from 'ky'
-import type { ErrorBody, UserResponse } from '@/generated/api-types'
-
 import i18next from 'i18next'
+import type { Options as KyOptions } from 'ky'
 import ky, { isNetworkError, isTimeoutError } from 'ky'
-
 import { toast } from 'sonner'
+
 import { refresh as buildRefreshPath } from '@/generated/api'
+import type { ErrorBody, UserResponse } from '@/generated/api-types'
 import { globalRouter } from '@/lib/global-router'
 import { queryKeys } from '@/lib/query-keys'
 
@@ -51,19 +50,19 @@ export type ApiRequestOptions = KyOptions & {
 
 export type ApiErrorKind = 'abort' | 'http' | 'network' | 'timeout'
 
-let refreshPromise: Promise<void> | null = null
+let refreshPromise: Promise<unknown> | null = null
 let authFailureHandled = false
 
 export class ApiErrorClass extends Error {
   /** Machine-readable category from ErrorBody.code, e.g. not_found / validation / unauthorized */
-  code?: string
-  kind: ApiErrorKind
-  status?: number
+  readonly code: string | undefined
+  readonly kind: ApiErrorKind
+  readonly status: number | undefined
 
   constructor(
     message: string,
     options?: {
-      code?: string
+      code?: string | undefined
       kind?: ApiErrorKind
       status?: number
     },
@@ -222,8 +221,7 @@ const api = ky.create({
 
           try {
             await ensureRefreshed()
-          }
-          catch {
+          } catch {
             if (!isProbe) {
               handleAuthFailure()
             }
@@ -236,11 +234,11 @@ const api = ky.create({
         if (!response.ok) {
           const error = await createApiError(response)
           if (
-            response.status === 403
-            && error.code === TENANT_REQUIRED_CODE
-            && !isLoginRequest(request)
-            && request.headers.get(AUTH_PROBE_HEADER) !== '1'
-            && request.headers.get(SOFT_AUTH_HEADER) !== '1'
+            response.status === 403 &&
+            error.code === TENANT_REQUIRED_CODE &&
+            !isLoginRequest(request) &&
+            request.headers.get(AUTH_PROBE_HEADER) !== '1' &&
+            request.headers.get(SOFT_AUTH_HEADER) !== '1'
           ) {
             handleTenantRequired()
           }
@@ -263,21 +261,16 @@ const api = ky.create({
 async function ensureRefreshed(): Promise<void> {
   // 并发 401 共享同一次刷新;失败的定罪(handleAuthFailure 与否)由 await 方决定,
   // 因为只有发起方知道自己是不是守卫探针。
-  refreshPromise ??= api
-    .post(buildRefreshPath())
-    .then(() => undefined)
-    .finally(() => {
-      refreshPromise = null
-    })
-
-  return refreshPromise
+  refreshPromise ??= api.post(buildRefreshPath()).finally(() => {
+    refreshPromise = null
+  })
+  await refreshPromise
 }
 
 export async function requestJson<T>(path: string, options: ApiRequestOptions): Promise<T> {
   try {
     return await api(path, options).json<T>()
-  }
-  catch (error) {
+  } catch (error) {
     throw createClientError(error)
   }
 }
@@ -285,8 +278,7 @@ export async function requestJson<T>(path: string, options: ApiRequestOptions): 
 export async function requestVoid(path: string, options: ApiRequestOptions): Promise<void> {
   try {
     await api(path, options)
-  }
-  catch (error) {
+  } catch (error) {
     throw createClientError(error)
   }
 }
@@ -297,13 +289,13 @@ async function createApiError(response: Response): Promise<ApiErrorClass> {
 
   try {
     // Backend's unified error contract; codegen keeps this in sync with the spec.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 后端的统一错误体,类型由 openapi 生成;字段都按可能缺失处理
     const errorData = (await response.clone().json()) as Partial<ErrorBody>
     if (errorData.error !== undefined && errorData.error !== '') {
       errorMessage = errorData.error
     }
     errorCode = errorData.code
-  }
-  catch {
+  } catch {
     errorMessage = response.statusText || errorMessage
   }
 

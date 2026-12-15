@@ -1,8 +1,9 @@
-import type { AdminMenuGroup } from '@/lib/route-menu'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useMemo } from 'react'
+
 import { myPermissionsQueryOptions } from '@/api/auth'
+import type { AdminMenuGroup } from '@/lib/route-menu'
 import { buildAdminMenu } from '@/lib/route-menu'
 
 /**
@@ -18,8 +19,5 @@ export function useAdminMenu(): AdminMenuGroup[] {
   const permissions = myPermissions?.permissions
   // spread:FileRoutesById 是 interface(无隐式索引签名),摊成对象字面量
   // 才能零 cast 匹配 Record<string, MenuSourceRoute>。
-  return useMemo(
-    () => buildAdminMenu({ ...router.routesById }, permissions),
-    [router, permissions],
-  )
+  return useMemo(() => buildAdminMenu({ ...router.routesById }, permissions), [router, permissions])
 }

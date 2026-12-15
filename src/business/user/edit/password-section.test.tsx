@@ -39,7 +39,9 @@ describe('passwordSection', () => {
     fireEvent.change(screen.getByLabelText(/New password/), { target: { value: 'ab' } })
     fireEvent.click(screen.getByRole('button', { name: 'Reset password' }))
 
-    await new Promise(resolve => setTimeout(resolve, 30))
+    await new Promise(resolve => {
+      setTimeout(resolve, 30)
+    })
     expect(h.mutateAsync).not.toHaveBeenCalled()
   })
 })

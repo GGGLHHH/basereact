@@ -1,9 +1,8 @@
-import type { ContentResponse, PrepareUploadRequest } from '@/generated/api-types'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-
 import i18next from 'i18next'
-
 import { useEffect, useState } from 'react'
+
+import type { ContentResponse, PrepareUploadRequest } from '@/generated/api-types'
 import {
   confirmUpload,
   deleteContent,
@@ -11,16 +10,16 @@ import {
   updateContent,
   uploadContent,
 } from '@/generated/client'
-
+import { defined } from '@/lib/defined'
 import { queryKeys } from '@/lib/query-keys'
 
-export type ContentUploadPhase
-  = | 'confirming'
-    | 'done'
-    | 'error'
-    | 'idle'
-    | 'preparing'
-    | 'uploading'
+export type ContentUploadPhase =
+  | 'confirming'
+  | 'done'
+  | 'error'
+  | 'idle'
+  | 'preparing'
+  | 'uploading'
 
 export interface ContentUploadInput {
   file: File
@@ -53,13 +52,10 @@ function buildMultipartForm(
   // file part 的 content-type 是回退路径唯一的 mime 通道:file.type 可能为空
   // (.md/无扩展名),必须带上申报的 contentType,否则与直传路径落库 mime 不一致。
   form.append('file', new File([file], file.name, { type: contentType }), file.name)
-  if (request?.name != null)
-    form.append('name', request.name)
+  if (request?.name != null) form.append('name', request.name)
   const tags = request?.tags ?? []
-  if (tags.length > 0)
-    form.append('tags', tags.join(','))
-  if (request?.document_type != null)
-    form.append('document_type', request.document_type)
+  if (tags.length > 0) form.append('tags', tags.join(','))
+  if (request?.document_type != null) form.append('document_type', request.document_type)
   // 租户不由请求决定:后端从 token 的当前租户取(spec §4.3)。
   return form
 }
@@ -67,8 +63,8 @@ function buildMultipartForm(
 export async function uploadContentFlow(input: ContentUploadInput): Promise<ContentResponse> {
   // prepare 里申报的 mime 必须和直传 PUT 的 Content-Type 一致(预签名校验)。
   // mime_type 缺省或为空串都算"没申报",与 file.type 为空一样往后退一档。
-  const contentType
-    = (input.request?.mime_type ?? '') || input.file.type || 'application/octet-stream'
+  const contentType =
+    (input.request?.mime_type ?? '') || input.file.type || 'application/octet-stream'
 
   input.onProgress?.('preparing')
   const prepared = await prepareUpload({
@@ -92,19 +88,21 @@ export async function uploadContentFlow(input: ContentUploadInput): Promise<Cont
     let content = uploaded.content
     if (input.request?.description != null || input.request?.owner_type != null) {
       content = await updateContent({
-        body: {
+        body: defined({
           description: input.request.description ?? uploaded.content.description,
           document_type: uploaded.content.document_type,
           name: uploaded.content.name,
           owner_type: input.request.owner_type ?? uploaded.content.owner_type,
-        },
+        }),
         path: { id: uploaded.content.id },
       })
     }
 
     // prepare 建的账被 multipart 新建的 content 取代,清掉孤儿行。
     // best-effort:失败(如无 contents:delete 权限)不影响上传结果。
-    await deleteContent({ path: { id: prepared.content.id } }).catch(() => {})
+    await deleteContent({ path: { id: prepared.content.id } }).catch(() => {
+      // 见上:尽力而为。
+    })
 
     input.onProgress?.('done')
     return content
@@ -131,7 +129,7 @@ export function useContentUpload() {
   })
 }
 
-const UPLOAD_PROGRESS_PHASE_RANGES: Record<ContentUploadPhase, { max: number, start: number }> = {
+const UPLOAD_PROGRESS_PHASE_RANGES: Record<ContentUploadPhase, { max: number; start: number }> = {
   confirming: { max: 98, start: 80 },
   done: { max: 100, start: 100 },
   error: { max: 0, start: 0 },
@@ -143,14 +141,13 @@ const UPLOAD_PROGRESS_PHASE_RANGES: Record<ContentUploadPhase, { max: number, st
 export function useSimulatedUploadProgress(phase: ContentUploadPhase): number {
   // 进度和它属于哪一相绑在同一个 state 里,换相时才能在渲染期就认出「这是上一相的
   // 残值」。否则只能在 effect 里同步重置 —— 那会先渲染一帧旧进度再纠正。
-  const [tracked, setTracked] = useState<{ phase: ContentUploadPhase, progress: number }>(() => ({
+  const [tracked, setTracked] = useState<{ phase: ContentUploadPhase; progress: number }>(() => ({
     phase,
     progress: UPLOAD_PROGRESS_PHASE_RANGES[phase].start,
   }))
 
-  const progress = tracked.phase === phase
-    ? tracked.progress
-    : UPLOAD_PROGRESS_PHASE_RANGES[phase].start
+  const progress =
+    tracked.phase === phase ? tracked.progress : UPLOAD_PROGRESS_PHASE_RANGES[phase].start
 
   useEffect(() => {
     const range = UPLOAD_PROGRESS_PHASE_RANGES[phase]
@@ -161,7 +158,7 @@ export function useSimulatedUploadProgress(phase: ContentUploadPhase): number {
     }
 
     const timer = window.setInterval(() => {
-      setTracked((current) => {
+      setTracked(current => {
         const base = current.phase === phase ? current.progress : range.start
         if (base >= range.max) {
           return { phase, progress: range.max }

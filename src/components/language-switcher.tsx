@@ -1,13 +1,21 @@
 'use client'
 
-import type { AppLocale } from '@/i18n/config'
 import { CheckIcon, GlobeIcon } from '@gedatou/cadenza-icons'
-
-import { DropdownMenu, DropdownMenuItem, DropdownMenuPopup, DropdownMenuTrigger, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@gedatou/cadenza-ui'
-
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuPopup,
+  DropdownMenuTrigger,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from '@gedatou/cadenza-ui'
 import { useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+
 import { PlayOnHover } from '@/components/icon-motion'
+import type { AppLocale } from '@/i18n/config'
 import {
   LOCALE_NATIVE_NAMES,
   normalizeLocale,
@@ -37,12 +45,12 @@ export function LanguageSwitcher() {
         <DropdownMenu>
           <PlayOnHover>
             <DropdownMenuTrigger
-              render={(
+              render={
                 <SidebarMenuButton
                   aria-label={t('language')}
                   tooltip={LOCALE_NATIVE_NAMES[current]}
                 />
-              )}
+              }
             >
               <GlobeIcon />
               <span className='group-data-[collapsible=icon]:sr-only'>
@@ -50,26 +58,12 @@ export function LanguageSwitcher() {
               </span>
             </DropdownMenuTrigger>
           </PlayOnHover>
-          <DropdownMenuPopup
-            side={isMobile ? 'bottom' : 'right'}
-            align='end'
-            className='min-w-40'
-          >
+          <DropdownMenuPopup side={isMobile ? 'bottom' : 'right'} align='end' className='min-w-40'>
             {SUPPORTED_LOCALES.map(locale => (
-              <DropdownMenuItem
-                key={locale}
-                onClick={() => void switchTo(locale)}
-              >
+              <DropdownMenuItem key={locale} onClick={() => void switchTo(locale)}>
                 <span className='flex-1'>{LOCALE_NATIVE_NAMES[locale]}</span>
                 {/* 当前项的勾:菜单打开时画一遍。 */}
-                {locale === current
-                  ? (
-                      <CheckIcon
-                        animate
-                        className='size-4'
-                      />
-                    )
-                  : null}
+                {locale === current ? <CheckIcon animate className='size-4' /> : null}
               </DropdownMenuItem>
             ))}
           </DropdownMenuPopup>

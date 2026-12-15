@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+
 import { expect, it } from 'vitest'
 
 // 两份给不同的代理读,内容要一样:只改了一份的话,另一边会按过时的约定干活。

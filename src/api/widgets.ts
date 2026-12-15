@@ -1,6 +1,6 @@
-import type { ListWidgetsQuery } from '@/generated/api-types'
-
 import { useQuery } from '@tanstack/react-query'
+
+import type { ListWidgetsQuery } from '@/generated/api-types'
 import { listWidgets as listWidgetsApi } from '@/generated/client'
 import { queryKeys } from '@/lib/query-keys'
 

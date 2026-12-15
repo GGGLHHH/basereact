@@ -1,11 +1,16 @@
-import type { AdminUserView, RoleView } from '@/generated/api-types'
 import { ChevronDownIcon, PlusIcon } from '@gedatou/cadenza-icons'
-import { Button, InfiniteSelectClear, InfiniteSelectClose, InfiniteSelectFooter, SearchField } from '@gedatou/cadenza-ui'
+import {
+  Button,
+  InfiniteSelectClear,
+  InfiniteSelectClose,
+  InfiniteSelectFooter,
+  SearchField,
+} from '@gedatou/cadenza-ui'
 import { getRouteApi } from '@tanstack/react-router'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useUsers } from '@/api/users'
 
+import { useUsers } from '@/api/users'
 import { RoleInfiniteSelect } from '@/business/role/select/role-infinite-select'
 import { DeleteUserDialog } from '@/business/user/delete-user-dialog'
 import { canManageAccount, PLATFORM_ROLE_NAMES, ROLE_LABEL_KEYS } from '@/business/user/roles'
@@ -13,6 +18,8 @@ import { UserTable } from '@/business/user/table'
 import { HostHoverIcon, PlayOnHover } from '@/components/icon-motion'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
 import { Separator } from '@/components/ui/separator'
+import type { AdminUserView, RoleView } from '@/generated/api-types'
+import { defined } from '@/lib/defined'
 import { useMyPermissions } from '@/lib/use-access-policy'
 import { cn } from '@/lib/utils'
 
@@ -29,11 +36,12 @@ export function UsersPage() {
     void navigate({ resetScroll: false, search: prev => ({ ...prev, ...patch }) })
   const { t } = useTranslation('common')
   // role 存角色名:直接喂后端 filter(RoleName),也是选择器候选的键。
-  const users = useUsers({ page, size, q, role })
+  const users = useUsers({ page, size, ...defined({ q, role }) })
   // 角色筛选的候选 = 全部平台角色(账号列表的角色列就是平台角色),不用 /roles 目录 —— 那只列
   // 「调用者能授出的」,平台管理员拿到的是空目录,却仍要能按 superadmin / 平台管理员筛。
   const roleFilterOptions = useMemo<RoleView[]>(
-    () => PLATFORM_ROLE_NAMES.map(name => ({ display_name: t(ROLE_LABEL_KEYS[name]), id: name, name })),
+    () =>
+      PLATFORM_ROLE_NAMES.map(name => ({ display_name: t(ROLE_LABEL_KEYS[name]), id: name, name })),
     [t],
   )
   const roleCount = role?.length ?? 0
@@ -57,7 +65,7 @@ export function UsersPage() {
           <SearchField
             className='max-w-xs'
             placeholder={t('users.searchPlaceholder')}
-            defaultValue={q}
+            {...defined({ defaultValue: q })}
             // q 变即回第 1 页;SearchField 已归一化(trim 后空串 → undefined)。
             onQueryValueChange={next => update({ page: 1, q: next })}
           />
@@ -67,32 +75,25 @@ export function UsersPage() {
             selectionMode='multiple'
             value={role ?? []}
             // 候选的 id 就是角色名(固定闭集)→ 直接存名字。
-            onValueChange={(items) => {
+            onValueChange={items => {
               const picked = items.map(r => r.name)
               update({ page: 1, role: picked.length > 0 ? picked : undefined })
             }}
-            slots={(
+            slots={
               <InfiniteSelectFooter>
                 <InfiniteSelectClear>{t('action.clear')}</InfiniteSelectClear>
                 <Separator orientation='vertical' />
                 <InfiniteSelectClose>{t('action.confirm')}</InfiniteSelectClose>
               </InfiniteSelectFooter>
-            )}
+            }
           >
-            <Button
-              className='justify-between gap-2'
-              type='button'
-              variant='outline'
-            >
+            <Button className='justify-between gap-2' type='button' variant='outline'>
               <span className={cn('truncate', roleCount === 0 && 'text-muted-foreground')}>
                 {roleCount === 0
                   ? t('users.filterRoles')
                   : `${t('users.filterRoles')} (${roleCount})`}
               </span>
-              <HostHoverIcon
-                className='size-4 shrink-0 opacity-50'
-                icon={ChevronDownIcon}
-              />
+              <HostHoverIcon className='size-4 shrink-0 opacity-50' icon={ChevronDownIcon} />
             </Button>
           </RoleInfiniteSelect>
         </div>
@@ -114,7 +115,7 @@ export function UsersPage() {
         page={page}
         canManage={canManage}
         onDelete={setDeleteTarget}
-        onEdit={(user) => {
+        onEdit={user => {
           void navigate({ params: { userId: user.id }, to: '/admin/users/$userId/edit' })
         }}
         onRowClick={goDetail}
@@ -123,7 +124,7 @@ export function UsersPage() {
       <DeleteUserDialog
         open={deleteTarget !== null}
         user={deleteTarget}
-        onOpenChange={(open) => {
+        onOpenChange={open => {
           if (!open) {
             setDeleteTarget(null)
           }

@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 
-import type { AdminUserView } from '@/generated/api-types'
 import { cleanup, render, screen } from '@testing-library/react'
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { AdminUserView } from '@/generated/api-types'
 
 import { UserEditPage } from './user-edit-page'
 
@@ -73,7 +73,9 @@ beforeEach(() => {
       disconnect() {}
     },
   )
-  if (typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function') {
+  if (
+    typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function'
+  ) {
     Element.prototype.hasPointerCapture = vi.fn<() => boolean>(() => false)
     Element.prototype.releasePointerCapture = vi.fn<() => void>()
     Element.prototype.setPointerCapture = vi.fn<() => void>()

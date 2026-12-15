@@ -1,5 +1,7 @@
 import type { ControllableSelectionProps } from '@gedatou/cadenza-ui'
 
+import { defined } from '@/lib/defined'
+
 /**
  * 把选择相关的 props 从业务包装器透传给 `InfiniteCombobox`。
  *
@@ -15,16 +17,18 @@ export function getInfiniteComboboxSelectionProps<T>(
 ): ControllableSelectionProps<T> {
   if (props.selectionMode === 'multiple') {
     return {
-      ...(props.value !== undefined ? { value: props.value } : {}),
-      ...(props.defaultValue !== undefined ? { defaultValue: props.defaultValue } : {}),
       selectionMode: 'multiple',
-      onValueChange: props.onValueChange,
+      ...defined({
+        value: props.value,
+        defaultValue: props.defaultValue,
+        onValueChange: props.onValueChange,
+      }),
     }
   }
 
-  return {
-    ...(props.value !== undefined ? { value: props.value } : {}),
-    ...(props.defaultValue !== undefined ? { defaultValue: props.defaultValue } : {}),
+  return defined({
+    value: props.value,
+    defaultValue: props.defaultValue,
     onValueChange: props.onValueChange,
-  }
+  })
 }

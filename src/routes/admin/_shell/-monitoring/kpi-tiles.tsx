@@ -1,26 +1,39 @@
-import type { InstanceReport } from '@/generated/api-types'
-
 import { useTranslation } from 'react-i18next'
 
 import { Card } from '@/components/ui/card'
+import type { InstanceReport } from '@/generated/api-types'
 import { cn } from '@/lib/utils'
 
 import { bytes, ms, num, pct } from './format'
 import { ERROR_RATE_WARN } from './health'
 
-function Tile({ label, value, foot, alert = false }: {
+function Tile({
+  label,
+  value,
+  foot,
+  alert = false,
+}: {
   label: string
   value: string
-  foot?: string
+  foot?: string | undefined
   alert?: boolean
 }) {
   return (
     <Card className='gap-0 p-4'>
-      <div className='text-[0.7rem] font-medium tracking-[0.14em] text-muted-foreground uppercase'>{label}</div>
-      <div className={cn('mt-2 font-mono text-2xl leading-none font-semibold tabular-nums', alert && 'text-auth-fail')}>
+      <div className='text-[0.7rem] font-medium tracking-[0.14em] text-muted-foreground uppercase'>
+        {label}
+      </div>
+      <div
+        className={cn(
+          'mt-2 font-mono text-2xl leading-none font-semibold tabular-nums',
+          alert && 'text-auth-fail',
+        )}
+      >
         {value}
       </div>
-      {foot != null ? <div className='mt-2 text-xs text-muted-foreground tabular-nums'>{foot}</div> : null}
+      {foot != null ? (
+        <div className='mt-2 text-xs text-muted-foreground tabular-nums'>{foot}</div>
+      ) : null}
     </Card>
   )
 }
@@ -61,7 +74,11 @@ export function KpiTiles({ instance: i }: { instance: InstanceReport }) {
       <Tile
         label={t('monitoring.kpi.memory')}
         value={bytes(i.process.rss_bytes)}
-        foot={i.process.threads != null ? t('monitoring.kpi.threads', { count: i.process.threads }) : undefined}
+        foot={
+          i.process.threads != null
+            ? t('monitoring.kpi.threads', { count: i.process.threads })
+            : undefined
+        }
       />
       <Tile
         label={t('monitoring.kpi.cpu')}

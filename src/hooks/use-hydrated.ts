@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 
 function subscribe(): () => void {
-  return () => {}
+  return () => {
+    // 没有订阅任何东西,也就没有要取消的。
+  }
 }
 
 /**
@@ -13,5 +15,9 @@ function subscribe(): () => void {
  * 点下去浏览器会按原生表单提交(默认 GET,字段值进地址栏)。
  */
 export function useHydrated(): boolean {
-  return useSyncExternalStore(subscribe, () => true, () => false)
+  return useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  )
 }

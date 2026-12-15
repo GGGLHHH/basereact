@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 
-import type { RoleView } from '@/generated/api-types'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { RoleView } from '@/generated/api-types'
 
 import { UserCreatePage } from './user-create-page'
 
@@ -45,7 +45,9 @@ beforeEach(() => {
       disconnect() {}
     },
   )
-  if (typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function') {
+  if (
+    typeof (Element.prototype as { hasPointerCapture?: unknown }).hasPointerCapture !== 'function'
+  ) {
     Element.prototype.hasPointerCapture = vi.fn<() => boolean>(() => false)
     Element.prototype.releasePointerCapture = vi.fn<() => void>()
     Element.prototype.setPointerCapture = vi.fn<() => void>()
@@ -138,7 +140,9 @@ describe('userCreatePage', () => {
     fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'secret' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
-    await new Promise(resolve => setTimeout(resolve, 30))
+    await new Promise(resolve => {
+      setTimeout(resolve, 30)
+    })
     expect(h.mutateAsync).not.toHaveBeenCalled()
   })
 })

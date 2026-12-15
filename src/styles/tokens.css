@@ -8,7 +8,7 @@
    留下的只有库里没有的:认证状态色与根字号。 */
 :root {
   /* Base knobs — tune sizing here. Radius steps derive in theme.css;
-     root font-size applies in base.css (keep eslint.config.js's
+     root font-size applies in base.css (keep oxlint.config.ts's
      better-tailwindcss rootFontSize in sync). */
   --font-size-base: 16px;
 
@@ -22,7 +22,6 @@
 }
 
 .dark {
-
   /* Auth board data layer — brighter on the dark ground so outcomes read at a glance. */
   --auth-accent: oklch(0.72 0.18 280);
   --auth-success: oklch(0.72 0.14 168);

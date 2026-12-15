@@ -1,8 +1,23 @@
-import type { ToasterProps } from 'sonner'
-
-import { CircleCheckIcon, InfoIcon, LoaderIcon, OctagonAlertIcon, TriangleAlertIcon } from '@gedatou/cadenza-icons'
+import {
+  CircleCheckIcon,
+  InfoIcon,
+  LoaderIcon,
+  OctagonAlertIcon,
+  TriangleAlertIcon,
+} from '@gedatou/cadenza-icons'
 import { useTheme } from 'next-themes'
+import type { CSSProperties } from 'react'
+import type { ToasterProps } from 'sonner'
 import { Toaster as Sonner } from 'sonner'
+
+import { oneOf } from '@/lib/search-params'
+
+const STYLE: CSSProperties & Record<`--${string}`, string> = {
+  '--normal-bg': 'var(--popover)',
+  '--normal-text': 'var(--popover-foreground)',
+  '--normal-border': 'transparent',
+  '--border-radius': 'var(--radius)',
+}
 
 export function Toaster(props: ToasterProps) {
   const { theme = 'system' } = useTheme()
@@ -21,15 +36,8 @@ export function Toaster(props: ToasterProps) {
         error: <OctagonAlertIcon animate className='size-5' />,
         loading: <LoaderIcon animate loop className='size-5' />,
       }}
-      style={
-        {
-          '--normal-bg': 'var(--popover)',
-          '--normal-text': 'var(--popover-foreground)',
-          '--normal-border': 'transparent',
-          '--border-radius': 'var(--radius)',
-        } as React.CSSProperties
-      }
-      theme={theme as ToasterProps['theme']}
+      style={STYLE}
+      theme={oneOf(theme, ['light', 'dark', 'system'], 'system')}
       toastOptions={{
         classNames: {
           // 图形约定:弹层用 popover 皮肤,无边、圆角、内边距 + 抬升阴影;图标 20x20 归零边距。

@@ -1,9 +1,9 @@
-import type { SearchSchemaInput } from '@tanstack/react-router'
-import type { Service } from '@/generated/api-types'
-import type { PagedSearch } from '@/lib/search-params'
 import { ActivityIcon } from '@gedatou/cadenza-icons'
+import type { SearchSchemaInput } from '@tanstack/react-router'
 import { createFileRoute } from '@tanstack/react-router'
 
+import type { Service } from '@/generated/api-types'
+import type { PagedSearch } from '@/lib/search-params'
 import { oneOf, pagedSearchParsers, parseSearch, stringOr } from '@/lib/search-params'
 
 import { MonitoringPage } from './-monitoring-page'
@@ -23,13 +23,15 @@ interface MonitoringSearch extends PagedSearch {
   q: string
   rid: string
   span: (typeof SPANS)[number]
-  from?: string
-  to?: string
+  from?: string | undefined
+  to?: string | undefined
 }
 
 // 标签页 / 时间范围 / 日志筛选都进 URL search:能分享、能后退,刷新不丢。非法、缺失都回默认。
 // 不用 zod,原因见 lib/search-params.ts。
-function validateMonitoringSearch(search: Partial<MonitoringSearch> & SearchSchemaInput): MonitoringSearch {
+function validateMonitoringSearch(
+  search: Partial<MonitoringSearch> & SearchSchemaInput,
+): MonitoringSearch {
   return parseSearch<MonitoringSearch>(search, {
     tab: value => oneOf(value, TABS, 'overview'),
     range: value => oneOf(value, RANGES, '1h'),

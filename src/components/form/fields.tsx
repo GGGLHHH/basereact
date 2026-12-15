@@ -1,8 +1,5 @@
-import type { ComponentProps, ReactNode } from 'react'
-import type { FormSelectFieldOption } from './index'
 import { fieldErrors, useFieldContext, useFormContext } from '@gedatou/cadenza-form'
 import { EyeIcon, EyeOffIcon } from '@gedatou/cadenza-icons'
-
 import {
   Button,
   Input,
@@ -12,16 +9,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@gedatou/cadenza-ui'
+import type { ComponentProps, ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
-
 import { useTranslation } from 'react-i18next'
+
 import { Field, FieldError, FieldLabel } from '@/components/field'
 import { PlayOnHover } from '@/components/icon-motion'
 import { useHydrated } from '@/hooks/use-hydrated'
-
+import { defined } from '@/lib/defined'
 import { cn } from '@/lib/utils'
 
-import { hasNode, useFieldIds } from './index'
+import type { FormSelectFieldOption } from './field-helpers'
+import { hasNode, useFieldIds } from './field-helpers'
 
 interface BaseAppFieldProps {
   controlClassName?: string
@@ -30,17 +29,26 @@ interface BaseAppFieldProps {
   label?: ReactNode
   labelEnd?: ReactNode
   labelRowClassName?: string
-  labelClassName?: string
+  labelClassName?: string | undefined
+  /** 星号和 aria-required;不传给原生控件,校验由表单的 schema 做。 */
   required?: boolean
 }
 
 interface TextFieldProps
   extends
-  BaseAppFieldProps,
-  Omit<
-    ComponentProps<typeof Input>,
-      'aria-describedby' | 'aria-invalid' | 'id' | 'name' | 'onBlur' | 'onChange' | 'ref' | 'value'
-  > {
+    BaseAppFieldProps,
+    Omit<
+      ComponentProps<typeof Input>,
+      | 'aria-describedby'
+      | 'aria-invalid'
+      | 'id'
+      | 'name'
+      | 'onBlur'
+      | 'onChange'
+      | 'ref'
+      | 'required'
+      | 'value'
+    > {
   endAdornment?: ReactNode
   startAdornment?: ReactNode
 }
@@ -51,8 +59,8 @@ interface PasswordFieldProps extends Omit<TextFieldProps, 'endAdornment' | 'type
 
 interface SelectFieldProps
   extends
-  BaseAppFieldProps,
-  Omit<ComponentProps<typeof SelectTrigger>, 'aria-describedby' | 'aria-invalid' | 'children'> {
+    BaseAppFieldProps,
+    Omit<ComponentProps<typeof SelectTrigger>, 'aria-describedby' | 'aria-invalid' | 'children'> {
   disabled?: boolean
   options: FormSelectFieldOption[]
   placeholder: ReactNode
@@ -109,55 +117,48 @@ export function TextField({
       aria-required={required || undefined}
     />
   )
-  const hasControlWrapper
-    = (controlClassName !== undefined && controlClassName !== '')
-      || hasNode(startAdornment)
-      || hasNode(endAdornment)
+  const hasControlWrapper =
+    (controlClassName !== undefined && controlClassName !== '') ||
+    hasNode(startAdornment) ||
+    hasNode(endAdornment)
 
   return (
-    <Field
-      data-invalid={invalid}
-      className={fieldClassName}
-    >
-      {hasNode(label) || hasNode(labelEnd)
-        ? (
-            <div className={cn(hasNode(labelEnd) && 'flex items-center justify-between', labelRowClassName)}>
-              {hasNode(label)
-                ? (
-                    <FieldLabel
-                      htmlFor={controlId}
-                      required={required}
-                      className={labelClassName}
-                    >
-                      {label}
-                    </FieldLabel>
-                  )
-                : null}
-              {labelEnd}
-            </div>
-          )
-        : null}
-      {hasControlWrapper
-        ? (
-            <div className={cn('relative', controlClassName)}>
-              {startAdornment}
-              {input}
-              {endAdornment}
-            </div>
-          )
-        : (
-            input
+    <Field data-invalid={invalid} className={fieldClassName}>
+      {hasNode(label) || hasNode(labelEnd) ? (
+        <div
+          className={cn(
+            hasNode(labelEnd) && 'flex items-center justify-between',
+            labelRowClassName,
           )}
-      <FieldError
-        id={errorId}
-        className={errorClassName}
-        errors={fieldErrors(field)}
-      />
+        >
+          {hasNode(label) ? (
+            <FieldLabel htmlFor={controlId} {...defined({ required, className: labelClassName })}>
+              {label}
+            </FieldLabel>
+          ) : null}
+          {labelEnd}
+        </div>
+      ) : null}
+      {hasControlWrapper ? (
+        <div className={cn('relative', controlClassName)}>
+          {startAdornment}
+          {input}
+          {endAdornment}
+        </div>
+      ) : (
+        input
+      )}
+      <FieldError id={errorId} className={errorClassName} errors={fieldErrors(field)} />
     </Field>
   )
 }
 
-export function PasswordField({ className, controlClassName, toggleLabel, ...props }: PasswordFieldProps) {
+export function PasswordField({
+  className,
+  controlClassName,
+  toggleLabel,
+  ...props
+}: PasswordFieldProps) {
   const { t } = useTranslation()
   const [isVisible, setIsVisible] = useState(false)
 
@@ -166,7 +167,7 @@ export function PasswordField({ className, controlClassName, toggleLabel, ...pro
       {...props}
       className={cn('pr-9', className)}
       controlClassName={cn('relative', controlClassName)}
-      endAdornment={(
+      endAdornment={
         <PlayOnHover>
           <button
             type='button'
@@ -178,7 +179,7 @@ export function PasswordField({ className, controlClassName, toggleLabel, ...pro
             {isVisible ? <EyeOffIcon className='size-4' /> : <EyeIcon className='size-4' />}
           </button>
         </PlayOnHover>
-      )}
+      }
       type={isVisible ? 'text' : 'password'}
     />
   )
@@ -200,21 +201,12 @@ export function SelectField({
   const { controlId, errorId, invalid } = useFieldIds(field)
 
   return (
-    <Field
-      data-invalid={invalid}
-      className={fieldClassName}
-    >
-      {hasNode(label)
-        ? (
-            <FieldLabel
-              htmlFor={controlId}
-              required={required}
-              className={labelClassName}
-            >
-              {label}
-            </FieldLabel>
-          )
-        : null}
+    <Field data-invalid={invalid} className={fieldClassName}>
+      {hasNode(label) ? (
+        <FieldLabel htmlFor={controlId} {...defined({ required, className: labelClassName })}>
+          {label}
+        </FieldLabel>
+      ) : null}
       <Select
         disabled={disabled}
         items={options}
@@ -222,7 +214,7 @@ export function SelectField({
         // cadenza 单选清空给的是 null(不是空串),第二参是 eventDetails。
         // 字段值仍统一用空串表示「未选」,所以在这里归一化。
         onValueChange={value => field.handleChange(value ?? '')}
-        onOpenChange={(open) => {
+        onOpenChange={open => {
           // Closing the popup is the select's "blur": marks isBlurred so
           // errors surface like the text fields' onBlur does.
           if (!open) {
@@ -243,26 +235,24 @@ export function SelectField({
         </SelectTrigger>
         <SelectPopup>
           {options.map(option => (
-            <SelectItem
-              key={option.value}
-              value={option.value}
-              disabled={option.disabled}
-            >
+            <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
               {option.label}
             </SelectItem>
           ))}
         </SelectPopup>
       </Select>
-      <FieldError
-        id={errorId}
-        className={errorClassName}
-        errors={fieldErrors(field)}
-      />
+      <FieldError id={errorId} className={errorClassName} errors={fieldErrors(field)} />
     </Field>
   )
 }
 
-export function SubmitButton({ children, disabled, pending, pendingLabel, ...props }: SubmitButtonProps) {
+export function SubmitButton({
+  children,
+  disabled,
+  pending,
+  pendingLabel,
+  ...props
+}: SubmitButtonProps) {
   const form = useFormContext()
   // SSR 出来的页面在脚本接管之前就能点:那时 onSubmit 还没挂上,点下去是浏览器的原生表单提交
   // (GET,字段值进地址栏 —— 登录表单的话就是密码)。水合完成前按钮保持禁用,回车提交也一并挡住。

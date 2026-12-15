@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 
-import type { AdminUserView } from '@/generated/api-types'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { AdminUserView } from '@/generated/api-types'
 
 import { AccountSection } from './account-section'
 

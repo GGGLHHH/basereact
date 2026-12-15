@@ -10,42 +10,31 @@
     "**/routeTree.gen.ts": true
   },
 
-  // Disable the default formatter, use eslint instead
+  // 格式化用 Oxfmt,lint 用 Oxlint(扩展见 extensions.json)
+  // Tailwind v4 的 @source、@theme、@custom-variant
+  "css.lint.unknownAtRules": "ignore",
   "prettier.enable": false,
-  "editor.formatOnSave": false,
-
-  // Auto fix
+  "eslint.enable": false,
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "editor.formatOnSave": true,
   "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit",
+    // 写父级而不只写 .oxc:个人设置里的 "source.fixAll": "never" 会把它一起挡掉。
+    // TypeScript 自己的 fixAll 关着,它可能改变行为(补 await、删代码)。
+    "source.fixAll": "explicit",
+    "source.fixAll.ts": "never",
     "source.organizeImports": "never"
   },
+  // 保存时只做安全的修复,不管个人设置怎么写:「建议」类的修复可能改变行为
+  // (unicorn/prefer-number-coercion 会把 parseFloat("16px") 改成 NaN)。
+  "oxc.fixKind": "safe_fix",
+  // 设成 onSave 的话,保存那一刻手里的修复是改动之前算的,等于什么都不修。
+  "oxc.lint.run": "onType",
 
-  // Silent the stylistic rules in you IDE, but still auto fix them
-  "eslint.rules.customizations": [
-    { "rule": "style/*", "severity": "off" },
-    { "rule": "*-indent", "severity": "off" },
-    { "rule": "*-spacing", "severity": "off" },
-    { "rule": "*-spaces", "severity": "off" },
-    { "rule": "*-order", "severity": "off" },
-    { "rule": "*-dangle", "severity": "off" },
-    { "rule": "*-newline", "severity": "off" },
-    { "rule": "*quotes", "severity": "off" },
-    { "rule": "*semi", "severity": "off" }
-  ],
+  // shadcn 源码不在这里改,不需要 Tailwind 的改写建议。
+  "tailwindCSS.files.exclude": ["**/.git/**", "**/node_modules/**", "**/src/components/ui/**"],
 
-  // Enable eslint for all supported languages
-  "eslint.validate": [
-    "javascript",
-    "javascriptreact",
-    "typescript",
-    "typescriptreact",
-    "vue",
-    "html",
-    "markdown",
-    "json",
-    "jsonc",
-    "yaml"
-  ],
+  // components.json 的 $schema。用多根工作区打开时,这一项读的是 .code-workspace 里的。
+  "json.schemaDownload.trustedDomains": { "https://ui.shadcn.com": true },
 
   "gopls": {
     "formatting.gofumpt": true,

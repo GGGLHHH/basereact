@@ -1,15 +1,14 @@
-import type { AuthEventType, Count, FailureReason, IpStat } from './types'
-import type { ChartConfig } from '@/components/ui/chart'
-
 import { useTranslation } from 'react-i18next'
 import { Pie, PieChart } from 'recharts'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import type { ChartConfig } from '@/components/ui/chart'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { cn } from '@/lib/utils'
 
 import { EVENT_META, REASON_LABEL_KEY, TONE_VAR } from './palette'
 import { RollNumber } from './roll-number'
+import type { AuthEventType, Count, FailureReason, IpStat } from './types'
 
 // 失败原因 → 色(红/琥珀/紫分级,区分切片)。
 const REASON_COLOR: Record<FailureReason, string> = {
@@ -20,7 +19,7 @@ const REASON_COLOR: Record<FailureReason, string> = {
   no_admin_perm: 'color-mix(in oklch, var(--auth-warn) 60%, var(--auth-fail))',
 }
 
-function Panel({ title, children }: { title: string, children: React.ReactNode }) {
+function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <Card className='gap-3'>
       <CardHeader className='pb-0'>
@@ -46,19 +45,10 @@ function FailureReasons({ data }: { data: Count<FailureReason>[] }) {
     <Panel title={t('authLog.breakdown.reasons')}>
       <div className='flex items-center gap-4'>
         <div className='relative shrink-0'>
-          <ChartContainer
-            config={config}
-            className='aspect-square! size-33'
-          >
+          <ChartContainer config={config} className='aspect-square! size-33'>
             <PieChart>
               <ChartTooltip
-                content={(
-                  <ChartTooltipContent
-                    nameKey='key'
-                    hideLabel
-                    className='font-mono'
-                  />
-                )}
+                content={<ChartTooltipContent nameKey='key' hideLabel className='font-mono' />}
               />
               <Pie
                 data={slices}
@@ -73,11 +63,7 @@ function FailureReasons({ data }: { data: Count<FailureReason>[] }) {
             </PieChart>
           </ChartContainer>
           <div className='pointer-events-none absolute inset-0 flex flex-col items-center justify-center'>
-            <RollNumber
-              value={total}
-              fontSize={20}
-              color='var(--auth-fail)'
-            />
+            <RollNumber value={total} fontSize={20} color='var(--auth-fail)' />
             <span className='mt-0.5 text-[0.6rem] tracking-wide text-muted-foreground uppercase'>
               {t('authLog.breakdown.failures')}
             </span>
@@ -85,10 +71,7 @@ function FailureReasons({ data }: { data: Count<FailureReason>[] }) {
         </div>
         <ul className='min-w-0 flex-1 space-y-1.5 text-xs'>
           {data.map(d => (
-            <li
-              key={d.key}
-              className='flex items-center gap-2'
-            >
+            <li key={d.key} className='flex items-center gap-2'>
               <span
                 className='size-2 shrink-0 rounded-[3px]'
                 style={{ background: REASON_COLOR[d.key] }}
@@ -96,10 +79,7 @@ function FailureReasons({ data }: { data: Count<FailureReason>[] }) {
               <span className='min-w-0 flex-1 truncate text-muted-foreground'>
                 {t(REASON_LABEL_KEY[d.key])}
               </span>
-              <RollNumber
-                value={d.count}
-                fontSize={12}
-              />
+              <RollNumber value={d.count} fontSize={12} />
             </li>
           ))}
         </ul>
@@ -133,10 +113,7 @@ function BarRow({
         </span>
         <span className='flex shrink-0 items-baseline gap-1.5 text-muted-foreground'>
           {sub}
-          <RollNumber
-            value={value}
-            fontSize={12}
-          />
+          <RollNumber value={value} fontSize={12} />
         </span>
       </div>
       <div className='h-1.5 w-full overflow-hidden rounded-full bg-muted'>
@@ -175,7 +152,7 @@ function TopIps({ data }: { data: IpStat[] }) {
   return (
     <Panel title={t('authLog.breakdown.topIps')}>
       <ul className='space-y-2.5'>
-        {data.map((d) => {
+        {data.map(d => {
           // 失败占比高 = 疑似暴力破解 → 标红。
           const suspicious = d.total > 0 && d.failures / d.total > 0.5 && d.failures >= 4
           return (
@@ -186,21 +163,12 @@ function TopIps({ data }: { data: IpStat[] }) {
               value={d.total}
               max={max}
               sub={
-                d.failures
-                  ? (
-                      <span className='flex items-baseline gap-0.5 font-mono'>
-                        <RollNumber
-                          value={Math.round((d.failures / d.total) * 100)}
-                          fontSize={12}
-                        />
-                        <span>
-                          %
-                          {' '}
-                          {t('authLog.breakdown.fail')}
-                        </span>
-                      </span>
-                    )
-                  : undefined
+                d.failures ? (
+                  <span className='flex items-baseline gap-0.5 font-mono'>
+                    <RollNumber value={Math.round((d.failures / d.total) * 100)} fontSize={12} />
+                    <span>% {t('authLog.breakdown.fail')}</span>
+                  </span>
+                ) : undefined
               }
               color={suspicious ? 'var(--auth-fail)' : 'var(--muted-foreground)'}
               alert={suspicious}

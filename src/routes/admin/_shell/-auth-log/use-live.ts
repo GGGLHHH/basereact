@@ -1,19 +1,16 @@
 // 实时:SSE(/admin/auth/auth-events/stream)。EventSource 同源走 httponly cookie 鉴权,断线重连见 useAuthEventStream。
 // 新事件置顶 tape;KPI/图表/分布 = stats 快照 + 快照之后的 SSE 事件逐条叠加(见 useLiveStats)。
 
-import type { MappedStats } from './data'
-
-import type { AuthEvent } from './types'
-
-import type { AuthEventRow } from '@/generated/api-types'
-
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 
 import { streamAuthEvents } from '@/generated/api'
+import type { AuthEventRow } from '@/generated/api-types'
 import { getMyPermissions } from '@/generated/client'
-
 import { API_BASE_URL } from '@/lib/api-client'
+
+import type { MappedStats } from './data'
 import { toAuthEvent } from './data'
+import type { AuthEvent } from './types'
 
 // path 来自生成的 path builder(同 profile.ts 的 buildSetUserAvatarPath 套路)——
 // EventSource 要的是纯 URL 不是 fetch,绕过 fetch 客户端但仍吃后端真路径,不手写字面量。
@@ -27,6 +24,7 @@ export const RECONNECT_MAX_MS = 30_000
 export interface AuthEventStream {
   /** 自连接以来收到的事件,新的在前,封顶 CAP 条(见 useLiveStats 的说明)。 */
   events: AuthEvent[]
+  /** 最新一条的 id(界面给它播入场高亮)。 */
   freshId: string | null
   /** 流此刻是通的。没通又没暂停 = 正在连 / 正在重连,界面要说清楚,不能还显示「实时」。 */
   connected: boolean
@@ -46,7 +44,6 @@ export function useAuthEventStream({ onResumed }: { onResumed: () => void }): Au
   const [events, setEvents] = useState<AuthEvent[]>([])
   const [connected, setConnected] = useState(false)
   const [paused, setPaused] = useState(false)
-  const freshIdRef = useRef<string | null>(null)
   const everConnectedRef = useRef(false)
   const notifyResumed = useEffectEvent(onResumed)
 
@@ -63,14 +60,12 @@ export function useAuthEventStream({ onResumed }: { onResumed: () => void }): Au
     const onAuthEvent = (e: MessageEvent<string>) => {
       let row: AuthEventRow
       try {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 后端发的事件,类型由 openapi 生成
         row = JSON.parse(e.data) as AuthEventRow
-      }
-      catch {
+      } catch {
         return
       }
-      const ev = toAuthEvent(row)
-      freshIdRef.current = ev.id
-      setEvents(prev => [ev, ...prev].slice(0, CAP))
+      setEvents(prev => [toAuthEvent(row), ...prev].slice(0, CAP))
     }
 
     function scheduleReconnect() {
@@ -79,12 +74,10 @@ export function useAuthEventStream({ onResumed }: { onResumed: () => void }): Au
       timer = setTimeout(() => {
         getMyPermissions({}).then(
           () => {
-            if (!disposed)
-              connect()
+            if (!disposed) connect()
           },
           () => {
-            if (!disposed)
-              scheduleReconnect()
+            if (!disposed) scheduleReconnect()
           },
         )
       }, wait)
@@ -96,8 +89,7 @@ export function useAuthEventStream({ onResumed }: { onResumed: () => void }): Au
       es.onopen = () => {
         failures = 0
         setConnected(true)
-        if (everConnectedRef.current)
-          notifyResumed()
+        if (everConnectedRef.current) notifyResumed()
         everConnectedRef.current = true
       }
       es.onerror = () => {
@@ -106,7 +98,7 @@ export function useAuthEventStream({ onResumed }: { onResumed: () => void }): Au
         scheduleReconnect()
       }
       // 监听器跟着连接一起没:出错、暂停、卸载都会 close() 掉它。
-      // eslint-disable-next-line react/web-api-no-leaked-event-listener
+      // oxlint-disable-next-line react-extra/web-api-no-leaked-event-listener -- 见上
       es.addEventListener('auth_event', onAuthEvent)
     }
 
@@ -121,7 +113,7 @@ export function useAuthEventStream({ onResumed }: { onResumed: () => void }): Au
 
   return {
     events,
-    freshId: freshIdRef.current,
+    freshId: events[0]?.id ?? null,
     connected,
     paused,
     togglePaused: () => setPaused(p => !p),
@@ -167,7 +159,7 @@ function foldEvent(acc: MappedStats, e: AuthEvent): MappedStats {
   const fail = e.outcome === 'failure'
   const h = hourStart(e.occurredAt)
   let hit = false
-  const activity = acc.activity.map((b) => {
+  const activity = acc.activity.map(b => {
     if (hourStart(b.t) !== h) {
       return b
     }
@@ -181,21 +173,21 @@ function foldEvent(acc: MappedStats, e: AuthEvent): MappedStats {
   let reasons = acc.reasons
   if (fail && e.failureReason) {
     const i = reasons.findIndex(r => r.key === e.failureReason)
-    reasons
-      = i >= 0
+    reasons =
+      i !== -1
         ? reasons.map((r, idx) => (idx === i ? { ...r, count: r.count + 1 } : r))
         : [...reasons, { key: e.failureReason, count: 1 }]
   }
 
   const ti = acc.types.findIndex(t => t.key === e.eventType)
-  const types
-    = ti >= 0
+  const types =
+    ti !== -1
       ? acc.types.map((t, idx) => (idx === ti ? { ...t, count: t.count + 1 } : t))
       : [...acc.types, { key: e.eventType, count: 1 }]
 
   const ii = acc.topIps.findIndex(i => i.ip === e.ip)
   const topIps = (
-    ii >= 0
+    ii !== -1
       ? acc.topIps.map((i, idx) =>
           idx === ii ? { ...i, total: i.total + 1, failures: i.failures + (fail ? 1 : 0) } : i,
         )
@@ -228,6 +220,10 @@ function foldEvent(acc: MappedStats, e: AuthEvent): MappedStats {
 export function useLiveStats(base: MappedStats, baseAt: number, events: AuthEvent[]): MappedStats {
   return useMemo(() => {
     const fresh = events.filter(e => new Date(e.occurredAt).getTime() > baseAt).reverse()
-    return fresh.reduce(foldEvent, base)
+    let stats = base
+    for (const event of fresh) {
+      stats = foldEvent(stats, event)
+    }
+    return stats
   }, [base, baseAt, events])
 }

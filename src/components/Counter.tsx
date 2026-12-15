@@ -1,6 +1,6 @@
 import type { MotionValue } from 'motion/react'
-import type React from 'react'
 import { motion, useSpring, useTransform } from 'motion/react'
+import type React from 'react'
 import { useEffect } from 'react'
 
 type PlaceValue = number | '.'
@@ -12,7 +12,7 @@ interface NumberProps {
 }
 
 function Number({ mv, number, height }: NumberProps) {
-  const y = useTransform(mv, (latest) => {
+  const y = useTransform(mv, latest => {
     const placeValue = latest % 10
     const offset = (10 + number - placeValue) % 10
     let memo = offset * height
@@ -22,13 +22,13 @@ function Number({ mv, number, height }: NumberProps) {
     return memo
   })
 
-  const baseStyle: React.CSSProperties = {
+  const baseStyle = {
     position: 'absolute',
     inset: 0,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-  }
+  } as const
 
   return <motion.span style={{ ...baseStyle, y }}>{number}</motion.span>
 }
@@ -48,7 +48,7 @@ interface DigitProps {
   place: PlaceValue
   value: number
   height: number
-  digitStyle?: React.CSSProperties
+  digitStyle?: React.CSSProperties | undefined
 }
 
 // 小数点位不需要任何 hook,数字位要 useSpring + useEffect。写在同一个组件里,
@@ -72,7 +72,12 @@ function DecimalPointDigit({ height, digitStyle }: Omit<DigitProps, 'place' | 'v
   )
 }
 
-function NumericDigit({ place, value, height, digitStyle }: Omit<DigitProps, 'place'> & { place: number }) {
+function NumericDigit({
+  place,
+  value,
+  height,
+  digitStyle,
+}: Omit<DigitProps, 'place'> & { place: number }) {
   const valueRoundedToPlace = getValueRoundedToPlace(value, place)
   const animatedValue = useSpring(valueRoundedToPlace)
 
@@ -93,12 +98,7 @@ function NumericDigit({ place, value, height, digitStyle }: Omit<DigitProps, 'pl
       style={{ ...defaultStyle, ...digitStyle }}
     >
       {Array.from({ length: 10 }, (_, i) => (
-        <Number
-          key={i}
-          mv={animatedValue}
-          number={i}
-          height={height}
-        />
+        <Number key={i} mv={animatedValue} number={i} height={height} />
       ))}
     </span>
   )
@@ -122,7 +122,7 @@ interface CounterProps {
   fontWeight?: React.CSSProperties['fontWeight']
   containerStyle?: React.CSSProperties
   counterStyle?: React.CSSProperties
-  digitStyle?: React.CSSProperties
+  digitStyle?: React.CSSProperties | undefined
   gradientHeight?: number
   gradientFrom?: string
   gradientTo?: string
@@ -134,7 +134,7 @@ export default function Counter({
   value,
   fontSize = 100,
   padding = 0,
-  places = [...value.toString()].map((ch, i, a) => {
+  places = Array.from(value.toString()).map((ch, i, a) => {
     if (ch === '.') {
       return '.'
     }
@@ -208,13 +208,7 @@ export default function Counter({
     <span style={{ ...defaultContainerStyle, ...containerStyle }}>
       <span style={{ ...defaultCounterStyle, ...counterStyle }}>
         {places.map(place => (
-          <Digit
-            key={place}
-            place={place}
-            value={value}
-            height={height}
-            digitStyle={digitStyle}
-          />
+          <Digit key={place} place={place} value={value} height={height} digitStyle={digitStyle} />
         ))}
       </span>
       <span style={gradientContainerStyle}>

@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 
-import type { ProfileResponse } from '@/generated/api-types'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { ProfileResponse } from '@/generated/api-types'
 
 import { ProfilePage } from './-profile-page'
 
@@ -66,9 +66,9 @@ describe('profilePage', () => {
   it('disables Save while an avatar upload is in flight (no stale-id save)', () => {
     h.state.uploadPending = true
     render(<ProfilePage />)
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Save changes' }).disabled,
-    ).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save changes' }).disabled).toBe(
+      true,
+    )
   })
 
   it('submits a full-replace body, carrying avatar_content_id and clearing emptied fields', async () => {
@@ -94,7 +94,7 @@ describe('profilePage', () => {
 
     const input = container.querySelector<HTMLInputElement>('input[type="file"]')
     const file = new File(['x'], 'a.png', { type: 'image/png' })
-    fireEvent.change(input as HTMLInputElement, { target: { files: [file] } })
+    fireEvent.change(input!, { target: { files: [file] } })
     await waitFor(() => expect(h.mutateUpload).toHaveBeenCalledWith(file))
 
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))

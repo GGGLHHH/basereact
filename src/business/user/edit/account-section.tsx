@@ -1,13 +1,12 @@
-import type { AdminUserView } from '@/generated/api-types'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-
 import { z } from 'zod'
 
 import { useUpdateUser } from '@/api/users'
 import { Field, FieldGroup } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
+import type { AdminUserView } from '@/generated/api-types'
 import { getErrorMessage } from '@/lib/api-client'
 
 import { EditSectionCard } from './section-card'
@@ -37,8 +36,7 @@ export function AccountSection({ user }: { user: AdminUserView }) {
           id: user.id,
           request: { email: value.email.trim() || null, username: value.username.trim() },
         })
-      }
-      catch (error) {
+      } catch (error) {
         toast.error(getErrorMessage(error))
         return
       }
@@ -71,10 +69,7 @@ export function AccountSection({ user }: { user: AdminUserView }) {
               />
             )}
           </form.AppField>
-          <Field
-            className='justify-end'
-            orientation='horizontal'
-          >
+          <Field className='justify-end' orientation='horizontal'>
             <form.AppForm>
               <form.SubmitButton pendingLabel={t('action.saving')}>
                 {t('action.save')}

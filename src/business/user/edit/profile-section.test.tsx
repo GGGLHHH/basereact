@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 
-import type { ProfileResponse } from '@/generated/api-types'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { ProfileResponse } from '@/generated/api-types'
 
 import { ProfileSection } from './profile-section'
 
@@ -102,7 +102,7 @@ describe('profileSection', () => {
     h.upload.mockResolvedValue(fakeProfile({ avatar_content_id: 'c9' }))
 
     const { container, unmount } = render(<ProfileSection userId='u1' />)
-    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
+    const fileInput = container.querySelector<HTMLInputElement>('input[type="file"]')!
     fireEvent.change(fileInput, {
       target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] },
     })

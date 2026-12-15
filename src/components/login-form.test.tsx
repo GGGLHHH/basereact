@@ -74,7 +74,9 @@ describe('loginForm', () => {
   })
 
   it('still shows the server message for other login errors', async () => {
-    h.adminLogin.mockRejectedValue(new ApiErrorClass('Invalid credentials', { code: 'unauthorized', status: 401 }))
+    h.adminLogin.mockRejectedValue(
+      new ApiErrorClass('Invalid credentials', { code: 'unauthorized', status: 401 }),
+    )
     render(<LoginForm />)
 
     await submit('alice', 'wrong')
@@ -84,7 +86,12 @@ describe('loginForm', () => {
   })
 
   it('goes to the admin home after a successful admin login', async () => {
-    h.adminLogin.mockResolvedValue({ email_verified: false, id: 'u1', roles: [], username: 'alice' })
+    h.adminLogin.mockResolvedValue({
+      email_verified: false,
+      id: 'u1',
+      roles: [],
+      username: 'alice',
+    })
     render(<LoginForm />)
 
     await submit('alice', 'pw')

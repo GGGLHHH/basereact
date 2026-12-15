@@ -1,6 +1,6 @@
-import type { Sender } from './error-reporting'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import type { Sender } from './error-reporting'
 import {
   createErrorReporter,
   FLUSH_DELAY_MS,
@@ -28,7 +28,11 @@ afterEach(() => {
 })
 
 function errorsOf(body: string) {
-  return (JSON.parse(body) as { errors: { kind: string, message: string, page: string, stack?: string, release?: string }[] }).errors
+  return (
+    JSON.parse(body) as {
+      errors: { kind: string; message: string; page: string; stack?: string; release?: string }[]
+    }
+  ).errors
 }
 
 it('攒一会儿再成批发,带上当前页面', () => {
@@ -38,7 +42,7 @@ it('攒一会儿再成批发,带上当前页面', () => {
   expect(sent).toHaveLength(0)
   vi.advanceTimersByTime(FLUSH_DELAY_MS)
   expect(sent).toHaveLength(1)
-  expect(errorsOf(sent[0]).map(e => [e.kind, e.message, e.page])).toEqual([
+  expect(errorsOf(sent[0]!).map(e => [e.kind, e.message, e.page])).toStrictEqual([
     ['error', 'a', '/admin/users'],
     ['unhandled_rejection', 'b', '/admin/users'],
   ])
@@ -49,8 +53,7 @@ it('同一个错误只报一次,一页最多报 MAX_PER_PAGE 条', () => {
   const same = new Error('same')
   r.report('render', same)
   r.report('render', same)
-  for (let i = 0; i < MAX_PER_PAGE + 5; i++)
-    r.report('error', `e${i}`)
+  for (let i = 0; i < MAX_PER_PAGE + 5; i++) r.report('error', `e${i}`)
   r.flush()
   const all = sent.flatMap(errorsOf)
   expect(all).toHaveLength(MAX_PER_PAGE)
@@ -60,8 +63,7 @@ it('同一个错误只报一次,一页最多报 MAX_PER_PAGE 条', () => {
 
 it('满一批立刻发', () => {
   const r = createErrorReporter(sender, () => '/')
-  for (let i = 0; i < MAX_BATCH; i++)
-    r.report('error', `e${i}`)
+  for (let i = 0; i < MAX_BATCH; i++) r.report('error', `e${i}`)
   expect(sent).toHaveLength(1)
 })
 
@@ -96,22 +98,26 @@ it('按后端上限截断,一批不超过请求体上限,带上版本', () => {
   }
   r.flush()
   expect(sent.length).toBeGreaterThan(1)
-  for (const body of sent)
+  for (const body of sent) {
     expect(new TextEncoder().encode(body).length).toBeLessThanOrEqual(MAX_BODY_BYTES)
+  }
   const all = sent.flatMap(errorsOf)
   expect(all).toHaveLength(MAX_BATCH)
-  expect(Array.from(all[0].message)).toHaveLength(MAX_MESSAGE_CHARS + 1)
-  expect(Array.from(all[0].stack ?? '')).toHaveLength(MAX_STACK_CHARS + 1)
-  expect(all[0].release).toBe('abc123')
+  const [first] = all
+  expect(Array.from(first!.message)).toHaveLength(MAX_MESSAGE_CHARS + 1)
+  expect(Array.from(first!.stack ?? '')).toHaveLength(MAX_STACK_CHARS + 1)
+  expect(first!.release).toBe('abc123')
 })
 
 it('栈顶帧:跳过 Chrome 的消息行,扩展帧不在栈顶就照报', () => {
-  expect(topFrame('Error: a@b.com 不对\n    at f (/a.js:1:2)\n    at g (/b.js:3:4)')).toBe('at f (/a.js:1:2)')
+  expect(topFrame('Error: a@b.com 不对\n    at f (/a.js:1:2)\n    at g (/b.js:3:4)')).toBe(
+    'at f (/a.js:1:2)',
+  )
   expect(topFrame('f@https://h/a.js:1:2\ng@https://h/b.js:3:4')).toBe('f@https://h/a.js:1:2')
   const r = createErrorReporter(sender, () => '/')
   const e = new Error('mine')
   e.stack = 'Error: mine\n    at f (/assets/app.js:1:1)\n    at chrome-extension://abc/hook.js:2:2'
   r.report('error', e)
   r.flush()
-  expect(sent.flatMap(errorsOf).map(x => x.message)).toEqual(['mine'])
+  expect(sent.flatMap(errorsOf).map(x => x.message)).toStrictEqual(['mine'])
 })

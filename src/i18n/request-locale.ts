@@ -1,7 +1,7 @@
-import type { AppLocale } from './config'
 import { createIsomorphicFn } from '@tanstack/react-start'
 import { getRequestHeader, setResponseHeader } from '@tanstack/react-start/server'
 
+import type { AppLocale } from './config'
 import { negotiateLocale, normalizeLocale } from './config'
 
 /**

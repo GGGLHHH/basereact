@@ -46,7 +46,7 @@ function readCookie(header: string, name: string): string | undefined {
 function acceptedLanguages(header: string): string[] {
   return header
     .split(',')
-    .map((part) => {
+    .map(part => {
       const [tag = '', ...parameters] = part.split(';').map(piece => piece.trim())
       const quality = parameters.find(parameter => parameter.startsWith('q='))
       return { quality: quality === undefined ? 1 : Number(quality.slice(2)), tag }
@@ -57,9 +57,18 @@ function acceptedLanguages(header: string): string[] {
 }
 
 /** 一个请求该用什么语言:用户选过的(cookie)→ 浏览器语言里第一个支持的 → 默认。 */
-export function negotiateLocale({ acceptLanguage, cookie }: { acceptLanguage?: string, cookie?: string }): AppLocale {
+export function negotiateLocale({
+  acceptLanguage,
+  cookie,
+}: {
+  acceptLanguage?: string | undefined
+  cookie?: string | undefined
+}): AppLocale {
   const chosen = readCookie(cookie ?? '', LOCALE_COOKIE)
-  const candidates = [...(chosen === undefined ? [] : [chosen]), ...acceptedLanguages(acceptLanguage ?? '')]
+  const candidates = [
+    ...(chosen === undefined ? [] : [chosen]),
+    ...acceptedLanguages(acceptLanguage ?? ''),
+  ]
   for (const candidate of candidates) {
     const locale = matchLocale(candidate)
     if (locale) {
@@ -86,8 +95,7 @@ export function migrateStoredLocale(): AppLocale | undefined {
       persistLocale(locale)
     }
     return locale
-  }
-  catch {
+  } catch {
     // localStorage 不可用(隐私模式):没有旧值可搬。
     return undefined
   }

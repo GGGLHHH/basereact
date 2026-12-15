@@ -1,11 +1,10 @@
-import type { AdminUserView } from '@/generated/api-types'
 import { Button } from '@gedatou/cadenza-ui'
 import { useRouter } from '@tanstack/react-router'
-
 import { useTranslation } from 'react-i18next'
 
 import { useUser } from '@/api/users'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import type { AdminUserView } from '@/generated/api-types'
 import { formatDateTime } from '@/lib/datetime'
 import { nameInitials } from '@/lib/display-name'
 import { useMyPermissions } from '@/lib/use-access-policy'
@@ -40,60 +39,50 @@ export function UserEditPage({ userId }: { userId: string }) {
       {/* 身份头:与详情页同一套凭证语言(头像 + 名 + 验证章 + 账号编号戳)。 */}
       <div className='flex items-start justify-between gap-4'>
         <div className='flex min-w-0 items-start gap-3'>
-          <Avatar
-            className='size-12'
-            size='lg'
-          >
+          <Avatar className='size-12' size='lg'>
             <AvatarImage
               alt={user.display_name ?? user.username}
               src={user.avatar_url ?? undefined}
             />
-            <AvatarFallback>{nameInitials((user.display_name ?? '') || user.username)}</AvatarFallback>
+            <AvatarFallback>
+              {nameInitials((user.display_name ?? '') || user.username)}
+            </AvatarFallback>
           </Avatar>
           <div className='flex min-w-0 flex-col gap-1'>
             <div className='flex flex-wrap items-center gap-2'>
               <h1 className='truncate text-lg font-semibold'>{user.username}</h1>
               <VerifiedBadge verified={user.email_verified} />
             </div>
-            <AccountStamp
-              id={user.id}
-              label={t('users.detail.account')}
-            />
+            <AccountStamp id={user.id} label={t('users.detail.account')} />
           </div>
         </div>
-        <Button
-          className='shrink-0'
-          onClick={() => router.history.back()}
-          variant='outline'
-        >
+        <Button className='shrink-0' onClick={() => router.history.back()} variant='outline'>
           {t('action.goBack')}
         </Button>
       </div>
 
-      {manageable
-        ? (
-            <>
-              <AccountSection user={user} />
-              {rolesEditable(user)
-                ? <RolesSection user={user} />
-                : (
-                    <EditSectionCard title={t('users.edit.rolesTitle')}>
-                      <p className='text-sm text-muted-foreground'>{t('users.edit.rolesFixed')}</p>
-                    </EditSectionCard>
-                  )}
-              <PasswordSection userId={userId} />
-              {/* 资料/头像已纳入 users:admin(整页即 users:admin 门),故恒显示。 */}
-              <ProfileSection userId={userId} />
-            </>
-          )
-        : (
-            <p
-              className='rounded-md border border-border p-4 text-sm text-muted-foreground'
-              role='note'
-            >
-              {t('users.edit.protected')}
-            </p>
+      {manageable ? (
+        <>
+          <AccountSection user={user} />
+          {rolesEditable(user) ? (
+            <RolesSection user={user} />
+          ) : (
+            <EditSectionCard title={t('users.edit.rolesTitle')}>
+              <p className='text-sm text-muted-foreground'>{t('users.edit.rolesFixed')}</p>
+            </EditSectionCard>
           )}
+          <PasswordSection userId={userId} />
+          {/* 资料/头像已纳入 users:admin(整页即 users:admin 门),故恒显示。 */}
+          <ProfileSection userId={userId} />
+        </>
+      ) : (
+        <p
+          className='rounded-md border border-border p-4 text-sm text-muted-foreground'
+          role='note'
+        >
+          {t('users.edit.protected')}
+        </p>
+      )}
       <MetaSection user={user} />
     </div>
   )
@@ -106,10 +95,7 @@ function MetaSection({ user }: { user: AdminUserView }) {
   return (
     <EditSectionCard title={t('users.edit.metaTitle')}>
       <dl className='grid gap-4 sm:grid-cols-2'>
-        <FieldRow
-          label={t('users.columns.createdAt')}
-          value={formatDateTime(user.created_at)}
-        />
+        <FieldRow label={t('users.columns.createdAt')} value={formatDateTime(user.created_at)} />
         <FieldRow
           label={t('users.columns.id')}
           value={<span className='font-mono text-xs'>{user.id}</span>}

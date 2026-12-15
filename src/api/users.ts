@@ -1,6 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import type { BaseInfiniteListOptions } from '@/components/select/use-infinite-list'
+import { useInfiniteCursorList } from '@/components/select/use-infinite-list'
 import type {
   AdminUserView,
   CreateUserRequest,
@@ -8,18 +16,6 @@ import type {
   Page_AdminUserView,
   UpdateUserRequest,
 } from '@/generated/api-types'
-import {
-  keepPreviousData,
-
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
-import {
-
-  useInfiniteCursorList,
-} from '@/components/select/use-infinite-list'
 import {
   createUser as createUserApi,
   deleteUser as deleteUserApi,
@@ -29,6 +25,7 @@ import {
   setUserRoles as setUserRolesApi,
   updateUser as updateUserApi,
 } from '@/generated/client'
+import { defined } from '@/lib/defined'
 import { queryKeys } from '@/lib/query-keys'
 
 // 列表查询按 {page,size} 分片缓存,key 前缀 [users.all,'list'] 命中所有已缓存分页
@@ -46,13 +43,15 @@ export function patchUserInLists(
   patch: (user: AdminUserView) => AdminUserView,
 ): void {
   queryClient.setQueriesData<Page_AdminUserView>({ queryKey: USERS_LIST_KEY }, old =>
-    old ? { ...old, items: old.items.map(u => (u.id === id ? patch(u) : u)) } : old)
+    old ? { ...old, items: old.items.map(u => (u.id === id ? patch(u) : u)) } : old,
+  )
 }
 
 /** 从所有已缓存 users.list 分页里移除某用户(删除乐观反映)。 */
 function removeUserFromLists(queryClient: QueryClient, id: string): void {
   queryClient.setQueriesData<Page_AdminUserView>({ queryKey: USERS_LIST_KEY }, old =>
-    old ? { ...old, items: old.items.filter(u => u.id !== id) } : old)
+    old ? { ...old, items: old.items.filter(u => u.id !== id) } : old,
+  )
 }
 
 export function useUsers(request?: ListUsersQuery, options?: { enabled?: boolean }) {
@@ -93,7 +92,7 @@ export function useCreateUser() {
 export function useUpdateUser() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, request }: { id: string, request: UpdateUserRequest }) =>
+    mutationFn: ({ id, request }: { id: string; request: UpdateUserRequest }) =>
       updateUserApi({ body: request, path: { id } }),
     onSuccess: (user, { id }) => {
       patchUserInLists(queryClient, id, () => user) // 乐观:列表行即刻替换
@@ -120,7 +119,7 @@ export function useDeleteUser() {
 export function useSetUserRoles() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, roles }: { id: string, roles: string[] }) =>
+    mutationFn: ({ id, roles }: { id: string; roles: string[] }) =>
       setUserRolesApi({ body: { roles }, path: { id } }),
     onSuccess: (user, { id }) => {
       patchUserInLists(queryClient, id, () => user) // 乐观:列表行即刻替换(新角色)
@@ -133,14 +132,14 @@ export function useSetUserRoles() {
 // 管理员重置密码(POST /users/{id}/password,无需旧密码)。返回 void。
 export function useResetUserPassword() {
   return useMutation({
-    mutationFn: ({ id, newPassword }: { id: string, newPassword: string }) =>
+    mutationFn: ({ id, newPassword }: { id: string; newPassword: string }) =>
       resetUserPasswordApi({ body: { new_password: newPassword }, path: { id } }),
   })
 }
 
 export interface UseInfiniteUserOptionsOptions extends BaseInfiniteListOptions {
   /** Username substring (ILIKE). Blank input is normalized to undefined. */
-  search?: string
+  search?: string | undefined
 }
 
 /**
@@ -158,7 +157,7 @@ export function useInfiniteUserOptions(options: UseInfiniteUserOptionsOptions = 
   const trimmedSearch = search?.trim()
   const username = trimmedSearch === undefined || trimmedSearch === '' ? undefined : trimmedSearch
 
-  return useInfiniteCursorList<AdminUserView, { username?: string }>({
+  return useInfiniteCursorList<AdminUserView, { username?: string | undefined }>({
     ...rest,
     queryKey: queryKeys.users.optionsInfiniteList({ username }),
     queryFn: ({ limit, cursor, username: usernameParam }) =>
@@ -166,7 +165,7 @@ export function useInfiniteUserOptions(options: UseInfiniteUserOptionsOptions = 
         query: {
           size: limit,
           cursor: cursor ?? '',
-          ...(usernameParam === undefined ? {} : { username: usernameParam }),
+          ...defined({ username: usernameParam }),
         },
       }).then(res => ({
         items: res.items,
