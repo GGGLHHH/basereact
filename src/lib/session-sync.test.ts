@@ -5,6 +5,7 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { queryKeys } from '@/lib/query-keys'
+import { PUBLIC_SITE } from '@/site'
 
 import { broadcastSessionChanged, SESSION_CHANNEL, useSessionSync } from './session-sync'
 
@@ -102,7 +103,7 @@ describe('session sync across tabs', () => {
 
     fromOtherTab('logout')
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/frontend/login' }))
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: PUBLIC_SITE.login }))
     hook.unmount()
   })
 
@@ -111,7 +112,7 @@ describe('session sync across tabs', () => {
 
     fromOtherTab('logout')
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/frontend/login' }))
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: PUBLIC_SITE.login }))
     hook.unmount()
   })
 

@@ -3,6 +3,8 @@
 import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import { PUBLIC_SITE } from '@/site'
+
 import { AUTH_PROBE_HEADER, requestJson, SOFT_AUTH_HEADER } from './api-client'
 import { globalRouter } from './global-router'
 
@@ -171,7 +173,7 @@ it('sends a public page to the public login when the session ends', async () => 
   await expect(requestJson('frontend/widgets', { method: 'GET' })).rejects.toMatchObject({
     status: 401,
   })
-  expect(navigate).toHaveBeenCalledWith({ to: '/frontend/login' })
+  expect(navigate).toHaveBeenCalledWith({ to: PUBLIC_SITE.login })
 })
 
 it('shares one refresh across concurrent 401s', async () => {
@@ -228,7 +230,7 @@ it('sends a tenant-less user to the frontend empty state outside /admin', async 
   await expect(requestJson('frontend/widgets/stats', { method: 'GET' })).rejects.toMatchObject({
     status: 403,
   })
-  expect(navigate).toHaveBeenCalledWith({ to: '/frontend/no-tenant' })
+  expect(navigate).toHaveBeenCalledWith({ to: PUBLIC_SITE.noTenant })
 })
 
 it('leaves tenant_required on guard probes and plain 403s to the caller', async () => {

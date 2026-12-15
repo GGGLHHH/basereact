@@ -6,12 +6,13 @@ import { toast } from 'sonner'
 
 import { meSoftQueryOptions, useLogout } from '@/api/auth'
 import { getErrorMessage } from '@/lib/api-client'
+import { PUBLIC_SITE } from '@/site'
 
 export function FrontendShell() {
   const { t } = useTranslation(['common', 'route'])
   const { data: me } = useQuery(meSoftQueryOptions)
   // 登出后离开可能已失权的当前页(如 about),回公开首页。
-  const logout = useLogout({ to: '/frontend/home' })
+  const logout = useLogout({ to: PUBLIC_SITE.home })
 
   return (
     <div className='flex min-h-svh flex-col'>
