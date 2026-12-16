@@ -9,10 +9,6 @@ minimumReleaseAgeExclude:
   - '@gedatou/cadenza-utils'
   - '@gedatou/cadenza-icons'
   - '@gedatou/cadenza-oxc'
-  # cadenza 0.12.1 要求 tabler 3.59.0,发版当天还没满 24h。只豁免这一个版本,
-  # 静置期过后可以删(装之前核对过:来源证明在,相对 3.57 只多了图标)。
-  - '@tabler/icons-react@3.59.0'
-  - '@tabler/icons@3.59.0'
 
 trustPolicy: no-downgrade
 # No exclusions at the moment: every lockfile entry keeps the provenance its
