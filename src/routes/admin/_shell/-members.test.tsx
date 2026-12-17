@@ -10,6 +10,7 @@ import { MembersPage } from './-members-page'
 
 const h = vi.hoisted(() => ({
   granted: new Set<string>(),
+  membersRequest: undefined as unknown,
   permissions: [] as string[],
   navigate: vi.fn(),
   remove: vi.fn(),
@@ -28,6 +29,7 @@ const me: MemberView = {
 }
 
 const ada: MemberView = {
+  added_at: '2026-03-04T05:06:07Z',
   avatar_url: null,
   display_name: 'Ada Lovelace',
   email: 'ada@example.com',
@@ -55,15 +57,18 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 vi.mock('@tanstack/react-router', () => ({
   getRouteApi: () => ({
     useNavigate: () => h.navigate,
-    useSearch: () => ({ page: 1, size: 20 }),
+    useSearch: () => ({ order: 'desc', page: 1, size: 20, sort_by: 'created_at' }),
   }),
 }))
 vi.mock('@/api/members', () => ({
   useAddMember: () => ({ isPending: false, mutateAsync: vi.fn() }),
-  useMembers: () => ({
-    data: { items: [me, ada, root], page_info: { mode: 'offset', page: 1, size: 20, total: 3 } },
-    isPending: false,
-  }),
+  useMembers: (request: unknown) => {
+    h.membersRequest = request
+    return {
+      data: { items: [me, ada, root], page_info: { mode: 'offset', page: 1, size: 20, total: 3 } },
+      isPending: false,
+    }
+  },
   useRemoveMember: () => ({ isPending: false, mutateAsync: h.remove }),
   useSetMemberRoles: () => ({ isPending: false, mutateAsync: h.setRoles }),
 }))
@@ -182,5 +187,38 @@ describe('membersPage', () => {
     render(<MembersPage />)
     expect(rowOf('Root')?.querySelector('[aria-label="Remove"]')).not.toBeNull()
     expect(rowOf('Root')?.querySelector('[aria-label="Edit roles"]')).not.toBeNull()
+  })
+})
+
+describe('membersPage 加入时间', () => {
+  it('asks the backend for the sort in the URL and sorts by join time from the header', () => {
+    render(<MembersPage />)
+
+    expect(h.membersRequest).toStrictEqual({
+      order: 'desc',
+      page: 1,
+      size: 20,
+      sort_by: 'created_at',
+    })
+    // 默认排序(账号创建时间)不是表上的列:加入时间表头不标排序
+    const header = screen.getByRole('columnheader', { name: /Joined at/ })
+    expect(header.getAttribute('aria-sort')).toBe('none')
+    // 没回填加入时间的成员显示占位
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0)
+
+    fireEvent.click(screen.getByRole('button', { name: /Joined at/ }))
+
+    const [{ search }] = h.navigate.mock.lastCall as [
+      { search: (prev: Record<string, unknown>) => Record<string, unknown> },
+    ]
+    expect(
+      search({ order: 'desc', page: 3, q: 'a', size: 20, sort_by: 'created_at' }),
+    ).toStrictEqual({
+      order: 'asc',
+      page: 1,
+      q: 'a',
+      size: 20,
+      sort_by: 'added_at',
+    })
   })
 })

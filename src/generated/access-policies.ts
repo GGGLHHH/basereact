@@ -303,6 +303,13 @@ export const accessPolicies = {
     operationId: "change_password",
     path: "frontend/auth/me/password",
   },
+  setInitialPassword: {
+    apiPath: "/api/v1/frontend/auth/me/password/initial",
+    kind: "authenticated",
+    method: "POST",
+    operationId: "set_initial_password",
+    path: "frontend/auth/me/password/initial",
+  },
   switchTenant: {
     apiPath: "/api/v1/frontend/auth/switch-tenant",
     kind: "authenticated",

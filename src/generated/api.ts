@@ -115,6 +115,9 @@ export function deleteMe(): string {
 export function changePassword(): string {
     return "frontend/auth/me/password";
 }
+export function setInitialPassword(): string {
+    return "frontend/auth/me/password/initial";
+}
 export function switchTenant(): string {
     return "frontend/auth/switch-tenant";
 }
@@ -217,6 +220,12 @@ export function login(): string {
 }
 export function logout(): string {
     return "public/auth/logout";
+}
+export function sendPhoneCode(): string {
+    return "public/auth/phone/code";
+}
+export function phoneLogin(): string {
+    return "public/auth/phone/login";
 }
 export function refresh(): string {
     return "public/auth/refresh";

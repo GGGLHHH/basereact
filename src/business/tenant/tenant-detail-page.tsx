@@ -22,6 +22,7 @@ import {
 } from '@/api/tenants'
 import { EditMemberRolesDialog } from '@/business/member/edit-member-roles-dialog'
 import { RemoveMemberDialog } from '@/business/member/remove-member-dialog'
+import { MEMBER_SORTABLE_COLUMNS } from '@/business/member/sort'
 import { MemberTable } from '@/business/member/table'
 import { canManageMember } from '@/business/user/roles'
 import { AccountStamp, FieldRow } from '@/business/user/user-badges'
@@ -29,7 +30,8 @@ import { Field } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
 import { PlayOnHover } from '@/components/icon-motion'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
-import type { MemberView, TenantView } from '@/generated/api-types'
+import { sortChangeHandler, toSortDescriptor } from '@/components/table/sorting'
+import type { MemberSortField, MemberView, SortOrder, TenantView } from '@/generated/api-types'
 import { getErrorMessage } from '@/lib/api-client'
 import { formatDateTime } from '@/lib/datetime'
 import { useMyPermissions, usePolicyGranted } from '@/lib/use-access-policy'
@@ -172,9 +174,16 @@ function RenameTenantForm({ tenant }: { tenant: TenantView }) {
 
 function TenantMembersCard({ tenantId }: { tenantId: string }) {
   const { t } = useTranslation('common')
-  // 成员表的分页只在这张卡片里有意义,放局部 state(URL search 留给页面主数据)。
-  const [paging, setPaging] = useState({ page: 1, size: 20 })
+  // 成员表的分页 / 排序只在这张卡片里有意义,放局部 state(URL search 留给页面主数据)。
+  // 默认排序 = 后端默认(账号创建时间倒序);「加入时间」列可点表头排序。
+  const [paging, setPaging] = useState<{
+    order: SortOrder
+    page: number
+    size: number
+    sort_by: MemberSortField
+  }>({ order: 'desc', page: 1, size: 20, sort_by: 'created_at' })
   const members = useTenantMembers(tenantId, paging)
+  const updatePaging = (patch: Partial<typeof paging>) => setPaging(prev => ({ ...prev, ...patch }))
   const put = usePutTenantMember()
   const remove = useRemoveTenantMember()
   const currentUserId = useCurrentUserId()
@@ -206,7 +215,7 @@ function TenantMembersCard({ tenantId }: { tenantId: string }) {
       <CardContent className='flex flex-col gap-2'>
         <MemberTable
           {...pagedTableState(members)}
-          {...pageHandlers(patch => setPaging(prev => ({ ...prev, ...patch })))}
+          {...pageHandlers(updatePaging)}
           canManage={member => canManageMember(member, permissions)}
           currentUserId={currentUserId}
           limit={paging.size}
@@ -214,6 +223,8 @@ function TenantMembersCard({ tenantId }: { tenantId: string }) {
           page={paging.page}
           onEditRoles={setRolesTarget}
           onRemove={setRemoveTarget}
+          onSortChange={sortChangeHandler(MEMBER_SORTABLE_COLUMNS, updatePaging)}
+          sortDescriptor={toSortDescriptor(paging, MEMBER_SORTABLE_COLUMNS)}
         />
       </CardContent>
       <AddTenantMemberDialog open={addOpen} tenantId={tenantId} onOpenChange={setAddOpen} />

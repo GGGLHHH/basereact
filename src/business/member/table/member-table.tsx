@@ -1,3 +1,4 @@
+import type { SortDescriptor } from '@gedatou/cadenza-ui'
 import { DataTableEmpty } from '@gedatou/cadenza-ui'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -15,6 +16,9 @@ interface MemberTableProps extends MemberRowActions, PagedTableProps<MemberView>
   maxHeight?: number | undefined
   /** 当前登录账号:自己那一行不出操作按钮。 */
   currentUserId?: string | undefined
+  /** 当前排序(受控);「加入时间」列可点表头排序。默认排序(账号创建时间)不在表上,不标。 */
+  sortDescriptor?: SortDescriptor | undefined
+  onSortChange?: ((descriptor: SortDescriptor) => void) | undefined
 }
 
 // 纯展示:数据 / 分页 / 操作 handler 都由调用方注入。本租户「成员」页与平台「租户详情」共用。
@@ -25,6 +29,8 @@ export function MemberTable({
   maxHeight,
   onEditRoles,
   onRemove,
+  onSortChange,
+  sortDescriptor,
   ...paged
 }: MemberTableProps) {
   const { t } = useTranslation('common')
@@ -44,7 +50,7 @@ export function MemberTable({
       {...paged}
       aria-label={t('members.tableLabel')}
       columns={columns}
-      {...defined({ maxHeight })}
+      {...defined({ maxHeight, onSortChange, sortDescriptor })}
     >
       <DataTableEmpty>{t('members.empty')}</DataTableEmpty>
     </PagedDataTable>

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import type { SortDescriptor } from '@gedatou/cadenza-ui'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -31,6 +32,8 @@ function noop() {}
 
 interface Handlers {
   onRowClick?: (user: AdminUserView) => void
+  onSortChange?: (descriptor: SortDescriptor) => void
+  sortDescriptor?: SortDescriptor
   onView?: (user: AdminUserView) => void
   onEdit?: (user: AdminUserView) => void
   onDelete?: (user: AdminUserView) => void
@@ -132,5 +135,36 @@ describe('userTable 键盘可达性', () => {
 
     expect(onDelete).toHaveBeenCalledTimes(1)
     expect(onRowClick).not.toHaveBeenCalled()
+  })
+})
+
+describe('userTable 创建时间 / 更新时间', () => {
+  it('shows the account update time, and a dash before it is backfilled', () => {
+    renderTable({}, [
+      fakeUser({ updated_at: '2026-02-03T04:05:06Z' }),
+      fakeUser({ id: 'u2', updated_at: null, username: 'bob' }),
+    ])
+
+    expect(screen.getByRole('columnheader', { name: /Updated at/ })).toBeTruthy()
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0)
+  })
+
+  it('marks the current sort on its header and asks for a new one on header press', () => {
+    const onSortChange = vi.fn<(descriptor: SortDescriptor) => void>()
+    renderTable({ onSortChange, sortDescriptor: { column: 'created_at', direction: 'descending' } })
+
+    expect(screen.getByRole('columnheader', { name: /Created at/ }).getAttribute('aria-sort')).toBe(
+      'descending',
+    )
+    expect(screen.getByRole('columnheader', { name: /Updated at/ }).getAttribute('aria-sort')).toBe(
+      'none',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Updated at/ }))
+
+    expect(onSortChange).toHaveBeenCalledWith(
+      { column: 'updated_at', direction: 'ascending' },
+      expect.anything(),
+    )
   })
 })

@@ -14,9 +14,11 @@ import { useUsers } from '@/api/users'
 import { RoleInfiniteSelect } from '@/business/role/select/role-infinite-select'
 import { DeleteUserDialog } from '@/business/user/delete-user-dialog'
 import { canManageAccount, PLATFORM_ROLE_NAMES, ROLE_LABEL_KEYS } from '@/business/user/roles'
+import { USER_SORT_FIELDS } from '@/business/user/sort'
 import { UserTable } from '@/business/user/table'
 import { HostHoverIcon, PlayOnHover } from '@/components/icon-motion'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
+import { sortChangeHandler, toSortDescriptor } from '@/components/table/sorting'
 import { Separator } from '@/components/ui/separator'
 import type { AdminUserView, RoleView } from '@/generated/api-types'
 import { defined } from '@/lib/defined'
@@ -29,14 +31,15 @@ const routeApi = getRouteApi('/admin/_shell/users/')
 
 export function UsersPage() {
   const search = routeApi.useSearch()
-  const { page, size, q, role } = search
+  const { page, size, q, role, sort_by, order } = search
   const navigate = routeApi.useNavigate()
   // 翻页 / 搜索 / 筛选只换 search,留在原位(见 router.tsx 的滚动约定);合并补丁,别的条件不动。
   const update = (patch: Partial<typeof search>) =>
     void navigate({ resetScroll: false, search: prev => ({ ...prev, ...patch }) })
   const { t } = useTranslation('common')
   // role 存角色名:直接喂后端 filter(RoleName),也是选择器候选的键。
-  const users = useUsers({ page, size, ...defined({ q, role }) })
+  // 排序(创建时间 / 更新时间,点表头切换)由后端按 sort_by / order 排。
+  const users = useUsers({ order, page, size, sort_by, ...defined({ q, role }) })
   // 角色筛选的候选 = 全部平台角色(账号列表的角色列就是平台角色),不用 /roles 目录 —— 那只列
   // 「调用者能授出的」,平台管理员拿到的是空目录,却仍要能按系统所有者 / 超管 / 平台管理员筛。
   const roleFilterOptions = useMemo<RoleView[]>(
@@ -119,7 +122,9 @@ export function UsersPage() {
           void navigate({ params: { userId: user.id }, to: '/admin/users/$userId/edit' })
         }}
         onRowClick={goDetail}
+        onSortChange={sortChangeHandler(USER_SORT_FIELDS, update)}
         onView={goDetail}
+        sortDescriptor={toSortDescriptor({ order, sort_by }, USER_SORT_FIELDS)}
       />
       <DeleteUserDialog
         open={deleteTarget !== null}
