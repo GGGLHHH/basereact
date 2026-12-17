@@ -36,3 +36,18 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
+
+  # 构建生产镜像(Nitro server,distroless),验证 Dockerfile。本仓库公开,Actions 分钟数免费。不推送;gha 做层缓存。
+  image:
+    name: docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - name: Build server image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
