@@ -1,3 +1,4 @@
+import type { SortDescriptor } from '@gedatou/cadenza-ui'
 import { DataTableEmpty } from '@gedatou/cadenza-ui'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +14,9 @@ import { createUserColumns } from './user-table-columns'
 interface UserTableProps extends UserRowActions, PagedTableProps<AdminUserView> {
   /** 整行点击(通常跳详情)。操作列按钮各自 stopPropagation,不误触。 */
   onRowClick?: ((user: AdminUserView) => void) | undefined
+  /** 当前排序(受控,来自 URL search);创建时间 / 更新时间两列可点表头排序。 */
+  sortDescriptor?: SortDescriptor | undefined
+  onSortChange?: ((descriptor: SortDescriptor) => void) | undefined
 }
 
 // 纯展示:数据/分页由调用方(路由,控 URL search)注入;操作 handler 也上提到调用方。
@@ -21,7 +25,9 @@ export function UserTable({
   onDelete,
   onEdit,
   onRowClick,
+  onSortChange,
   onView,
+  sortDescriptor,
   ...paged
 }: UserTableProps) {
   const { t } = useTranslation('common')
@@ -36,7 +42,7 @@ export function UserTable({
       {...paged}
       aria-label={t('users.tableLabel')}
       columns={columns}
-      {...defined({ onRowAction: onRowClick })}
+      {...defined({ onRowAction: onRowClick, onSortChange, sortDescriptor })}
     >
       <DataTableEmpty>{t('users.empty')}</DataTableEmpty>
     </PagedDataTable>

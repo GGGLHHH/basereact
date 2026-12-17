@@ -17,6 +17,8 @@ const REASON_COLOR: Record<FailureReason, string> = {
   rate_limited: 'var(--auth-accent)',
   account_locked: 'var(--muted-foreground)',
   no_admin_perm: 'color-mix(in oklch, var(--auth-warn) 60%, var(--auth-fail))',
+  // 手机号登录的验证码不对:同属「凭据不对」,和密码错误一个色系、浅一档。
+  bad_code: 'color-mix(in oklch, var(--auth-fail) 60%, var(--muted-foreground))',
 }
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {

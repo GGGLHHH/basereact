@@ -8,10 +8,12 @@ import { useMembers, useRemoveMember, useSetMemberRoles } from '@/api/members'
 import { AddMemberDialog } from '@/business/member/add-member-dialog'
 import { EditMemberRolesDialog } from '@/business/member/edit-member-roles-dialog'
 import { RemoveMemberDialog } from '@/business/member/remove-member-dialog'
+import { MEMBER_SORTABLE_COLUMNS } from '@/business/member/sort'
 import { MemberTable } from '@/business/member/table'
 import { canManageMember } from '@/business/user/roles'
 import { PlayOnHover } from '@/components/icon-motion'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
+import { sortChangeHandler, toSortDescriptor } from '@/components/table/sorting'
 import type { MemberView } from '@/generated/api-types'
 import { defined } from '@/lib/defined'
 import { useMyPermissions, usePolicyGranted } from '@/lib/use-access-policy'
@@ -22,13 +24,14 @@ const routeApi = getRouteApi('/admin/_shell/members')
 
 export function MembersPage() {
   const search = routeApi.useSearch()
-  const { page, size, q } = search
+  const { page, size, q, sort_by, order } = search
   const navigate = routeApi.useNavigate()
   // 翻页 / 搜索 / 筛选只换 search,留在原位(见 router.tsx 的滚动约定);合并补丁,别的条件不动。
   const update = (patch: Partial<typeof search>) =>
     void navigate({ resetScroll: false, search: prev => ({ ...prev, ...patch }) })
   const { t } = useTranslation('common')
-  const members = useMembers({ page, size, ...defined({ q }) })
+  // 排序由后端按 sort_by / order 排(表头只开了「加入时间」)。
+  const members = useMembers({ order, page, size, sort_by, ...defined({ q }) })
 
   // 按钮级准入(真正的拦截在后端):没有 members:admin 只能看。
   const canAdd = usePolicyGranted('addMember')
@@ -78,6 +81,8 @@ export function MembersPage() {
         page={page}
         onEditRoles={canSetRoles ? setRolesTarget : undefined}
         onRemove={canRemove ? setRemoveTarget : undefined}
+        onSortChange={sortChangeHandler(MEMBER_SORTABLE_COLUMNS, update)}
+        sortDescriptor={toSortDescriptor({ order, sort_by }, MEMBER_SORTABLE_COLUMNS)}
       />
       <AddMemberDialog open={addOpen} onOpenChange={setAddOpen} />
       <EditMemberRolesDialog

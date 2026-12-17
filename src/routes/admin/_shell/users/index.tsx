@@ -2,11 +2,16 @@ import type { SearchSchemaInput } from '@tanstack/react-router'
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 
 import { ROLE_NAMES } from '@/business/user/roles'
+import type { UserTableSortField } from '@/business/user/sort'
+import { USER_SORT_FIELDS } from '@/business/user/sort'
+import type { ListSort } from '@/components/table/sorting'
+import { SORT_ORDERS } from '@/components/table/sorting'
 import type { RoleName } from '@/generated/api-types'
 import type { PagedSearch } from '@/lib/search-params'
 import {
   arrayOf,
   nonBlank,
+  oneOf,
   PAGED_SEARCH_DEFAULTS,
   pagedSearchParsers,
   parseSearch,
@@ -14,9 +19,16 @@ import {
 
 import { UsersPage } from './-users-page'
 
-interface UsersSearch extends PagedSearch {
+interface UsersSearch extends PagedSearch, ListSort<UserTableSortField> {
   q?: string | undefined
   role?: RoleName[] | undefined
+}
+
+// 默认排序 = 后端默认(创建时间倒序)。解析与 stripSearchParams 用同一份,地址栏不出现默认值。
+const USERS_SEARCH_DEFAULTS: PagedSearch & ListSort<UserTableSortField> = {
+  ...PAGED_SEARCH_DEFAULTS,
+  order: 'desc',
+  sort_by: 'created_at',
 }
 
 // 非法、缺失一律回默认值,不抛错误页(缺失也回默认:跨路由 navigate 到本页时 search 可省)。
@@ -25,10 +37,12 @@ interface UsersSearch extends PagedSearch {
 function validateUsersSearch(search: Partial<UsersSearch> & SearchSchemaInput): UsersSearch {
   return parseSearch<UsersSearch>(search, {
     ...pagedSearchParsers,
+    order: value => oneOf(value, SORT_ORDERS, USERS_SEARCH_DEFAULTS.order),
     q: nonBlank,
     // role 过滤存角色名(RoleName):筛选候选是固定的平台角色闭集(不拉 /roles 目录,那只列可授出的),
     // 名字既是选择器的键,也直接喂后端 filter。取值来自生成的 RoleName(ROLE_NAMES 由穷尽表派生)。
     role: value => arrayOf(value, ROLE_NAMES),
+    sort_by: value => oneOf(value, USER_SORT_FIELDS, USERS_SEARCH_DEFAULTS.sort_by),
   })
 }
 
@@ -39,7 +53,7 @@ export const Route = createFileRoute('/admin/_shell/users/')({
   component: UsersPage,
   validateSearch: validateUsersSearch,
   search: {
-    // 等于默认值的 page/size 从 URL 剥掉,地址栏不显示冗余默认参数。
-    middlewares: [stripSearchParams(PAGED_SEARCH_DEFAULTS)],
+    // 等于默认值的 page/size/排序从 URL 剥掉,地址栏不显示冗余默认参数。
+    middlewares: [stripSearchParams(USERS_SEARCH_DEFAULTS)],
   },
 })

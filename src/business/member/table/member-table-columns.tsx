@@ -8,6 +8,7 @@ import { MemberRoleBadges, MemberStatusBadge } from '@/business/member/member-ba
 import { PlayOnHover } from '@/components/icon-motion'
 import { stopRowActivation } from '@/components/table/stop-row-activation'
 import type { MemberView } from '@/generated/api-types'
+import { formatDateTime } from '@/lib/datetime'
 import { nameInitials } from '@/lib/display-name'
 
 export type MemberColumnDef = DataTableColumn<MemberView>
@@ -116,6 +117,18 @@ export function createMemberColumns(
       header: t('members.columns.status'),
       width: 110,
       cell: m => <MemberStatusBadge status={m.status} />,
+    },
+    {
+      // 加入本组织的时刻(停用 / 恢复、改角色不动它)。列 id = 后端的 sort_by(见 business/member/sort.ts)。
+      // 后端升级后、跑 rebuild_search 回填前可能为空。
+      id: 'added_at',
+      header: t('members.columns.addedAt'),
+      sortable: true,
+      cell: m => (
+        <span className='text-sm text-muted-foreground'>
+          {m.added_at == null ? '—' : formatDateTime(m.added_at)}
+        </span>
+      ),
     },
   ]
 

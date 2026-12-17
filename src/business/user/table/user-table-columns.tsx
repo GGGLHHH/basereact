@@ -134,11 +134,24 @@ export function createUserColumns(t: TFunction, actions?: UserRowActions): UserC
       header: t('users.columns.emailVerified'),
       cell: u => <VerifiedBadge verified={u.email_verified} />,
     },
+    // 列 id = 后端的 sort_by(见 business/user/sort.ts);sortable 只是让表头可点,顺序由后端排。
     {
       id: 'created_at',
       header: t('users.columns.createdAt'),
+      sortable: true,
       cell: u => (
         <span className='text-sm text-muted-foreground'>{formatDateTime(u.created_at)}</span>
+      ),
+    },
+    {
+      // 账号最后一次被改(用户名 / 邮箱等;改密码、改角色不算)。后端升级后、跑 rebuild_search 回填前可能为空。
+      id: 'updated_at',
+      header: t('users.columns.updatedAt'),
+      sortable: true,
+      cell: u => (
+        <span className='text-sm text-muted-foreground'>
+          {u.updated_at == null ? '—' : formatDateTime(u.updated_at)}
+        </span>
       ),
     },
   ]

@@ -58,7 +58,8 @@
       "badPassword": "密码错误",
       "noAdminPerm": "无后台权限",
       "accountLocked": "账户锁定",
-      "rateLimited": "触发限流"
+      "rateLimited": "触发限流",
+      "badCode": "验证码错误"
     }
   },
   "appTitle": "TanStack Start 脚手架",
@@ -159,6 +160,7 @@
       "emailVerified": "邮箱已验证",
       "id": "ID",
       "roles": "角色",
+      "updatedAt": "更新时间",
       "username": "用户名"
     },
     "create": {
@@ -251,6 +253,7 @@
       "usernameRequired": "请输入用户名"
     },
     "columns": {
+      "addedAt": "加入时间",
       "displayName": "显示名",
       "roles": "角色",
       "status": "状态",

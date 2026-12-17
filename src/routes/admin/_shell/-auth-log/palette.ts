@@ -55,4 +55,5 @@ export const REASON_LABEL_KEY: Record<FailureReason, CommonKey> = {
   no_admin_perm: 'authLog.reasons.noAdminPerm',
   account_locked: 'authLog.reasons.accountLocked',
   rate_limited: 'authLog.reasons.rateLimited',
+  bad_code: 'authLog.reasons.badCode',
 }

@@ -58,7 +58,8 @@
       "badPassword": "wrong password",
       "noAdminPerm": "no admin access",
       "accountLocked": "account locked",
-      "rateLimited": "rate limited"
+      "rateLimited": "rate limited",
+      "badCode": "wrong verification code"
     }
   },
   "appTitle": "TanStack Start Starter",
@@ -159,6 +160,7 @@
       "emailVerified": "Email verified",
       "id": "ID",
       "roles": "Roles",
+      "updatedAt": "Updated at",
       "username": "Username"
     },
     "create": {
@@ -251,6 +253,7 @@
       "usernameRequired": "Username is required"
     },
     "columns": {
+      "addedAt": "Joined at",
       "displayName": "Display name",
       "roles": "Roles",
       "status": "Status",

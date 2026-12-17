@@ -98,7 +98,9 @@ export interface paths {
         };
         /**
          * 本租户的成员列表(替代旧的后台「用户」页;数据来自租户成员索引,没接 search 时读 idm)。
-         *     默认 offset;带 `cursor` 切 keyset。`q`(用户名 + 显示名模糊)仅接了 search 投影后端时可用,未接 → 422。
+         *     默认 offset;带 `cursor` 切 keyset。`q`(用户名 + 显示名模糊)与非默认排序(`sort_by` = `created_at` / `added_at`,
+         *     `order`)仅接了 search 投影后端时可用,未接 → 422。cursor 只配默认排序或 `sort_by=added_at`(keyset 是「加入时间 + id」,
+         *     与 offset 同序),其余 → 422。
          */
         get: operations["list_members"];
         put?: never;
@@ -187,9 +189,10 @@ export interface paths {
          * 分页列出用户(过滤 + 排序 + 富化)。默认 offset;带 `cursor` 切 keyset。
          *     **平台账号列表**:不论当前租户,列全部账号(不属于任何租户的也在),角色列 / `roles_any` / `roles_none` 都是平台角色。
          *     接了 search 投影读全局账号目录,没接读 idm。租户成员列表是另外的接口。
-         *     cursor + 非默认 sort_by → 422(keyset 恒按 id 序,非默认排序只能配 offset)。
+         *     cursor 只配默认排序(keyset 按 id)或 `sort_by=updated_at`(两个方向,keyset 是「更新时间 + id」,与 offset 同序);
+         *     其余排序 + cursor → 422。
          *     `q`(用户名 + 显示名模糊)与 `sort_by=display_name` 仅在接了 search 投影后端时可用;
-         *     未接后端时二者 → 422(回退路只能 idm 直查,不具备搜索能力)。
+         *     未接后端时二者 → 422(回退路只能 idm 直查,不具备搜索能力);`sort_by=updated_at` 未接后端时只能 offset(cursor → 422)。
          */
         get: operations["list_users"];
         put?: never;
@@ -507,6 +510,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["change_password"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/frontend/auth/me/password/initial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["set_initial_password"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1024,6 +1043,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/auth/phone/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["send_phone_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/auth/phone/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["phone_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/auth/refresh": {
         parameters: {
             query?: never;
@@ -1156,6 +1207,12 @@ export interface components {
             id: string;
             /** @description idm 角色名(全量;闭集,生成前端 union)。 */
             roles: components["schemas"]["RoleName"][];
+            /**
+             * Format: date-time
+             * @description 账号最后一次被改的时刻(用户名 / 邮箱等账号字段;改密码、改角色不算)。列表走 search 投影时,
+             *     升级前投影的老行在跑 `rebuild_search` 回填前为 null。
+             */
+            updated_at?: string | null;
             username: string;
         };
         /**
@@ -1381,7 +1438,7 @@ export interface components {
          *     闭集只增不改 —— 出现才炸,不提前拒绝合法但暂未使用的取值)。
          * @enum {string}
          */
-        FailureReason: "unknown_user" | "bad_password" | "no_admin_perm" | "account_locked" | "rate_limited";
+        FailureReason: "unknown_user" | "bad_password" | "no_admin_perm" | "account_locked" | "rate_limited" | "bad_code";
         HistoryInstance: {
             db_operations: components["schemas"]["DbOperationStats"][];
             /** @description 时间升序;没有数据的时间段(进程没跑)不出点。 */
@@ -1548,12 +1605,23 @@ export interface components {
             roles: components["schemas"]["TenantRoleName"][];
         };
         /**
+         * @description 成员列表的排序字段(白名单,防注入)。未知值 → 400。
+         * @enum {string}
+         */
+        MemberSortField: "created_at" | "added_at";
+        /**
          * @description 成员状态闭集
          * @enum {string}
          */
         MemberStatus: "active" | "inactive";
         /** @description 租户成员:账号 + 该租户里的租户角色 / 成员状态 + 富化的资料(缺 → null)。 */
         MemberView: {
+            /**
+             * Format: date-time
+             * @description 加入该租户的时刻(停用 / 恢复、改角色不动它;移出后再加回算新的加入)。列表走 search 投影时,
+             *     升级前投影的老行在跑 `rebuild_search` 回填前为 null。
+             */
+            added_at?: string | null;
             /** @description 富化:相对头像端点路径(缺 → null)。 */
             avatar_url?: string | null;
             /** @description 富化:显示名(缺 → null)。 */
@@ -1687,6 +1755,12 @@ export interface components {
                 id: string;
                 /** @description idm 角色名(全量;闭集,生成前端 union)。 */
                 roles: components["schemas"]["RoleName"][];
+                /**
+                 * Format: date-time
+                 * @description 账号最后一次被改的时刻(用户名 / 邮箱等账号字段;改密码、改角色不算)。列表走 search 投影时,
+                 *     升级前投影的老行在跑 `rebuild_search` 回填前为 null。
+                 */
+                updated_at?: string | null;
                 username: string;
             }[];
             page_info: components["schemas"]["PageInfo"];
@@ -1760,6 +1834,12 @@ export interface components {
          */
         Page_MemberView: {
             items: {
+                /**
+                 * Format: date-time
+                 * @description 加入该租户的时刻(停用 / 恢复、改角色不动它;移出后再加回算新的加入)。列表走 search 投影时,
+                 *     升级前投影的老行在跑 `rebuild_search` 回填前为 null。
+                 */
+                added_at?: string | null;
                 /** @description 富化:相对头像端点路径(缺 → null)。 */
                 avatar_url?: string | null;
                 /** @description 富化:显示名(缺 → null)。 */
@@ -1839,6 +1919,24 @@ export interface components {
          * @enum {string}
          */
         Perm: "widgets:read" | "widgets:read:all" | "widgets:write" | "widgets:write:all" | "widgets:delete" | "contents:read" | "contents:read:all" | "contents:write" | "contents:write:all" | "contents:delete" | "users:admin" | "tenants:admin" | "ops:read" | "audit:read" | "platform:roles" | "platform:superadmins" | "members:read" | "members:admin" | "admin:login" | "profiles:read" | "profiles:write" | "profiles:write:all";
+        /** @description 手机号 + 验证码登录(`POST /auth/phone/login`,公开)。号码没有账号时自动注册。 */
+        PhoneLoginRequest: {
+            /**
+             * @description 短信验证码,6 位数字。
+             * @example 123456
+             */
+            code: string;
+            /**
+             * @description 手机号,E.164(同 `SendPhoneCodeRequest.phone`)。
+             * @example +8613800000000
+             */
+            phone: string;
+        };
+        /** @description 手机号登录的响应:当前用户 + 这次是不是新注册的。 */
+        PhoneLoginResponse: components["schemas"]["UserResponse"] & {
+            /** @description 这个号码之前没有账号、这次新注册的(用户名自动生成、没有密码,可经 `POST /auth/me/password/initial` 设密码)。 */
+            created: boolean;
+        };
         /** @description 数据库连接池。 */
         PoolStatus: {
             /** Format: int32 */
@@ -2022,6 +2120,14 @@ export interface components {
             /** @description 路由模板(如 `/api/v1/frontend/widgets/{id}`);没匹配上任何路由的请求记为 `unmatched`。 */
             route: string;
         };
+        /** @description 发短信验证码(`POST /auth/phone/code`,公开)。 */
+        SendPhoneCodeRequest: {
+            /**
+             * @description 手机号,E.164:`+` 加 8~15 位数字(国家码 + 号码,如 `+8613800000000`),不带空格。
+             * @example +8613800000000
+             */
+            phone: string;
+        };
         /**
          * @description 日志归属的服务:app(业务)/ idm(认证)/ web(前端,浏览器上报的错误)。app / idm 分进程部署时
          *     就是进程身份;单进程开发时按 [`classify_service`] 推断,口径与 nginx 的分流规则一致。
@@ -2048,6 +2154,10 @@ export interface components {
             /** @description 自由表单 JSONB(省略 → `{}`)。 */
             metadata?: unknown;
             tags: string[];
+        };
+        /** @description 给还没有密码的账号(手机号注册的)设第一份密码(`POST /auth/me/password/initial`)。长度规则同注册。 */
+        SetInitialPasswordRequest: {
+            password: string;
         };
         /** @description 全量设角色(原子替换)。传角色 id;未知 id → 422。 */
         SetRolesRequest: {
@@ -2170,6 +2280,8 @@ export interface components {
             email_verified: boolean;
             /** Format: uuid */
             id: string;
+            /** @description 绑定的手机号(E.164,如 `+8613800000000`);没有绑定为 null。手机号登录注册的账号一定有。 */
+            phone?: string | null;
             /** @description 角色名(闭集,生成前端 union)。 */
             roles: components["schemas"]["RoleName"][];
             username: string;
@@ -2178,7 +2290,7 @@ export interface components {
          * @description 排序字段(白名单,防注入)。只排 primary-schema(idm.users)自己的列。
          * @enum {string}
          */
-        UserSortField: "created_at" | "username" | "email" | "display_name";
+        UserSortField: "created_at" | "username" | "email" | "display_name" | "updated_at";
         /** @description 一个 widget(示例资源)+ 基础审计字段。时间是 RFC3339。 */
         Widget: {
             /** Format: date-time */
@@ -2284,6 +2396,7 @@ export type IpStat = components['schemas']['IpStat'];
 export type LogRecordView = components['schemas']['LogRecordView'];
 export type LoginRequest = components['schemas']['LoginRequest'];
 export type MemberRolesRequest = components['schemas']['MemberRolesRequest'];
+export type MemberSortField = components['schemas']['MemberSortField'];
 export type MemberStatus = components['schemas']['MemberStatus'];
 export type MemberView = components['schemas']['MemberView'];
 export type MonitoringReport = components['schemas']['MonitoringReport'];
@@ -2301,6 +2414,8 @@ export type Page_RoleView = components['schemas']['Page_RoleView'];
 export type Page_TenantView = components['schemas']['Page_TenantView'];
 export type Page_WidgetView = components['schemas']['Page_WidgetView'];
 export type Perm = components['schemas']['Perm'];
+export type PhoneLoginRequest = components['schemas']['PhoneLoginRequest'];
+export type PhoneLoginResponse = components['schemas']['PhoneLoginResponse'];
 export type PoolStatus = components['schemas']['PoolStatus'];
 export type PrepareUploadRequest = components['schemas']['PrepareUploadRequest'];
 export type PrepareUploadResponse = components['schemas']['PrepareUploadResponse'];
@@ -2316,8 +2431,10 @@ export type ResetPasswordRequest = components['schemas']['ResetPasswordRequest']
 export type RoleName = components['schemas']['RoleName'];
 export type RoleView = components['schemas']['RoleView'];
 export type RouteStats = components['schemas']['RouteStats'];
+export type SendPhoneCodeRequest = components['schemas']['SendPhoneCodeRequest'];
 export type Service = components['schemas']['Service'];
 export type SetContentMetadataRequest = components['schemas']['SetContentMetadataRequest'];
+export type SetInitialPasswordRequest = components['schemas']['SetInitialPasswordRequest'];
 export type SetRolesRequest = components['schemas']['SetRolesRequest'];
 export type Severity = components['schemas']['Severity'];
 export type SortOrder = components['schemas']['SortOrder'];
@@ -2633,6 +2750,9 @@ export interface operations {
                 with_total?: boolean;
                 /** @description 用户名 + 显示名模糊搜索(仅接了 search 投影后端时可用;未接 → 422)。 */
                 q?: string;
+                /** @description 排序字段。非默认排序仅接了 search 投影后端时可用(未接 → 422);cursor 分页只配默认排序或 `added_at`。 */
+                sort_by?: components["schemas"]["MemberSortField"];
+                order?: components["schemas"]["SortOrder"];
             };
             header?: never;
             path?: never;
@@ -2667,7 +2787,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description q 但无 search 投影后端 */
+            /** @description q / 非默认排序但无 search 投影后端;cursor 分页 + 不支持 cursor 的排序 */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2988,7 +3108,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description cursor 分页 + 非默认 sort_by;或 q/sort_by=display_name 但无 search 投影后端 */
+            /** @description cursor 分页 + 不支持 cursor 的排序;或 q/sort_by=display_name/cursor + sort_by=updated_at 但无 search 投影后端 */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4023,6 +4143,9 @@ export interface operations {
                 with_total?: boolean;
                 /** @description 用户名 + 显示名模糊搜索(仅接了 search 投影后端时可用;未接 → 422)。 */
                 q?: string;
+                /** @description 排序字段。非默认排序仅接了 search 投影后端时可用(未接 → 422);cursor 分页只配默认排序或 `added_at`。 */
+                sort_by?: components["schemas"]["MemberSortField"];
+                order?: components["schemas"]["SortOrder"];
             };
             header?: never;
             path: {
@@ -4069,7 +4192,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description q 但无 search 投影后端 */
+            /** @description q / 非默认排序但无 search 投影后端;cursor 分页 + 不支持 cursor 的排序 */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -4435,6 +4558,55 @@ export interface operations {
             };
             /** @description 旧密码错 */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 校验失败 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    set_initial_password: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetInitialPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description 已设置(之后也能用用户名 + 密码登录);现有会话不受影响 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 未认证 / 账号已不在 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 账号已经有密码(改密走 `POST /auth/me/password`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6140,6 +6312,88 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    send_phone_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendPhoneCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description 验证码已发出(5 分钟有效,新发的顶掉旧的)。`SMS_PROVIDER=dev` 时不发短信,验证码只写进服务日志,任意 6 位数字都能登录 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 手机号不是 E.164 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 发送太频繁(`rate_limited`):同一号码 60 秒一次、24 小时最多 10 次;同一 IP 每小时最多 30 次 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    phone_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description 登录成功,token 写入 httponly cookie。号码没有账号时自动注册(`created = true`,用户名自动生成、没有密码),同样 200 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneLoginResponse"];
+                };
+            };
+            /** @description 验证码不对 / 过期 / 没发过 / 错满 5 次(`invalid_credentials`,不细分) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 校验失败(手机号不是 E.164、验证码不是 6 位数字) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
             };
         };
     };
