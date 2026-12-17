@@ -4,6 +4,7 @@ import { objectKeys } from '@/lib/object-keys'
 // 角色闭集的显示名 key(Record<RoleName, …> 穷尽:后端加角色、前端不补这里 = 编译错,不会静默显示机器码)。
 // 平台角色走 users.roles.*,组织角色复用成员页的 members.roles.*。
 export const ROLE_LABEL_KEYS = {
+  owner: 'users.roles.owner',
   superadmin: 'users.roles.superadmin',
   platform_admin: 'users.roles.platform_admin',
   admin: 'members.roles.admin',
@@ -15,6 +16,7 @@ export const ROLE_NAMES = objectKeys(ROLE_LABEL_KEYS)
 
 // 哪些是平台角色(与后端 RoleName::scope 对齐;穷尽表,加角色必须表态)。
 const IS_PLATFORM_ROLE = {
+  owner: true,
   superadmin: true,
   platform_admin: true,
   admin: false,
@@ -24,38 +26,57 @@ const IS_PLATFORM_ROLE = {
 /** 平台角色闭集(账号列表的角色列 / 角色筛选的候选:全部平台角色,不看能不能授出)。 */
 export const PLATFORM_ROLE_NAMES: RoleName[] = ROLE_NAMES.filter(role => IS_PLATFORM_ROLE[role])
 
-/** 管理持平台角色的账号所需的权限(superadmin 独占)。 */
-const PLATFORM_ROLES_PERM = 'platform:roles' satisfies Perm
+/**
+ * 管理持某角色的账号**额外**要的权限(防接管分级,与后端 `platform_authority_required` 同口径;穷尽表,加角色必须表态):
+ * 系统所有者 / 超管 → `platform:superadmins`(只有系统所有者有),平台管理员 → `platform:roles`(超管与所有者有)。
+ */
+const MANAGE_PERMISSION = {
+  owner: 'platform:superadmins',
+  superadmin: 'platform:superadmins',
+  platform_admin: 'platform:roles',
+  admin: null,
+  user: null,
+} as const satisfies Record<RoleName, Perm | null>
 
-/** 账号持有任一平台角色(superadmin / 平台管理员)。 */
+/** 多个角色时取最高一级:要 `platform:superadmins` 的压过要 `platform:roles` 的。 */
+function managePermissionFor(roles: readonly RoleName[]): Perm | null {
+  const required = new Set<Perm | null>(roles.map(role => MANAGE_PERMISSION[role]))
+  if (required.has('platform:superadmins')) return 'platform:superadmins'
+  if (required.has('platform:roles')) return 'platform:roles'
+  return null
+}
+
+/** 账号持有任一平台角色(系统所有者 / 超管 / 平台管理员)。 */
 export function holdsPlatformRole(roles: readonly RoleName[]): boolean {
   return roles.some(role => IS_PLATFORM_ROLE[role])
 }
 
 /**
  * 当前操作者能不能对这个账号做账号管理写操作(编辑 / 删除 / 重置密码 / 改角色)。
- * 持平台角色的账号只有 platform:roles(superadmin)能管 —— 按钮显隐用,后端兜底 403。
- * permissions 未加载(空集)时按没有处理(fail closed)。
+ * 按目标持有的平台角色分级:系统所有者 / 超管只有 platform:superadmins(系统所有者)能管,平台管理员要 platform:roles
+ * —— 按钮显隐用,后端兜底 403。permissions 未加载(空集)时按没有处理(fail closed)。
  */
 export function canManageAccount(
   target: Pick<AdminUserView, 'roles'>,
   permissions: readonly string[],
 ): boolean {
-  return !holdsPlatformRole(target.roles) || permissions.includes(PLATFORM_ROLES_PERM)
+  const required = managePermissionFor(target.roles)
+  return required === null || permissions.includes(required)
 }
 
 /**
- * 能不能在组织里改这个成员的角色 / 移出他:成员持平台角色(后端 `holds_platform_role`,看原始角色名)时
- * 只有 platform:roles 能动。按钮显隐用,后端兜底 403。
+ * 能不能在组织里改这个成员的角色 / 移出他:后端按他持有的平台角色(看原始角色名)给出要的权限 `manage_permission`,
+ * 没有(null / 缺省)= 不额外要求。按钮显隐用,后端兜底 403。
  */
 export function canManageMember(
-  member: Pick<MemberView, 'holds_platform_role'>,
+  member: Pick<MemberView, 'manage_permission'>,
   permissions: readonly string[],
 ): boolean {
-  return !member.holds_platform_role || permissions.includes(PLATFORM_ROLES_PERM)
+  const required = member.manage_permission ?? null
+  return required === null || permissions.includes(required)
 }
 
-/** superadmin 的角色不经任何接口改动(只由 seed 声明):它的「角色」区不出现。 */
+/** 系统所有者的角色不经任何接口改动(只由 seed 声明):它的「角色」区不出现。 */
 export function rolesEditable(target: Pick<AdminUserView, 'roles'>): boolean {
-  return !target.roles.includes('superadmin')
+  return !target.roles.includes('owner')
 }

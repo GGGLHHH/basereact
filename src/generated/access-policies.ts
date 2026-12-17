@@ -50,7 +50,7 @@ export const accessPolicies = {
     method: "GET",
     operationId: "admin_get_me",
     path: "admin/auth/me",
-    anyOf: [["admin:login"], ["users:admin"], ["tenants:admin"], ["ops:read"], ["audit:read"], ["platform:roles"], ["profiles:read"], ["profiles:write"], ["profiles:write:all"]],
+    anyOf: [["admin:login"], ["users:admin"], ["tenants:admin"], ["ops:read"], ["audit:read"], ["platform:roles"], ["platform:superadmins"], ["profiles:read"], ["profiles:write"], ["profiles:write:all"]],
   },
   listMembers: {
     apiPath: "/api/v1/admin/auth/members",
@@ -58,7 +58,7 @@ export const accessPolicies = {
     method: "GET",
     operationId: "list_members",
     path: "admin/auth/members",
-    anyOf: [["members:read", "admin:login"], ["members:read", "users:admin"], ["members:read", "tenants:admin"], ["members:read", "ops:read"], ["members:read", "audit:read"], ["members:read", "platform:roles"], ["members:read", "profiles:read"], ["members:read", "profiles:write"], ["members:read", "profiles:write:all"]],
+    anyOf: [["members:read", "admin:login"], ["members:read", "users:admin"], ["members:read", "tenants:admin"], ["members:read", "ops:read"], ["members:read", "audit:read"], ["members:read", "platform:roles"], ["members:read", "platform:superadmins"], ["members:read", "profiles:read"], ["members:read", "profiles:write"], ["members:read", "profiles:write:all"]],
   },
   addMember: {
     apiPath: "/api/v1/admin/auth/members",
@@ -66,7 +66,7 @@ export const accessPolicies = {
     method: "POST",
     operationId: "add_member",
     path: "admin/auth/members",
-    anyOf: [["members:admin", "admin:login"], ["members:admin", "users:admin"], ["members:admin", "tenants:admin"], ["members:admin", "ops:read"], ["members:admin", "audit:read"], ["members:admin", "platform:roles"], ["members:admin", "profiles:read"], ["members:admin", "profiles:write"], ["members:admin", "profiles:write:all"]],
+    anyOf: [["members:admin", "admin:login"], ["members:admin", "users:admin"], ["members:admin", "tenants:admin"], ["members:admin", "ops:read"], ["members:admin", "audit:read"], ["members:admin", "platform:roles"], ["members:admin", "platform:superadmins"], ["members:admin", "profiles:read"], ["members:admin", "profiles:write"], ["members:admin", "profiles:write:all"]],
   },
   removeMember: {
     apiPath: "/api/v1/admin/auth/members/{user_id}",
@@ -74,7 +74,7 @@ export const accessPolicies = {
     method: "DELETE",
     operationId: "remove_member",
     path: "admin/auth/members/{user_id}",
-    anyOf: [["members:admin", "admin:login"], ["members:admin", "users:admin"], ["members:admin", "tenants:admin"], ["members:admin", "ops:read"], ["members:admin", "audit:read"], ["members:admin", "platform:roles"], ["members:admin", "profiles:read"], ["members:admin", "profiles:write"], ["members:admin", "profiles:write:all"]],
+    anyOf: [["members:admin", "admin:login"], ["members:admin", "users:admin"], ["members:admin", "tenants:admin"], ["members:admin", "ops:read"], ["members:admin", "audit:read"], ["members:admin", "platform:roles"], ["members:admin", "platform:superadmins"], ["members:admin", "profiles:read"], ["members:admin", "profiles:write"], ["members:admin", "profiles:write:all"]],
   },
   setMemberRoles: {
     apiPath: "/api/v1/admin/auth/members/{user_id}/roles",
@@ -82,7 +82,7 @@ export const accessPolicies = {
     method: "PUT",
     operationId: "set_member_roles",
     path: "admin/auth/members/{user_id}/roles",
-    anyOf: [["members:admin", "admin:login"], ["members:admin", "users:admin"], ["members:admin", "tenants:admin"], ["members:admin", "ops:read"], ["members:admin", "audit:read"], ["members:admin", "platform:roles"], ["members:admin", "profiles:read"], ["members:admin", "profiles:write"], ["members:admin", "profiles:write:all"]],
+    anyOf: [["members:admin", "admin:login"], ["members:admin", "users:admin"], ["members:admin", "tenants:admin"], ["members:admin", "ops:read"], ["members:admin", "audit:read"], ["members:admin", "platform:roles"], ["members:admin", "platform:superadmins"], ["members:admin", "profiles:read"], ["members:admin", "profiles:write"], ["members:admin", "profiles:write:all"]],
   },
   listRoles: {
     apiPath: "/api/v1/admin/auth/roles",
@@ -266,7 +266,7 @@ export const accessPolicies = {
     method: "GET",
     operationId: "admin_list_widgets",
     path: "admin/widgets",
-    anyOf: [["widgets:read", "admin:login"], ["widgets:read", "users:admin"], ["widgets:read", "tenants:admin"], ["widgets:read", "ops:read"], ["widgets:read", "audit:read"], ["widgets:read", "platform:roles"], ["widgets:read", "profiles:read"], ["widgets:read", "profiles:write"], ["widgets:read", "profiles:write:all"]],
+    anyOf: [["widgets:read", "admin:login"], ["widgets:read", "users:admin"], ["widgets:read", "tenants:admin"], ["widgets:read", "ops:read"], ["widgets:read", "audit:read"], ["widgets:read", "platform:roles"], ["widgets:read", "platform:superadmins"], ["widgets:read", "profiles:read"], ["widgets:read", "profiles:write"], ["widgets:read", "profiles:write:all"]],
   },
   logoutAll: {
     apiPath: "/api/v1/frontend/auth/logout-all",

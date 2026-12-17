@@ -38,7 +38,7 @@ export function UsersPage() {
   // role 存角色名:直接喂后端 filter(RoleName),也是选择器候选的键。
   const users = useUsers({ page, size, ...defined({ q, role }) })
   // 角色筛选的候选 = 全部平台角色(账号列表的角色列就是平台角色),不用 /roles 目录 —— 那只列
-  // 「调用者能授出的」,平台管理员拿到的是空目录,却仍要能按 superadmin / 平台管理员筛。
+  // 「调用者能授出的」,平台管理员拿到的是空目录,却仍要能按系统所有者 / 超管 / 平台管理员筛。
   const roleFilterOptions = useMemo<RoleView[]>(
     () =>
       PLATFORM_ROLE_NAMES.map(name => ({ display_name: t(ROLE_LABEL_KEYS[name]), id: name, name })),
@@ -48,7 +48,7 @@ export function UsersPage() {
 
   // 待删目标即弹窗开合信号;删除成功由列表失效自动刷新(DeleteUserDialog 内 invalidate)。
   const [deleteTarget, setDeleteTarget] = useState<AdminUserView | null>(null)
-  // 持平台角色的账号(superadmin / 平台管理员)只有 platform:roles 能管:其余操作者看不到它们的编辑 / 删除。
+  // 持平台角色的账号按分级才能管(所有者 / 超管要 platform:superadmins,平台管理员要 platform:roles):其余操作者看不到它们的编辑 / 删除。
   const permissions = useMyPermissions()
   const canManage = useCallback(
     (user: AdminUserView) => canManageAccount(user, permissions),

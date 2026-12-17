@@ -38,12 +38,13 @@ const ada: MemberView = {
   username: 'ada',
 }
 
-// 默认组织里兼任 admin 的 superadmin:持平台角色
+// 默认组织里兼任 admin 的 superadmin:持平台角色,管他要 platform:superadmins(后端给出)
 const root: MemberView = {
   avatar_url: null,
   display_name: 'Root',
   email: null,
   holds_platform_role: true,
+  manage_permission: 'platform:superadmins',
   id: 'root',
   roles: ['admin'],
   status: 'active',
@@ -160,7 +161,7 @@ describe('membersPage', () => {
     expect(other?.querySelector('[aria-label="Edit roles"]')).not.toBeNull()
   })
 
-  it('hides edit / remove on members holding a platform role unless the operator has platform:roles', () => {
+  it('hides edit / remove on members holding a platform role unless the operator has the permission the backend names', () => {
     h.granted = new Set(['listMembers', 'addMember', 'setMemberRoles', 'removeMember'])
     const rowOf = (name: string) =>
       [...document.querySelectorAll('tr')].find(row => row.textContent.includes(name))
@@ -171,7 +172,13 @@ describe('membersPage', () => {
     expect(rowOf('Ada Lovelace')?.querySelector('[aria-label="Remove"]')).not.toBeNull()
     cleanup()
 
+    // 超管的 platform:roles 不够:管超管要系统所有者的 platform:superadmins
     h.permissions = ['platform:roles']
+    render(<MembersPage />)
+    expect(rowOf('Root')?.querySelector('[aria-label="Remove"]')).toBeNull()
+    cleanup()
+
+    h.permissions = ['platform:superadmins']
     render(<MembersPage />)
     expect(rowOf('Root')?.querySelector('[aria-label="Remove"]')).not.toBeNull()
     expect(rowOf('Root')?.querySelector('[aria-label="Edit roles"]')).not.toBeNull()

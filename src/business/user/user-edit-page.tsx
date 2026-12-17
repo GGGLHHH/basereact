@@ -30,7 +30,7 @@ export function UserEditPage({ userId }: { userId: string }) {
   if (!user) {
     return null
   }
-  // 持平台角色的账号(superadmin / 平台管理员)只有 platform:roles 能改:其余操作者只看到说明,
+  // 持平台角色的账号按分级才能改(所有者 / 超管要 platform:superadmins,平台管理员要 platform:roles):其余操作者只看到说明,
   // 不渲染任何可保存的分区(直连 URL 也一样;后端兜底 403)。
   const manageable = canManageAccount(user, permissions)
 

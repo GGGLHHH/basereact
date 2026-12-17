@@ -6,7 +6,7 @@ import { isPolicyGranted } from '@/lib/access-control'
 
 /**
  * 当前有效权限集(wire 串)。未加载时是空集(fail closed)。与守卫、菜单共用同一份缓存。
- * 给「看目标数据的条件闸」用(如持平台角色的账号要 platform:roles):这类闸不进 OpenAPI 的
+ * 给「看目标数据的条件闸」用(如持平台角色的账号按分级要 platform:roles / platform:superadmins):这类闸不进 OpenAPI 的
  * 操作策略,只能直接看权限。
  */
 export function useMyPermissions(): readonly string[] {

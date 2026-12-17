@@ -19,7 +19,7 @@ export interface UserRowActions {
   onEdit?: ((user: AdminUserView) => void) | undefined
   onDelete?: ((user: AdminUserView) => void) | undefined
   /**
-   * 这一行能不能编辑 / 删除(缺省 = 都能)。持平台角色的账号只有 platform:roles 能管 ——
+   * 这一行能不能编辑 / 删除(缺省 = 都能)。持平台角色的账号按分级才能管(所有者 / 超管要 platform:superadmins,平台管理员要 platform:roles)——
    * 不能管的行不出现编辑 / 删除按钮(查看照旧),后端兜底 403。
    */
   canManage?: ((user: AdminUserView) => boolean) | undefined

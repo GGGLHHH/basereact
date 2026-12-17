@@ -178,7 +178,7 @@ function TenantMembersCard({ tenantId }: { tenantId: string }) {
   const put = usePutTenantMember()
   const remove = useRemoveTenantMember()
   const currentUserId = useCurrentUserId()
-  // 持平台角色的成员只有 platform:roles 能改角色 / 移出(平台管理员看不到这两个按钮,后端兜底 403)
+  // 持平台角色的成员要后端给出的 manage_permission 才能改角色 / 移出(平台管理员看不到这两个按钮,后端兜底 403)
   const permissions = useMyPermissions()
   // 「添加成员」要从平台账号目录(listUsers)里选人;没有这个权限就不给入口。
   const canPickAccounts = usePolicyGranted('listUsers')

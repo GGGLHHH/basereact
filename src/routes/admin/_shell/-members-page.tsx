@@ -36,7 +36,7 @@ export function MembersPage() {
   const canRemove = usePolicyGranted('removeMember')
 
   const currentUserId = useCurrentUserId()
-  // 持平台角色的成员只有 platform:roles 能改角色 / 移出:其余组织管理员看不到这两个按钮。
+  // 持平台角色的成员要后端给出的 manage_permission 才能改角色 / 移出:其余组织管理员看不到这两个按钮。
   const permissions = useMyPermissions()
   const canManage = useCallback(
     (member: MemberView) => canManageMember(member, permissions),

@@ -107,14 +107,14 @@ describe('userEditPage platform-role accounts', () => {
     h.user = fakeUser({ roles: ['platform_admin'] })
     h.permissions = ['users:admin', 'tenants:admin']
     render(<UserEditPage userId='u1' />)
-    expect(screen.getByRole('note').textContent).toContain('Only the super admin')
+    expect(screen.getByRole('note').textContent).toContain('permission needed to change it')
     expect(screen.queryByText('Account')).toBeNull()
     expect(screen.queryByText('Password')).toBeNull()
     expect(screen.queryByText('Profile')).toBeNull()
     expect(screen.getByText('System')).toBeTruthy()
   })
 
-  it('lets the super admin edit a platform admin, but never offers role editing on the super admin account', () => {
+  it('lets the super admin edit a platform admin, and never offers role editing on the owner account', () => {
     h.permissions = ['users:admin', 'platform:roles']
     h.user = fakeUser({ roles: ['platform_admin'] })
     render(<UserEditPage userId='u1' />)
@@ -122,7 +122,15 @@ describe('userEditPage platform-role accounts', () => {
     expect(screen.queryByText(/cannot be changed here/)).toBeNull()
     cleanup()
 
+    // 超管的账号:超管自己的 platform:roles 不够(要 platform:superadmins),只看到说明
     h.user = fakeUser({ roles: ['superadmin'] })
+    render(<UserEditPage userId='u1' />)
+    expect(screen.queryByText('Account')).toBeNull()
+    cleanup()
+
+    // 系统所有者能编辑所有者自己的账号,但角色区不出现
+    h.permissions = ['users:admin', 'platform:roles', 'platform:superadmins']
+    h.user = fakeUser({ roles: ['owner'] })
     render(<UserEditPage userId='u1' />)
     expect(screen.getByText('Account')).toBeTruthy()
     expect(screen.getByText('Password')).toBeTruthy()

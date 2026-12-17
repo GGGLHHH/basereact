@@ -187,9 +187,9 @@
       "profileDescription": "头像、显示名与手机号存于用户资料。",
       "profileSaved": "资料已保存",
       "profileTitle": "资料",
-      "protected": "这是持有平台角色的账号(超级管理员 / 平台管理员),只有超级管理员能修改它。",
+      "protected": "这是持有平台角色的账号(系统所有者 / 超级管理员 / 平台管理员),你没有修改它所需的权限。",
       "rolesDescription": "增删角色。未知角色名保存时会被拒绝。",
-      "rolesFixed": "超级管理员的角色不能在这里修改(只由初始数据声明)。",
+      "rolesFixed": "系统所有者的角色不能在这里修改(只由初始数据声明)。",
       "rolesSaved": "角色已保存",
       "rolesTitle": "角色",
       "success": "修改已保存"
@@ -214,6 +214,7 @@
     "new": "新建账号",
     "noRoles": "无角色",
     "roles": {
+      "owner": "系统所有者",
       "platform_admin": "平台管理员",
       "superadmin": "超级管理员"
     },

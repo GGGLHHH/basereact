@@ -16,8 +16,8 @@ export interface MemberRowActions {
   onEditRoles?: ((member: MemberView) => void) | undefined
   onRemove?: ((member: MemberView) => void) | undefined
   /**
-   * 这一行能不能改角色 / 移出(缺省 = 能)。持平台角色的成员(superadmin / 平台管理员)只有 platform:roles
-   * 能动 —— 不能动的行不出操作按钮,后端兜底 403。
+   * 这一行能不能改角色 / 移出(缺省 = 能)。持平台角色的成员(所有者 / 超管 / 平台管理员)要后端给出的
+   * manage_permission 才能动 —— 不能动的行不出操作按钮,后端兜底 403。
    */
   canManage?: ((member: MemberView) => boolean) | undefined
 }

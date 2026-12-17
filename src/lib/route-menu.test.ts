@@ -55,7 +55,7 @@ describe('buildAdminMenu with the real route tree', () => {
     routeTree,
   })
   // widgets 声明了 accessPolicyKeys: ['adminListWidgets'](租户级 widgets:read + 后台准入),
-  // users 要平台级 users:admin,monitoring / auth-log 要 superadmin 独占的 ops:read / audit:read,
+  // users 要平台级 users:admin,monitoring 要系统所有者独占的 ops:read,auth-log 要超管才有的 audit:read,
   // tenants 要平台级 tenants:admin,members 要租户级 members:read;完整菜单断言要携带这些权限;
   // nested/* 无策略声明,恒可见。
   const groups = buildAdminMenu({ ...router.routesById }, [
@@ -149,8 +149,8 @@ describe('buildAdminMenu with the real route tree', () => {
   })
 
   it('menu_hides_monitoring_and_auth_log_from_platform_admin', () => {
-    // 平台管理员(platform_admin 的默认权限):账号 / 组织管理可见;系统监控(ops:read)、
-    // 登录日志(audit:read)是 superadmin 独占,菜单里没有。
+    // 平台管理员(platform_admin 的默认权限):账号 / 组织管理可见;系统监控(ops:read,系统所有者独占)、
+    // 登录日志(audit:read,超管与所有者才有)菜单里都没有。
     const platformAdmin = [
       'users:admin',
       'tenants:admin',
@@ -166,17 +166,24 @@ describe('buildAdminMenu with the real route tree', () => {
     expect(urls).not.toContain('/admin/monitoring')
     expect(urls).not.toContain('/admin/auth-log')
 
-    // superadmin 多了三项独占权限 → 两个菜单都出现
+    // 超管多了 audit:read / platform:roles → 登录日志出现,系统监控仍没有
+    const superadmin = [...platformAdmin, 'audit:read', 'platform:roles']
     const superUrls = collectUrls(
+      buildAdminMenu({ ...router.routesById }, superadmin).flatMap(group => group.entries),
+    )
+    expect(superUrls).toContain('/admin/auth-log')
+    expect(superUrls).not.toContain('/admin/monitoring')
+
+    // 系统所有者再多 ops:read / platform:superadmins → 两个菜单都出现
+    const ownerUrls = collectUrls(
       buildAdminMenu({ ...router.routesById }, [
-        ...platformAdmin,
+        ...superadmin,
         'ops:read',
-        'audit:read',
-        'platform:roles',
+        'platform:superadmins',
       ]).flatMap(group => group.entries),
     )
-    expect(superUrls).toContain('/admin/monitoring')
-    expect(superUrls).toContain('/admin/auth-log')
+    expect(ownerUrls).toContain('/admin/monitoring')
+    expect(ownerUrls).toContain('/admin/auth-log')
   })
 
   it('shows neither member nor platform pages to a plain member', () => {

@@ -105,7 +105,7 @@ export interface paths {
         /**
          * 按**完整用户名**把已有账号加进本租户(spec §4.5)。精确匹配(邮箱、大小写不同都不算),查不到 → 404
          *     `account_not_found`(不建账号:账号由平台管理员建)。只能授租户角色,且不能授出自己没有的权限。
-         *     对方持平台角色(superadmin / 平台管理员)→ 要 `platform:roles`(与「移出」同一口径:组织管理员加进来就移不走)。
+         *     对方持平台角色 → 按分级要 `platform:roles` / `platform:superadmins`(与「移出」同一口径:组织管理员加进来就移不走)。
          */
         post: operations["add_member"];
         delete?: never;
@@ -164,7 +164,8 @@ export interface paths {
         /**
          * 角色目录(分配角色的候选集 = **调用者能授出的平台角色**),单页游标包络(has_more=false)。
          *     供前端 role-select 拉候选;`name`=机器码,`display_name`=展示名。
-         *     superadmin 永不出现(不经接口授予);授平台角色要 `platform:roles`,没有它的调用者(平台管理员)拿到空目录。
+         *     系统所有者永不出现(不经接口授予);superadmin 只列给持 `platform:superadmins` 的调用者(系统所有者),
+         *     平台管理员角色只列给持 `platform:roles` 的(超管、所有者);平台管理员拿到空目录。
          */
         get: operations["list_roles"];
         put?: never;
@@ -192,7 +193,7 @@ export interface paths {
          */
         get: operations["list_users"];
         put?: never;
-        /** 建号(原子含角色)。`by` = 当前 superadmin。 */
+        /** 建号(原子含角色)。`by` = 当前操作者(平台管理员 / 超管 / 系统所有者)。 */
         post: operations["create_user"];
         delete?: never;
         options?: never;
@@ -207,7 +208,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 详情。不存在/软删 → 404(superadmin 看全部,不 404-隐藏 ownership)。 */
+        /** 详情。不存在/软删 → 404(持 users:admin 的看全部,不 404-隐藏 ownership)。 */
         get: operations["get_user"];
         /** 改身份(PUT 全量)。`email=None` 即清空(替换 email 重置 email_verified)。 */
         put: operations["update_user"];
@@ -805,10 +806,10 @@ export interface paths {
          */
         get: operations["get_profile"];
         /**
-         * 按 id 全量替换 upsert 资料(`profiles:write`,**平台级**);改别人还要 `profiles:write:all` **和** `platform:roles`
-         *     (只有 superadmin —— 防平台管理员改 superadmin 的资料;平台管理员改普通账号走后台 `PUT /admin/auth/users/{id}/profile`)。
+         * 按 id 全量替换 upsert 资料(`profiles:write`,**平台级**);改别人还要 `profiles:write:all` **和** `platform:superadmins`
+         *     (只有系统所有者 —— 本端点查不到目标角色,按最高一级收紧;平台管理员 / 超管改别人走后台 `PUT /admin/auth/users/{id}/profile`)。
          *     未建 → 201,已有 → 200(PUT 即建即替,RFC 7231 本义;profile 无独立 POST)。本人改自己走 `PUT /profiles/me`。
-         * @description 条件权限:路径里的 user_id 不是调用者本人(改别人)时另需 `profiles:write:all` + `platform:roles`(缺 → 403)。
+         * @description 条件权限:路径里的 user_id 不是调用者本人(改别人)时另需 `profiles:write:all` + `platform:superadmins`(缺 → 403)。
          */
         put: operations["put_profile"];
         post?: never;
@@ -1558,16 +1559,14 @@ export interface components {
             /** @description 富化:显示名(缺 → null)。 */
             display_name?: string | null;
             email?: string | null;
-            /**
-             * @description 该账号持有任一平台角色(superadmin / 平台管理员)。这样的成员只有持 `platform:roles` 的人能改角色 / 移出
-             *     (防接管,否则 403);前端据此隐藏按钮。
-             */
+            /** @description 该账号持有任一平台角色(系统所有者 / 超管 / 平台管理员)。兼容字段:判断能不能管他请看 `manage_permission`。 */
             holds_platform_role: boolean;
             /**
              * Format: uuid
              * @description 账号 id(user id)。
              */
             id: string;
+            manage_permission?: components["schemas"]["Perm"] | null;
             /** @description 该租户里的租户角色(闭集)。 */
             roles: components["schemas"]["TenantRoleName"][];
             status: components["schemas"]["MemberStatus"];
@@ -1766,16 +1765,14 @@ export interface components {
                 /** @description 富化:显示名(缺 → null)。 */
                 display_name?: string | null;
                 email?: string | null;
-                /**
-                 * @description 该账号持有任一平台角色(superadmin / 平台管理员)。这样的成员只有持 `platform:roles` 的人能改角色 / 移出
-                 *     (防接管,否则 403);前端据此隐藏按钮。
-                 */
+                /** @description 该账号持有任一平台角色(系统所有者 / 超管 / 平台管理员)。兼容字段:判断能不能管他请看 `manage_permission`。 */
                 holds_platform_role: boolean;
                 /**
                  * Format: uuid
                  * @description 账号 id(user id)。
                  */
                 id: string;
+                manage_permission?: components["schemas"]["Perm"] | null;
                 /** @description 该租户里的租户角色(闭集)。 */
                 roles: components["schemas"]["TenantRoleName"][];
                 status: components["schemas"]["MemberStatus"];
@@ -1841,7 +1838,7 @@ export interface components {
          *     加权限 = 加一个变体 + `rename`,别处不动。
          * @enum {string}
          */
-        Perm: "widgets:read" | "widgets:read:all" | "widgets:write" | "widgets:write:all" | "widgets:delete" | "contents:read" | "contents:read:all" | "contents:write" | "contents:write:all" | "contents:delete" | "users:admin" | "tenants:admin" | "ops:read" | "audit:read" | "platform:roles" | "members:read" | "members:admin" | "admin:login" | "profiles:read" | "profiles:write" | "profiles:write:all";
+        Perm: "widgets:read" | "widgets:read:all" | "widgets:write" | "widgets:write:all" | "widgets:delete" | "contents:read" | "contents:read:all" | "contents:write" | "contents:write:all" | "contents:delete" | "users:admin" | "tenants:admin" | "ops:read" | "audit:read" | "platform:roles" | "platform:superadmins" | "members:read" | "members:admin" | "admin:login" | "profiles:read" | "profiles:write" | "profiles:write:all";
         /** @description 数据库连接池。 */
         PoolStatus: {
             /** Format: int32 */
@@ -1997,7 +1994,7 @@ export interface components {
          *     claim / `role_permissions.role_name` 同源。加角色 = 加变体 + 补 `ALL`/`display_name`/`scope`/`default_permissions`。
          * @enum {string}
          */
-        RoleName: "superadmin" | "platform_admin" | "admin" | "user";
+        RoleName: "owner" | "superadmin" | "platform_admin" | "admin" | "user";
         /**
          * @description 角色目录项(admin 分配角色的候选集;`GET /roles` 返回)。
          *     `name`=机器码(唯一稳定,JWT/权限引用),`display_name`=展示名(UI,可改)。
@@ -2404,7 +2401,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 audit:read 权限(superadmin 独占) */
+            /** @description 无 audit:read 权限(超管与系统所有者) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2463,7 +2460,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 audit:read 权限(superadmin 独占) */
+            /** @description 无 audit:read 权限(超管与系统所有者) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2510,7 +2507,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 audit:read 权限(superadmin 独占) */
+            /** @description 无 audit:read 权限(超管与系统所有者) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2712,7 +2709,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 members:admin 权限 / 授出的角色超出自己的权限 / 对方持平台角色(要 platform:roles)/ 没有当前租户 */
+            /** @description 无 members:admin 权限 / 授出的角色超出自己的权限 / 对方持平台角色(要分级的 platform:roles / platform:superadmins)/ 没有当前租户 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2778,7 +2775,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 members:admin 权限 / 越权 / 目标持平台角色(要 platform:roles)/ 没有当前租户 */
+            /** @description 无 members:admin 权限 / 越权 / 目标持平台角色(要分级的 platform:roles / platform:superadmins)/ 没有当前租户 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2841,7 +2838,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 members:admin 权限 / 越权 / 目标持平台角色(要 platform:roles)/ 没有当前租户 */
+            /** @description 无 members:admin 权限 / 越权 / 目标持平台角色(要分级的 platform:roles / platform:superadmins)/ 没有当前租户 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2901,7 +2898,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 角色目录(单页;调用者能授出的平台角色:不含 superadmin,无 platform:roles 时为空) */
+            /** @description 角色目录(单页;调用者能授出的平台角色:不含系统所有者,superadmin 要 platform:superadmins,平台管理员要 platform:roles) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2982,7 +2979,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 users:admin 权限(仅 superadmin) */
+            /** @description 无 users:admin 权限(平台管理员、超管与系统所有者才有) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3299,7 +3296,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 audit:read 权限(superadmin 独占) */
+            /** @description 无 audit:read 权限(超管与系统所有者) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3377,7 +3374,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 users:admin 权限 / 目标持平台角色而无 platform:roles */
+            /** @description 无 users:admin 权限 / 目标持平台角色而无对应的 platform:roles / platform:superadmins */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3551,7 +3548,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 users:admin 权限 / 目标持平台角色而无 platform:roles */
+            /** @description 无 users:admin 权限 / 目标持平台角色而无对应的 platform:roles / platform:superadmins */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3670,7 +3667,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 ops:read 权限(superadmin 独占) */
+            /** @description 无 ops:read 权限(系统所有者独占) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3711,7 +3708,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 ops:read 权限(superadmin 独占) */
+            /** @description 无 ops:read 权限(系统所有者独占) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3765,7 +3762,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 ops:read 权限(superadmin 独占) */
+            /** @description 无 ops:read 权限(系统所有者独占) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4119,7 +4116,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 tenants:admin 权限 / 改持平台角色的成员而无 platform:roles */
+            /** @description 无 tenants:admin 权限 / 改持平台角色的成员而无对应的 platform:roles / platform:superadmins */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4178,7 +4175,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 tenants:admin 权限 / 移出持平台角色的账号而无 platform:roles */
+            /** @description 无 tenants:admin 权限 / 移出持平台角色的账号而无对应的 platform:roles / platform:superadmins */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4396,7 +4393,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description superadmin 不能注销自己(superadmin 不经任何接口撤销) */
+            /** @description 系统所有者不能注销自己(系统所有者不经任何接口撤销) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5536,7 +5533,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 无 profiles:write / 改别人缺 profiles:write:all 或 platform:roles(平台级;平台管理员改别人走后台资料接口) */
+            /** @description 无 profiles:write / 改别人缺 profiles:write:all 或 platform:superadmins(平台级;平台管理员 / 超管改别人走后台资料接口) */
             403: {
                 headers: {
                     [name: string]: unknown;
