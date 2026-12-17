@@ -50,8 +50,10 @@ const config = defineConfig(({ command, mode }) => {
       // woff2 这类已压缩的不算)各出一份 .br 和 .gz,Nitro 的静态处理按请求的 Accept-Encoding
       // 直接发预压缩文件(br 优先),运行时零压缩开销。前面的 nginx 没开 gzip,压缩全靠这里。
       // SSR 出的 HTML 文档不在此列(不是静态文件),仍是不压缩的。
+      // minify:压缩 .output/server 的 JS。Nitro 默认不压缩服务端包,会原样留下可读的组件 / 函数名
+      // (镜像里能直接看到前端逻辑)。客户端产物 Vite build 本来就压缩;服务端这份只在镜像里,压缩后同样不留可读源码。
       ...(command === 'build' && process.env['VITEST'] !== 'true'
-        ? [nitro({ compressPublicAssets: { brotli: true, gzip: true } })]
+        ? [nitro({ compressPublicAssets: { brotli: true, gzip: true }, minify: true })]
         : []),
       codeInspectorPlugin({
         bundler: 'vite',
