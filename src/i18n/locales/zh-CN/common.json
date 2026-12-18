@@ -751,6 +751,10 @@
       "cdnOutcome": {
         "active": "访问正常",
         "unverified": "未验证"
+      },
+      "cloudflareLost": {
+        "title": "这批原来走 Cloudflare",
+        "description": "Cloudflare API Token 现在用不了,照这样提交会按普通批次重建这些域名(HTTP 验证、不开真实 IP)。请先到「1Panel 连接」设置里重新填写 Cloudflare API Token。"
       }
     }
   }

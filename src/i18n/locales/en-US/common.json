@@ -751,6 +751,10 @@
       "cdnOutcome": {
         "active": "Reachable",
         "unverified": "Not verified"
+      },
+      "cloudflareLost": {
+        "title": "This batch went through Cloudflare",
+        "description": "The Cloudflare API token cannot be used right now, so these domains would be rebuilt as a plain batch (HTTP validation, no real IP). Enter the Cloudflare API token again in the 1Panel connection settings first."
       }
     }
   }

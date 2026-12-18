@@ -41,8 +41,14 @@ function settings(patch: Partial<PanelSettingsResponse> = {}): PanelSettingsResp
 }
 
 /** 表单的草稿由页面保管,这里替页面保管。 */
-function Harness({ settings: given }: { settings: PanelSettingsResponse }) {
-  const [draft, setDraft] = useState<SiteBatchDraft>(EMPTY_DRAFT)
+function Harness({
+  initial = EMPTY_DRAFT,
+  settings: given,
+}: {
+  initial?: SiteBatchDraft
+  settings: PanelSettingsResponse
+}) {
+  const [draft, setDraft] = useState<SiteBatchDraft>(initial)
   return (
     <SiteBatchForm draft={draft} settings={given} onDraftChange={setDraft} onSubmitted={vi.fn()} />
   )
@@ -76,5 +82,16 @@ describe('siteBatchForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
     await waitFor(() => expect(h.preview).toHaveBeenCalledTimes(1))
     expect(h.preview.mock.calls[0]?.[0]).toMatchObject({ cdn: 'none' })
+  })
+
+  it('refuses to quietly drop Cloudflare from a retried batch when the token cannot be used', () => {
+    render(
+      <Harness
+        initial={{ ...EMPTY_DRAFT, domains: 'a.example.com', throughCloudflare: true }}
+        settings={settings({ cloudflare_token_state: 'unreadable' })}
+      />,
+    )
+    expect(screen.getByText('This batch went through Cloudflare')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Preview' })).toHaveProperty('disabled', true)
   })
 })
