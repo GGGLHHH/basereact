@@ -186,6 +186,24 @@ describe('buildAdminMenu with the real route tree', () => {
     expect(ownerUrls).toContain('/admin/auth-log')
   })
 
+  it('shows the ops pages only with ops:manage', () => {
+    // 面板设置 / 批量建站只随 ops:manage(系统所有者独占):超管、只有 ops:read 的都看不到。
+    const superadmin = ['users:admin', 'tenants:admin', 'audit:read', 'platform:roles']
+    for (const permissions of [superadmin, [...superadmin, 'ops:read', 'platform:superadmins']]) {
+      const urls = collectUrls(
+        buildAdminMenu({ ...router.routesById }, permissions).flatMap(group => group.entries),
+      )
+      expect(urls).not.toContain('/admin/panel-settings')
+      expect(urls).not.toContain('/admin/site-batches')
+    }
+    const owner = [...superadmin, 'ops:read', 'ops:manage', 'platform:superadmins']
+    const ownerUrls = collectUrls(
+      buildAdminMenu({ ...router.routesById }, owner).flatMap(group => group.entries),
+    )
+    expect(ownerUrls).toContain('/admin/panel-settings')
+    expect(ownerUrls).toContain('/admin/site-batches')
+  })
+
   it('shows neither member nor platform pages to a plain member', () => {
     const urls = collectUrls(
       buildAdminMenu({ ...router.routesById }, ['widgets:read', 'contents:read']).flatMap(

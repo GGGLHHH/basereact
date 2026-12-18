@@ -6,6 +6,8 @@
     "adminLogin": "Login",
     "adminMembers": "Members",
     "adminMonitoring": "Monitoring",
+    "adminPanelSettings": "Panel settings",
+    "adminSiteBatches": "Batch sites",
     "adminTenantDetail": "Organization detail",
     "adminTenants": "Organizations",
     "adminUserCreate": "New account",
@@ -30,6 +32,7 @@
   "menuGroups": {
     "admin": "Admin",
     "demo": "Demo",
-    "general": "General"
+    "general": "General",
+    "ops": "Ops"
   }
 }
