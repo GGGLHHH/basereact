@@ -1426,6 +1426,11 @@ export interface components {
             /** @description 调用栈。 */
             stack?: string | null;
         };
+        /**
+         * @description 测试连接时 Cloudflare API Token 的情况(校验没通过直接 409 带原因)。
+         * @enum {string}
+         */
+        CloudflareTokenCheck: "not_configured" | "verified";
         /** @description 内容元数据的对外响应(投影 `content::ContentMetadata`)。 */
         ContentMetadataResponse: {
             checksum?: string | null;
@@ -1485,6 +1490,7 @@ export interface components {
         };
         /** @description 提交一批。内容必须和确认过的那次预览一致,面板现状变了会被拒绝(409)。 */
         CreateSiteBatchRequest: {
+            cdn: components["schemas"]["SiteBatchCdn"];
             domains: string;
             /** @description 确认过的那次预览返回的 `fingerprint`。 */
             fingerprint: string;
@@ -2012,6 +2018,7 @@ export interface components {
          */
         Page_SiteBatchSummaryItem: {
             items: {
+                cdn: components["schemas"]["SiteBatchCdn"];
                 /** Format: date-time */
                 created_at: string;
                 /** Format: int64 */
@@ -2080,6 +2087,7 @@ export interface components {
         /** @description 用存着的设置连一次面板的结果。 */
         PanelConnectionResponse: {
             acme_account_email?: string | null;
+            cloudflare?: components["schemas"]["CloudflareTokenCheck"] | null;
             connected: boolean;
             /** Format: int32 */
             http_port?: number | null;
@@ -2096,6 +2104,8 @@ export interface components {
             address: string;
             allowed_proxies: string[];
             api_key_state: components["schemas"]["PanelApiKeyState"];
+            /** @description 存着的 Cloudflare API Token 的状况(Token 本身永远不出现在响应里)。 */
+            cloudflare_token_state: components["schemas"]["PanelApiKeyState"];
             https_check_host: string;
             /** @description 服务端配了主密钥 `OPS_SECRET_KEY` 没有。没配时面板密钥存不了,批量建站用不了。 */
             master_key_configured: boolean;
@@ -2164,6 +2174,8 @@ export interface components {
         };
         /** @description 预览一批:什么都不改,只查清面板现状。 */
         PreviewSiteBatchRequest: {
+            /** @description 这批域名前面有没有 CDN(必填)。 */
+            cdn: components["schemas"]["SiteBatchCdn"];
             /** @description 原样粘贴的文字:空白、逗号、分号、顿号分隔;单独的 IP 会被跳过。 */
             domains: string;
             /** @description 已有可用证书时沿用,不重新申请(只建网站)。 */
@@ -2377,9 +2389,20 @@ export interface components {
             /** @description 还离不开它的域名。为空表示这批都成功后会删掉它。 */
             still_needed_by: string[];
         };
+        /**
+         * @description 一批域名前面有没有 CDN。
+         * @enum {string}
+         */
+        SiteBatchCdn: "none" | "cloudflare";
+        /**
+         * @description 经 CDN 实测的结果。没通过不算这个域名失败(域名可能还没开代理),原因在说明里。
+         * @enum {string}
+         */
+        SiteBatchCdnOutcome: "active" | "unverified";
         /** @enum {string} */
         SiteBatchCertificateOutcome: "issued" | "replaced" | "reused" | "failed";
         SiteBatchDomain: {
+            cdn?: components["schemas"]["SiteBatchCdnOutcome"] | null;
             certificate?: components["schemas"]["SiteBatchCertificateOutcome"] | null;
             domain: string;
             https?: components["schemas"]["SiteBatchHttpsOutcome"] | null;
@@ -2395,6 +2418,7 @@ export interface components {
         SiteBatchHttpsOutcome: "active" | "failed";
         SiteBatchPreviewResponse: {
             acme_account_email: string;
+            cdn: components["schemas"]["SiteBatchCdn"];
             domains: components["schemas"]["DomainPreviewItem"][];
             /** @description 这次的输入加面板现状的摘要,提交时原样带回。 */
             fingerprint: string;
@@ -2403,6 +2427,7 @@ export interface components {
             shared_certificates: components["schemas"]["SharedCertificatePreviewItem"][];
         };
         SiteBatchResponse: {
+            cdn: components["schemas"]["SiteBatchCdn"];
             /** Format: date-time */
             created_at: string;
             /** @description 按提交时的顺序。 */
@@ -2426,6 +2451,7 @@ export interface components {
          */
         SiteBatchStep: "certificate" | "site" | "https";
         SiteBatchSummaryItem: {
+            cdn: components["schemas"]["SiteBatchCdn"];
             /** Format: date-time */
             created_at: string;
             /** Format: int64 */
@@ -2542,6 +2568,8 @@ export interface components {
             allowed_proxies: string[];
             /** @description 不传或留空 = 沿用存着的那把。 */
             api_key?: string | null;
+            /** @description Cloudflare API Token(要 Zone 读取、DNS 编辑权限),走 Cloudflare CDN 的批次用。不传或留空 = 沿用。 */
+            cloudflare_token?: string | null;
             /** @description 留空 = 用面板地址的主机。 */
             https_check_host?: string;
             /** @description 只信任这个指纹的面板证书。留空 = 正常校验;地址不是 https 时不起作用。 */
@@ -2672,6 +2700,7 @@ export type ChangePasswordRequest = components['schemas']['ChangePasswordRequest
 export type ClientErrorBatch = components['schemas']['ClientErrorBatch'];
 export type ClientErrorKind = components['schemas']['ClientErrorKind'];
 export type ClientErrorReport = components['schemas']['ClientErrorReport'];
+export type CloudflareTokenCheck = components['schemas']['CloudflareTokenCheck'];
 export type ContentMetadataResponse = components['schemas']['ContentMetadataResponse'];
 export type ContentResponse = components['schemas']['ContentResponse'];
 export type ContentStatusView = components['schemas']['ContentStatusView'];
@@ -2748,6 +2777,8 @@ export type SetInitialPasswordRequest = components['schemas']['SetInitialPasswor
 export type SetRolesRequest = components['schemas']['SetRolesRequest'];
 export type Severity = components['schemas']['Severity'];
 export type SharedCertificatePreviewItem = components['schemas']['SharedCertificatePreviewItem'];
+export type SiteBatchCdn = components['schemas']['SiteBatchCdn'];
+export type SiteBatchCdnOutcome = components['schemas']['SiteBatchCdnOutcome'];
 export type SiteBatchCertificateOutcome = components['schemas']['SiteBatchCertificateOutcome'];
 export type SiteBatchDomain = components['schemas']['SiteBatchDomain'];
 export type SiteBatchDomainStatus = components['schemas']['SiteBatchDomainStatus'];

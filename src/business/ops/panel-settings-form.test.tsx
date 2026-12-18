@@ -31,6 +31,7 @@ function settings(patch: Partial<PanelSettingsResponse> = {}): PanelSettingsResp
     address: 'http://127.0.0.1:27086',
     allowed_proxies: ['http://127.0.0.1:8868'],
     api_key_state: 'set',
+    cloudflare_token_state: 'missing',
     https_check_host: '127.0.0.1',
     master_key_configured: true,
     trusted_certificate: '',
@@ -62,6 +63,7 @@ describe('panelSettingsForm', () => {
       address: 'http://127.0.0.1:27086',
       allowed_proxies: ['http://127.0.0.1:8868', '127.0.0.1:8878'],
       api_key: null,
+      cloudflare_token: null,
       https_check_host: '127.0.0.1',
       trusted_certificate: '',
     })
@@ -74,5 +76,21 @@ describe('panelSettingsForm', () => {
       target: { value: 'https://127.0.0.1:27086' },
     })
     expect(screen.getByText('Panel certificate')).toBeTruthy()
+  })
+
+  it('sends a new Cloudflare token and otherwise keeps the stored one', async () => {
+    render(<PanelSettingsForm settings={settings({ cloudflare_token_state: 'set' })} />)
+    const token = screen.getByLabelText('Cloudflare API token')
+    expect(token).toHaveProperty('placeholder', 'Stored — leave blank to keep it')
+    expect(token).toHaveProperty('type', 'password')
+    fireEvent.change(token, { target: { value: '  cf-token  ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(h.save).toHaveBeenCalledTimes(1))
+    expect(h.save.mock.calls[0]?.[0]).toMatchObject({ api_key: null, cloudflare_token: 'cf-token' })
+  })
+
+  it('warns when the stored Cloudflare token cannot be read', () => {
+    render(<PanelSettingsForm settings={settings({ cloudflare_token_state: 'unreadable' })} />)
+    expect(screen.getByText('The stored Cloudflare token cannot be read')).toBeTruthy()
   })
 })

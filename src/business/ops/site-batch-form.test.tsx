@@ -1,0 +1,80 @@
+// @vitest-environment happy-dom
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { PanelSettingsResponse } from '@/generated/api-types'
+
+import type { SiteBatchDraft } from './site-batch'
+import { EMPTY_DRAFT } from './site-batch'
+import { SiteBatchForm } from './site-batch-form'
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
+
+const h = vi.hoisted(() => ({ preview: vi.fn() }))
+vi.mock('@/api/ops', () => ({
+  useCreateSiteBatch: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  usePreviewSiteBatch: () => ({ isPending: false, mutate: h.preview }),
+}))
+
+beforeEach(() => {
+  h.preview.mockReset()
+})
+
+afterEach(() => {
+  cleanup()
+})
+
+function settings(patch: Partial<PanelSettingsResponse> = {}): PanelSettingsResponse {
+  return {
+    acme_account_email: '',
+    address: 'http://127.0.0.1:27086',
+    allowed_proxies: ['http://127.0.0.1:8868'],
+    api_key_state: 'set',
+    cloudflare_token_state: 'set',
+    https_check_host: '127.0.0.1',
+    master_key_configured: true,
+    trusted_certificate: '',
+    ...patch,
+  }
+}
+
+/** 表单的草稿由页面保管,这里替页面保管。 */
+function Harness({ settings: given }: { settings: PanelSettingsResponse }) {
+  const [draft, setDraft] = useState<SiteBatchDraft>(EMPTY_DRAFT)
+  return (
+    <SiteBatchForm draft={draft} settings={given} onDraftChange={setDraft} onSubmitted={vi.fn()} />
+  )
+}
+
+describe('siteBatchForm', () => {
+  it('cannot go through Cloudflare before a Cloudflare token is saved', () => {
+    render(<Harness settings={settings({ cloudflare_token_state: 'missing' })} />)
+    const cdn = screen.getByRole('checkbox', { name: 'Through Cloudflare CDN' })
+    expect(cdn.getAttribute('aria-disabled')).toBe('true')
+    expect(screen.getByText(/Save a Cloudflare API token/)).toBeTruthy()
+  })
+
+  it('previews a batch through Cloudflare when asked to', async () => {
+    render(<Harness settings={settings()} />)
+    fireEvent.change(screen.getByLabelText(/Domains/), { target: { value: 'a.example.com' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Through Cloudflare CDN' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    await waitFor(() => expect(h.preview).toHaveBeenCalledTimes(1))
+    expect(h.preview.mock.calls[0]?.[0]).toStrictEqual({
+      cdn: 'cloudflare',
+      domains: 'a.example.com',
+      keep_certificate: false,
+      proxy: 'http://127.0.0.1:8868',
+    })
+  })
+
+  it('previews a plain batch by default', async () => {
+    render(<Harness settings={settings()} />)
+    fireEvent.change(screen.getByLabelText(/Domains/), { target: { value: 'a.example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    await waitFor(() => expect(h.preview).toHaveBeenCalledTimes(1))
+    expect(h.preview.mock.calls[0]?.[0]).toMatchObject({ cdn: 'none' })
+  })
+})

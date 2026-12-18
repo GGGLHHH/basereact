@@ -25,6 +25,7 @@ interface PanelSettingsValues {
   address: string
   allowedProxies: string
   apiKey: string
+  cloudflareToken: string
   httpsCheckHost: string
   trustedCertificate: string
 }
@@ -34,6 +35,7 @@ const FIELDS = [
   'address',
   'allowedProxies',
   'apiKey',
+  'cloudflareToken',
   'httpsCheckHost',
   'trustedCertificate',
 ] as const satisfies readonly (keyof PanelSettingsValues)[]
@@ -45,6 +47,7 @@ function initialValues(settings: PanelSettingsResponse): PanelSettingsValues {
     allowedProxies: settings.allowed_proxies.join('\n'),
     // 后端不返回密钥;留空提交表示沿用存着的那把。
     apiKey: '',
+    cloudflareToken: '',
     httpsCheckHost: settings.https_check_host,
     trustedCertificate: settings.trusted_certificate,
   }
@@ -55,6 +58,18 @@ const API_KEY_STATE_KEYS = {
   set: 'ops.panel.fields.apiKey.state.set',
   unreadable: 'ops.panel.fields.apiKey.state.unreadable',
 } as const satisfies Record<PanelSettingsResponse['api_key_state'], string>
+
+const CLOUDFLARE_TOKEN_STATE_KEYS = {
+  missing: 'ops.panel.fields.cloudflareToken.state.missing',
+  set: 'ops.panel.fields.cloudflareToken.state.set',
+  unreadable: 'ops.panel.fields.cloudflareToken.state.unreadable',
+} as const satisfies Record<PanelSettingsResponse['cloudflare_token_state'], string>
+
+/** 留空 = 沿用存着的那个,发 null。 */
+function secretOrNull(value: string): null | string {
+  const trimmed = value.trim()
+  return trimmed === '' ? null : trimmed
+}
 
 /** 1Panel 连接设置。父组件在保存后用新的 `updated_at` 换 key,表单按服务端规整后的值重新初始化。 */
 export function PanelSettingsForm({ settings }: { settings: PanelSettingsResponse }) {
@@ -85,7 +100,8 @@ export function PanelSettingsForm({ settings }: { settings: PanelSettingsRespons
           .split('\n')
           .map(line => line.trim())
           .filter(line => line !== ''),
-        api_key: values.apiKey.trim() === '' ? null : values.apiKey.trim(),
+        api_key: secretOrNull(values.apiKey),
+        cloudflare_token: secretOrNull(values.cloudflareToken),
         https_check_host: values.httpsCheckHost.trim(),
         trusted_certificate: usesHttps ? values.trustedCertificate : '',
       },
@@ -117,6 +133,11 @@ export function PanelSettingsForm({ settings }: { settings: PanelSettingsRespons
       {settings.api_key_state === 'unreadable' ? (
         <Notice title={t('ops.panel.unreadable.title')} tone='destructive'>
           {t('ops.panel.unreadable.description')}
+        </Notice>
+      ) : null}
+      {settings.cloudflare_token_state === 'unreadable' ? (
+        <Notice title={t('ops.panel.cloudflareUnreadable.title')} tone='destructive'>
+          {t('ops.panel.cloudflareUnreadable.description')}
         </Notice>
       ) : null}
       <FieldGroup className='gap-5'>
@@ -202,6 +223,21 @@ export function PanelSettingsForm({ settings }: { settings: PanelSettingsRespons
           />
           <FieldDescription>{t('ops.panel.fields.allowedProxies.hint')}</FieldDescription>
         </Field>
+        <Field>
+          <FieldLabel htmlFor={`${id}-cloudflare-token`}>
+            {t('ops.panel.fields.cloudflareToken.label')}
+          </FieldLabel>
+          <Input
+            autoComplete='new-password'
+            disabled={busy || !settings.master_key_configured}
+            id={`${id}-cloudflare-token`}
+            placeholder={t(CLOUDFLARE_TOKEN_STATE_KEYS[settings.cloudflare_token_state])}
+            type='password'
+            value={values.cloudflareToken}
+            onChange={event => update({ cloudflareToken: event.target.value })}
+          />
+          <FieldDescription>{t('ops.panel.fields.cloudflareToken.hint')}</FieldDescription>
+        </Field>
       </FieldGroup>
       {test.data !== undefined && !isDirty ? (
         test.data.connected ? (
@@ -211,6 +247,9 @@ export function PanelSettingsForm({ settings }: { settings: PanelSettingsRespons
               http: test.data.http_port ?? '',
               https: test.data.https_port ?? '',
             })}
+            {test.data.cloudflare === 'verified' ? (
+              <p>{t('ops.panel.connection.cloudflareVerified')}</p>
+            ) : null}
           </Notice>
         ) : (
           <Notice title={t('ops.panel.connection.failed')} tone='destructive'>

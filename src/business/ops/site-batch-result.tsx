@@ -18,6 +18,7 @@ import type { SiteBatchDomain, SiteBatchDomainStatus } from '@/generated/api-typ
 import type { SiteBatchDraft } from './site-batch'
 import {
   BATCH_STATUS_KEYS,
+  CDN_OUTCOME_KEYS,
   CERTIFICATE_OUTCOME_KEYS,
   DOMAIN_STATUS_KEYS,
   HTTPS_OUTCOME_KEYS,
@@ -49,6 +50,7 @@ export function SiteBatchResult({ id, onClose, onRetry }: SiteBatchResultProps) 
   const query = useSiteBatch(id)
   const batch = query.data
   const failed = batch === undefined ? [] : failedDomains(batch)
+  const throughCloudflare = batch?.cdn === 'cloudflare'
 
   const columns = useMemo<DataTableColumn<SiteBatchDomain>[]>(
     () => [
@@ -85,6 +87,17 @@ export function SiteBatchResult({ id, onClose, onRetry }: SiteBatchResultProps) 
         header: t('ops.batch.columns.https'),
         id: 'https',
       },
+      // 只有走 CDN 的批次才有这一列。
+      ...(throughCloudflare
+        ? [
+            {
+              cell: (item: SiteBatchDomain) =>
+                item.cdn === null || item.cdn === undefined ? '—' : t(CDN_OUTCOME_KEYS[item.cdn]),
+              header: t('ops.batch.columns.cdn'),
+              id: 'cdn',
+            },
+          ]
+        : []),
       {
         cell: item => (
           <div className='min-w-64 text-sm wrap-break-word whitespace-normal'>{item.note}</div>
@@ -93,7 +106,7 @@ export function SiteBatchResult({ id, onClose, onRetry }: SiteBatchResultProps) 
         id: 'note',
       },
     ],
-    [t],
+    [t, throughCloudflare],
   )
 
   return (
