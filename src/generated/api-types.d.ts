@@ -1276,8 +1276,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 就绪探针:并发检查本进程的全部依赖(各 schema 连接池 `select 1`、NATS 连接状态,每项 2s 超时),
-         *     任一项不可用 → 503。失败只让流量绕开本实例(不重启),与 livez 分工不同。
+         * 就绪探针:检查本进程的全部依赖(各 schema 连接池 `select 1`、NATS 连接状态、Redis `PING`,每项最多 2s),
+         *     任一项必需的不可用 → 503(Redis 不是必需的:它挂了就让全部实例下线,等于把降级变成整站不可用)。失败只让流量绕开本实例(不重启),与 livez 分工不同。
          */
         get: operations["readyz"];
         put?: never;
@@ -2279,11 +2279,14 @@ export interface components {
         };
         /** @description 就绪报告:整体状态 + 每项依赖的检查结果。 */
         ReadinessReport: {
-            /** @description 每项依赖(`db_app` / `db_idm` / `db_content` / `db_search` / `nats`;内存模式为空)。 */
+            /** @description 每项依赖(`db_app` / `db_idm` / `db_content` / `db_search` / `nats` / `redis`;内存模式为空)。 */
             checks: {
                 [key: string]: components["schemas"]["ReadinessCheck"];
             };
-            /** @description `ok`:全部依赖可用;`unavailable`:至少一项不可用(此时 HTTP 503)。 */
+            /**
+             * @description `ok`:必需的依赖都可用;`unavailable`:至少一项必需的不可用(此时 HTTP 503)。`redis` 不是必需的(挂了各处有降级),
+             *     它不可用只体现在 `checks` 里。
+             */
             status: string;
         };
         /** @description `reasons` group-by 计数的强类型版本(镜像 `TypeCount`)。 */
@@ -7169,6 +7172,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
+            /** @description 验证码存储(Redis)暂时不可用(`unavailable`),稍后重试 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
         };
     };
     phone_login: {
@@ -7204,6 +7216,15 @@ export interface operations {
             };
             /** @description 校验失败(手机号不是 E.164、验证码不是 6 位数字) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 验证码存储(Redis)暂时不可用(`unavailable`),稍后重试 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7373,7 +7394,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 全部依赖可用 */
+            /** @description 必需的依赖都可用 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -7382,7 +7403,7 @@ export interface operations {
                     "application/json": components["schemas"]["ReadinessReport"];
                 };
             };
-            /** @description 至少一项依赖不可用 */
+            /** @description 至少一项必需的依赖不可用 */
             503: {
                 headers: {
                     [name: string]: unknown;
