@@ -548,5 +548,182 @@
         "web": "前端"
       }
     }
+  },
+  "ops": {
+    "loading": "加载中…",
+    "panel": {
+      "title": "1Panel 连接",
+      "description": "批量建站用的面板。只有系统所有者能看、能改。",
+      "disabled": {
+        "title": "服务端没有启用",
+        "description": "服务端没有配置 OPS_SECRET_KEY,面板 API 密钥存不了也用不了。请配置 OPS_SECRET_KEY(32 字节、base64)后重启后端。"
+      },
+      "unreadable": {
+        "title": "存着的 API 密钥解不开",
+        "description": "保存之后主密钥换过了,请重新填写面板 API 密钥。"
+      },
+      "fields": {
+        "address": {
+          "label": "面板地址",
+          "hint": "可以整段粘贴浏览器地址栏,安全入口那段路径会去掉。例如 http://127.0.0.1:10086"
+        },
+        "apiKey": {
+          "label": "API 密钥",
+          "hint": "在面板「面板设置 → API 接口」里新建,白名单填本服务访问面板时的来源 IP。留空 = 沿用存着的那把。",
+          "state": {
+            "missing": "未设置",
+            "set": "已保存,留空沿用",
+            "unreadable": "解不开,请重新填写"
+          }
+        },
+        "checkHost": {
+          "label": "HTTPS 检测主机",
+          "placeholder": "默认用面板地址的主机",
+          "hint": "跑着 OpenResty 的那台机器。每个新网站都会对它做一次真实的 TLS 握手确认证书。"
+        },
+        "acmeAccount": {
+          "label": "ACME 账户邮箱",
+          "placeholder": "默认用 Let's Encrypt 账户",
+          "hint": "用面板里哪个 ACME 账户签证书。"
+        },
+        "allowedProxies": {
+          "label": "允许的反代地址",
+          "hint": "一行一个。批量建站只能反代到这里列出的地址。"
+        },
+        "certificate": {
+          "label": "面板证书",
+          "hint": "面板用自签证书开了 HTTPS 时:先读出证书,和面板上显示的指纹核对,再点信任。之后只认这一张。",
+          "none": "按系统信任的机构正常校验。",
+          "trusted": "信任的证书(SHA-256)",
+          "presented": "面板现在出示的证书(SHA-256)",
+          "unchanged": "面板出示的就是信任的那张证书。",
+          "compare": "信任之前,请和面板上显示的指纹逐位核对。",
+          "read": "读取证书",
+          "reading": "读取中…",
+          "trust": "信任这张证书",
+          "forget": "取消信任"
+        }
+      },
+      "connection": {
+        "ok": "连接正常",
+        "failed": "面板用不了",
+        "details": "ACME 账户 {{account}},OpenResty HTTP {{http}} / HTTPS {{https}}"
+      },
+      "actions": {
+        "save": "保存",
+        "saving": "保存中…",
+        "test": "测试连接",
+        "testing": "测试中…"
+      },
+      "updatedBy": "{{account}} 于 {{time}} 保存",
+      "saved": "设置已保存",
+      "addressRequired": "请填写面板地址"
+    },
+    "batch": {
+      "title": "批量建站",
+      "description": "每个域名:申请只含它的证书 → 建反代网站并开 HTTPS → 真实 TLS 握手确认证书。一批最多 100 个域名,同一时间只跑一批。",
+      "notConfigured": {
+        "title": "面板还没配好",
+        "description": "请先填写面板地址、API 密钥和允许的反代地址。",
+        "link": "去面板设置"
+      },
+      "fields": {
+        "domains": {
+          "label": "域名",
+          "hint": "空格、换行、逗号、分号都可以分隔;单独的 IP 会被跳过。"
+        },
+        "proxy": {
+          "label": "反代地址",
+          "unavailable": "{{proxy}} 已不在允许的清单里,请重新选择"
+        },
+        "keepCertificate": {
+          "label": "沿用已有证书",
+          "hint": "已有可用证书的域名只建网站,不重新申请证书。"
+        }
+      },
+      "actions": {
+        "preview": "预览",
+        "previewing": "正在查询面板…",
+        "submit": "开始",
+        "retryFailed": "重试 {{total}} 个失败的",
+        "close": "关闭",
+        "view": "查看"
+      },
+      "preview": {
+        "summary": "{{total}} 个域名 → {{proxy}},证书用 {{account}} 签发",
+        "sharedWith": "和 {{domains}} 共用一张证书",
+        "sharedKept": "合并证书 {{certificate}} 保留:{{domains}} 还离不开它",
+        "sharedRemoved": "合并证书 {{certificate}} 在其中的域名都成功后删除",
+        "invalid": "跳过的输入",
+        "site": {
+          "create": "新建网站",
+          "delete": "删除并重建网站 {{name}}",
+          "split": "从网站 {{name}} 摘出(保留 {{domains}})"
+        },
+        "certificate": {
+          "request": "申请新证书",
+          "replace": "申请新证书,替换旧的",
+          "reuse": "沿用可用的证书",
+          "retry": "重新申请(旧的没签下来或已过期)",
+          "wait": "等面板正在进行的申请"
+        }
+      },
+      "confirm": {
+        "title": "开始处理 {{total}} 个域名?",
+        "withDeletions": "将删除并重建 {{total}} 个现有网站,网站目录里的文件也会一起删除,无法撤销。",
+        "withoutDeletions": "不会删除任何现有网站。"
+      },
+      "submitted": "已开始执行",
+      "columns": {
+        "domain": "域名",
+        "site": "网站",
+        "certificate": "证书",
+        "status": "状态",
+        "https": "HTTPS",
+        "note": "说明"
+      },
+      "status": {
+        "running": "执行中",
+        "completed": "已完成",
+        "interrupted": "已中断"
+      },
+      "domainStatus": {
+        "waiting": "等待",
+        "running": "处理中",
+        "succeeded": "成功",
+        "failed": "失败"
+      },
+      "certificateOutcome": {
+        "issued": "新签发",
+        "replaced": "已替换",
+        "reused": "沿用",
+        "failed": "失败"
+      },
+      "siteOutcome": {
+        "created": "新建",
+        "replaced": "重建",
+        "split": "摘出",
+        "failed": "失败"
+      },
+      "httpsOutcome": {
+        "active": "已确认",
+        "failed": "失败"
+      },
+      "result": {
+        "title": "执行进度",
+        "description": "反代到 {{proxy}},{{account}} 提交",
+        "tableLabel": "这一批的域名"
+      },
+      "previewTableLabel": "这一批会改什么",
+      "history": {
+        "title": "历史",
+        "empty": "还没有提交过",
+        "createdAt": "提交时间",
+        "submittedBy": "提交人",
+        "counts": "域名",
+        "countsValue": "共 {{total}} 个,成功 {{succeeded}},失败 {{failed}}",
+        "tableLabel": "提交过的批次"
+      }
+    }
   }
 }

@@ -548,5 +548,182 @@
         "web": "Web"
       }
     }
+  },
+  "ops": {
+    "loading": "Loading…",
+    "panel": {
+      "title": "1Panel connection",
+      "description": "The panel the site batches are built on. Only the system owner can see or change it.",
+      "disabled": {
+        "title": "Not enabled on this server",
+        "description": "The server has no OPS_SECRET_KEY, so the panel API key can neither be stored nor used. Set OPS_SECRET_KEY (32 bytes, base64) and restart the backend."
+      },
+      "unreadable": {
+        "title": "The stored API key cannot be read",
+        "description": "The master key changed since the key was saved. Enter the panel API key again."
+      },
+      "fields": {
+        "address": {
+          "label": "Panel address",
+          "hint": "Paste the address from the browser; the secure entrance path is removed. Example: http://127.0.0.1:10086"
+        },
+        "apiKey": {
+          "label": "API key",
+          "hint": "Create it under the panel's \"API\" settings and allow this server's IP. Leave blank to keep the stored key.",
+          "state": {
+            "missing": "Not set",
+            "set": "Stored — leave blank to keep it",
+            "unreadable": "Cannot be read — enter it again"
+          }
+        },
+        "checkHost": {
+          "label": "HTTPS check host",
+          "placeholder": "Defaults to the panel host",
+          "hint": "The machine running OpenResty. Each new site is checked with a real TLS handshake against it."
+        },
+        "acmeAccount": {
+          "label": "ACME account email",
+          "placeholder": "Defaults to the Let's Encrypt account",
+          "hint": "Which ACME account in the panel issues certificates."
+        },
+        "allowedProxies": {
+          "label": "Allowed proxy targets",
+          "hint": "One per line. A batch can only proxy to one of these."
+        },
+        "certificate": {
+          "label": "Panel certificate",
+          "hint": "For a panel with a self-signed certificate: read it, compare the fingerprint with the panel, then trust it. Only that certificate is accepted afterwards.",
+          "none": "Verified against the system's trusted authorities.",
+          "trusted": "Trusted certificate (SHA-256)",
+          "presented": "Certificate the panel presents now (SHA-256)",
+          "unchanged": "The panel presents the trusted certificate.",
+          "compare": "Compare this fingerprint with the one shown in the panel before trusting it.",
+          "read": "Read certificate",
+          "reading": "Reading…",
+          "trust": "Trust this certificate",
+          "forget": "Stop trusting"
+        }
+      },
+      "connection": {
+        "ok": "Connected",
+        "failed": "Cannot use the panel",
+        "details": "ACME account {{account}}, OpenResty HTTP {{http}} / HTTPS {{https}}"
+      },
+      "actions": {
+        "save": "Save",
+        "saving": "Saving…",
+        "test": "Test connection",
+        "testing": "Testing…"
+      },
+      "updatedBy": "Last saved by {{account}} at {{time}}",
+      "saved": "Settings saved",
+      "addressRequired": "Enter the panel address"
+    },
+    "batch": {
+      "title": "Batch sites",
+      "description": "Issue a certificate for each domain, create a reverse-proxy site with HTTPS, then check it with a real TLS handshake. Up to 100 domains, one batch at a time.",
+      "notConfigured": {
+        "title": "The panel is not set up yet",
+        "description": "Fill in the panel address, API key and allowed proxy targets first.",
+        "link": "Go to panel settings"
+      },
+      "fields": {
+        "domains": {
+          "label": "Domains",
+          "hint": "Separated by spaces, new lines, commas or semicolons. Plain IPs are skipped."
+        },
+        "proxy": {
+          "label": "Proxy target",
+          "unavailable": "{{proxy}} is no longer allowed — choose again"
+        },
+        "keepCertificate": {
+          "label": "Keep usable certificates",
+          "hint": "Only build the site for domains that already have a usable certificate; do not issue a new one."
+        }
+      },
+      "actions": {
+        "preview": "Preview",
+        "previewing": "Checking the panel…",
+        "submit": "Start",
+        "retryFailed": "Retry {{total}} failed",
+        "close": "Close",
+        "view": "View"
+      },
+      "preview": {
+        "summary": "{{total}} domains → {{proxy}}, certificates from {{account}}",
+        "sharedWith": "Shares a certificate with {{domains}}",
+        "sharedKept": "Combined certificate {{certificate}} is kept: still needed by {{domains}}",
+        "sharedRemoved": "Combined certificate {{certificate}} is deleted once all its domains succeed",
+        "invalid": "Skipped input",
+        "site": {
+          "create": "Create a new site",
+          "delete": "Delete and rebuild site {{name}}",
+          "split": "Detach from site {{name}} (keeps {{domains}})"
+        },
+        "certificate": {
+          "request": "Issue a new certificate",
+          "replace": "Issue a new one, replace the old",
+          "reuse": "Keep the usable certificate",
+          "retry": "Issue again (the old one failed or expired)",
+          "wait": "Wait for the panel's ongoing request"
+        }
+      },
+      "confirm": {
+        "title": "Start {{total}} domains?",
+        "withDeletions": "{{total}} existing sites will be deleted and rebuilt, including their files. This cannot be undone.",
+        "withoutDeletions": "No existing site is deleted."
+      },
+      "submitted": "Batch started",
+      "columns": {
+        "domain": "Domain",
+        "site": "Site",
+        "certificate": "Certificate",
+        "status": "Status",
+        "https": "HTTPS",
+        "note": "Note"
+      },
+      "status": {
+        "running": "Running",
+        "completed": "Completed",
+        "interrupted": "Interrupted"
+      },
+      "domainStatus": {
+        "waiting": "Waiting",
+        "running": "Running",
+        "succeeded": "Succeeded",
+        "failed": "Failed"
+      },
+      "certificateOutcome": {
+        "issued": "Issued",
+        "replaced": "Replaced",
+        "reused": "Kept",
+        "failed": "Failed"
+      },
+      "siteOutcome": {
+        "created": "Created",
+        "replaced": "Rebuilt",
+        "split": "Split out",
+        "failed": "Failed"
+      },
+      "httpsOutcome": {
+        "active": "Verified",
+        "failed": "Failed"
+      },
+      "result": {
+        "title": "Batch progress",
+        "description": "Proxy {{proxy}}, submitted by {{account}}",
+        "tableLabel": "Domains in this batch"
+      },
+      "previewTableLabel": "What the batch would change",
+      "history": {
+        "title": "History",
+        "empty": "No batch yet",
+        "createdAt": "Submitted at",
+        "submittedBy": "Submitted by",
+        "counts": "Domains",
+        "countsValue": "{{total}} total, {{succeeded}} succeeded, {{failed}} failed",
+        "tableLabel": "Submitted batches"
+      }
+    }
   }
 }

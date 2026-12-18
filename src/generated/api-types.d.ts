@@ -369,6 +369,113 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/ops/panel-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读 1Panel 连接设置。密钥只给状态,不给内容。 */
+        get: operations["get_panel_settings"];
+        /** 保存 1Panel 连接设置(全量替换;`api_key` 留空 = 沿用存着的那把)。 */
+        put: operations["update_panel_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ops/panel-settings/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 读出这个地址的面板此刻出示的证书(只握手,不发任何请求、不交出密钥),给人核对指纹后再决定信不信任。 */
+        post: operations["read_panel_certificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ops/panel-settings/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 用存着的设置真的连一次面板,顺带确认建站需要的条件(OpenResty、ACME 账户、网站分组)都在。
+         *     连不上不算请求失败:200 + `connected: false` + 原因。
+         */
+        post: operations["test_panel_connection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ops/site-batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 提交过的批次,新的在前。 */
+        get: operations["list_site_batches"];
+        put?: never;
+        /** 提交一批:收下就返回,实际在后台执行。同一时间只能跑一批;面板现状和预览时不一样就拒绝。 */
+        post: operations["create_site_batch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ops/site-batches/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 预览一批:逐个域名列出现状和要做的事(删除重建的要标红),什么都不改。 */
+        post: operations["preview_site_batch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/ops/site-batches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 一批的进度与每个域名的结果。 */
+        get: operations["get_site_batch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/platform/tenants": {
         parameters: {
             query?: never;
@@ -1286,6 +1393,11 @@ export interface components {
             top_ips: components["schemas"]["IpStat"][];
             types: components["schemas"]["TypeCount"][];
         };
+        /**
+         * @description 证书会怎么变。
+         * @enum {string}
+         */
+        CertificatePreviewChange: "request" | "replace" | "reuse" | "retry" | "wait";
         /** @description 修改密码。 */
         ChangePasswordRequest: {
             current_password: string;
@@ -1371,6 +1483,14 @@ export interface components {
             name?: string | null;
             owner_type?: string | null;
         };
+        /** @description 提交一批。内容必须和确认过的那次预览一致,面板现状变了会被拒绝(409)。 */
+        CreateSiteBatchRequest: {
+            domains: string;
+            /** @description 确认过的那次预览返回的 `fingerprint`。 */
+            fingerprint: string;
+            keep_certificate?: boolean;
+            proxy: string;
+        };
         /** @description 建租户。slug:1-63 个小写字母 / 数字 / 连字符,不以连字符开头或结尾,全局唯一(含已删的);name 1..=100。 */
         CreateTenantRequest: {
             name: string;
@@ -1420,6 +1540,14 @@ export interface components {
             /** @description `db_app` / `db_idm` / `db_content` / `db_search` / `nats`。 */
             name: string;
             ok: boolean;
+        };
+        DomainPreviewItem: {
+            certificate: components["schemas"]["CertificatePreviewChange"];
+            domain: string;
+            /** @description 现在和哪些域名共用一张证书。 */
+            shares_certificate_with: string[];
+            /** @description 现在挂着这个域名的网站。 */
+            sites: components["schemas"]["SitePreviewItem"][];
         };
         /** @description 统一错误响应体。pub + ToSchema:让这个契约出现在 OpenAPI,前端 codegen 能看到错误形状。 */
         ErrorBody: {
@@ -1558,6 +1686,10 @@ export interface components {
          * @enum {string}
          */
         InstanceRole: "app" | "idm" | "combined";
+        InvalidDomainItem: {
+            raw: string;
+            reason: string;
+        };
         IpStat: {
             /** Format: int64 */
             failures: number;
@@ -1878,6 +2010,30 @@ export interface components {
          * @description 统一分页响应。utoipa 5 把 `Page<WidgetView>` 渲染成 schema `Page_WidgetView`(泛型自动命名),
          *     path 自动收集,无需 `#[aliases]`(v5 已移除)。由核心 `Page<T>` 经 [`Page::from_core`] 转来。
          */
+        Page_SiteBatchSummaryItem: {
+            items: {
+                /** Format: date-time */
+                created_at: string;
+                /** Format: int64 */
+                failed: number;
+                /** Format: date-time */
+                finished_at?: string | null;
+                /** Format: uuid */
+                id: string;
+                proxy: string;
+                status: components["schemas"]["SiteBatchStatus"];
+                submitted_by: string;
+                /** Format: int64 */
+                succeeded: number;
+                /** Format: int64 */
+                total: number;
+            }[];
+            page_info: components["schemas"]["PageInfo"];
+        };
+        /**
+         * @description 统一分页响应。utoipa 5 把 `Page<WidgetView>` 渲染成 schema `Page_WidgetView`(泛型自动命名),
+         *     path 自动收集,无需 `#[aliases]`(v5 已移除)。由核心 `Page<T>` 经 [`Page::from_core`] 转来。
+         */
         Page_TenantView: {
             items: {
                 /** Format: date-time */
@@ -1913,12 +2069,49 @@ export interface components {
             page_info: components["schemas"]["PageInfo"];
         };
         /**
+         * @description 存着的面板密钥现在是什么状况。密钥本身永远不出现在响应里。
+         * @enum {string}
+         */
+        PanelApiKeyState: "missing" | "set" | "unreadable";
+        PanelCertificateResponse: {
+            /** @description SHA-256,64 位小写十六进制。 */
+            fingerprint: string;
+        };
+        /** @description 用存着的设置连一次面板的结果。 */
+        PanelConnectionResponse: {
+            acme_account_email?: string | null;
+            connected: boolean;
+            /** Format: int32 */
+            http_port?: number | null;
+            /** Format: int32 */
+            https_port?: number | null;
+            /** @description 用不了的原因;只在 `connected` 为 false 时有。 */
+            reason?: string | null;
+        };
+        /** @description 1Panel 连接设置(全系统一份)。 */
+        PanelSettingsResponse: {
+            /** @description 空串 = 用 Let's Encrypt 账户。 */
+            acme_account_email: string;
+            /** @description 还没保存过时为空串。 */
+            address: string;
+            allowed_proxies: string[];
+            api_key_state: components["schemas"]["PanelApiKeyState"];
+            https_check_host: string;
+            /** @description 服务端配了主密钥 `OPS_SECRET_KEY` 没有。没配时面板密钥存不了,批量建站用不了。 */
+            master_key_configured: boolean;
+            /** @description 只信任这张面板证书(SHA-256 指纹)。空串 = 按系统信任的机构正常校验。 */
+            trusted_certificate: string;
+            /** Format: date-time */
+            updated_at?: string | null;
+            updated_by?: string | null;
+        };
+        /**
          * @description 权限词表的**唯一真相**(封闭集)。handler 用变体 `Permission::WidgetWrite`,拼错=编译错。
          *     wire 串(TOML / JWT scope)经 `rename` 映射;未知串 → 反序列化失败 → 启动期挡住(fail-fast)。
          *     加权限 = 加一个变体 + `rename`,别处不动。
          * @enum {string}
          */
-        Perm: "widgets:read" | "widgets:read:all" | "widgets:write" | "widgets:write:all" | "widgets:delete" | "contents:read" | "contents:read:all" | "contents:write" | "contents:write:all" | "contents:delete" | "users:admin" | "tenants:admin" | "ops:read" | "audit:read" | "platform:roles" | "platform:superadmins" | "members:read" | "members:admin" | "admin:login" | "profiles:read" | "profiles:write" | "profiles:write:all";
+        Perm: "widgets:read" | "widgets:read:all" | "widgets:write" | "widgets:write:all" | "widgets:delete" | "contents:read" | "contents:read:all" | "contents:write" | "contents:write:all" | "contents:delete" | "users:admin" | "tenants:admin" | "ops:read" | "ops:manage" | "audit:read" | "platform:roles" | "platform:superadmins" | "members:read" | "members:admin" | "admin:login" | "profiles:read" | "profiles:write" | "profiles:write:all";
         /** @description 手机号 + 验证码登录(`POST /auth/phone/login`,公开)。号码没有账号时自动注册。 */
         PhoneLoginRequest: {
             /**
@@ -1968,6 +2161,14 @@ export interface components {
             content: components["schemas"]["ContentResponse"];
             object: components["schemas"]["ObjectResponse"];
             upload_url?: string | null;
+        };
+        /** @description 预览一批:什么都不改,只查清面板现状。 */
+        PreviewSiteBatchRequest: {
+            /** @description 原样粘贴的文字:空白、逗号、分号、顿号分隔;单独的 IP 会被跳过。 */
+            domains: string;
+            /** @description 已有可用证书时沿用,不重新申请(只建网站)。 */
+            keep_certificate?: boolean;
+            proxy: string;
         };
         /** @description 进程资源(取不到的平台上为空)。 */
         ProcessStatus: {
@@ -2049,6 +2250,9 @@ export interface components {
             avatar_content_id?: string | null;
             display_name?: string | null;
             phone?: string | null;
+        };
+        ReadPanelCertificateRequest: {
+            address: string;
         };
         /** @description 单项依赖检查结果。 */
         ReadinessCheck: {
@@ -2168,6 +2372,86 @@ export interface components {
          * @enum {string}
          */
         Severity: "WARN" | "ERROR";
+        SharedCertificatePreviewItem: {
+            domains: string[];
+            /** @description 还离不开它的域名。为空表示这批都成功后会删掉它。 */
+            still_needed_by: string[];
+        };
+        /** @enum {string} */
+        SiteBatchCertificateOutcome: "issued" | "replaced" | "reused" | "failed";
+        SiteBatchDomain: {
+            certificate?: components["schemas"]["SiteBatchCertificateOutcome"] | null;
+            domain: string;
+            https?: components["schemas"]["SiteBatchHttpsOutcome"] | null;
+            /** @description 处理中是当前动作,结束后是给人看的说明或失败原因。 */
+            note: string;
+            site?: components["schemas"]["SiteBatchSiteOutcome"] | null;
+            status: components["schemas"]["SiteBatchDomainStatus"];
+            step?: components["schemas"]["SiteBatchStep"] | null;
+        };
+        /** @enum {string} */
+        SiteBatchDomainStatus: "waiting" | "running" | "succeeded" | "failed";
+        /** @enum {string} */
+        SiteBatchHttpsOutcome: "active" | "failed";
+        SiteBatchPreviewResponse: {
+            acme_account_email: string;
+            domains: components["schemas"]["DomainPreviewItem"][];
+            /** @description 这次的输入加面板现状的摘要,提交时原样带回。 */
+            fingerprint: string;
+            invalid: components["schemas"]["InvalidDomainItem"][];
+            proxy: string;
+            shared_certificates: components["schemas"]["SharedCertificatePreviewItem"][];
+        };
+        SiteBatchResponse: {
+            /** Format: date-time */
+            created_at: string;
+            /** @description 按提交时的顺序。 */
+            domains: components["schemas"]["SiteBatchDomain"][];
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            keep_certificate: boolean;
+            proxy: string;
+            status: components["schemas"]["SiteBatchStatus"];
+            submitted_by: string;
+        };
+        /** @enum {string} */
+        SiteBatchSiteOutcome: "created" | "replaced" | "split" | "failed";
+        /** @enum {string} */
+        SiteBatchStatus: "running" | "completed" | "interrupted";
+        /**
+         * @description 一个域名的三步:证书 → 网站 → HTTPS 实测。
+         * @enum {string}
+         */
+        SiteBatchStep: "certificate" | "site" | "https";
+        SiteBatchSummaryItem: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
+            failed: number;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            proxy: string;
+            status: components["schemas"]["SiteBatchStatus"];
+            submitted_by: string;
+            /** Format: int64 */
+            succeeded: number;
+            /** Format: int64 */
+            total: number;
+        };
+        /**
+         * @description 已有的网站会怎么变。
+         * @enum {string}
+         */
+        SitePreviewChange: "delete" | "split";
+        SitePreviewItem: {
+            change: components["schemas"]["SitePreviewChange"];
+            name: string;
+            other_domains: string[];
+        };
         /**
          * @description 排序方向(线格式)。默认 `Desc`(最新/最大在前)。
          * @enum {string}
@@ -2247,6 +2531,21 @@ export interface components {
         UpdateMeRequest: {
             email?: string | null;
             username: string;
+        };
+        /** @description 保存 1Panel 连接设置(全量替换)。不 derive `Debug`:里面有明文密钥。 */
+        UpdatePanelSettingsRequest: {
+            /** @description 用面板里哪个 ACME 账户签证书(按邮箱认)。留空 = Let's Encrypt 账户。 */
+            acme_account_email?: string;
+            /** @description 面板地址,可以整段粘贴浏览器地址栏(安全入口那段路径会去掉)。 */
+            address: string;
+            /** @description 批量建站允许的反代地址。 */
+            allowed_proxies: string[];
+            /** @description 不传或留空 = 沿用存着的那把。 */
+            api_key?: string | null;
+            /** @description 留空 = 用面板地址的主机。 */
+            https_check_host?: string;
+            /** @description 只信任这个指纹的面板证书。留空 = 正常校验;地址不是 https 时不起作用。 */
+            trusted_certificate?: string;
         };
         /** @description 改租户(PUT 全量:名称 + 状态;slug 不可改)。`status = suspended` 即停用(立即吊销该租户的会话)。 */
         UpdateTenantRequest: {
@@ -2368,6 +2667,7 @@ export type AuthEventType = components['schemas']['AuthEventType'];
 export type AuthKpi = components['schemas']['AuthKpi'];
 export type AuthOutcome = components['schemas']['AuthOutcome'];
 export type AuthStats = components['schemas']['AuthStats'];
+export type CertificatePreviewChange = components['schemas']['CertificatePreviewChange'];
 export type ChangePasswordRequest = components['schemas']['ChangePasswordRequest'];
 export type ClientErrorBatch = components['schemas']['ClientErrorBatch'];
 export type ClientErrorKind = components['schemas']['ClientErrorKind'];
@@ -2376,6 +2676,7 @@ export type ContentMetadataResponse = components['schemas']['ContentMetadataResp
 export type ContentResponse = components['schemas']['ContentResponse'];
 export type ContentStatusView = components['schemas']['ContentStatusView'];
 export type CreateContentRequest = components['schemas']['CreateContentRequest'];
+export type CreateSiteBatchRequest = components['schemas']['CreateSiteBatchRequest'];
 export type CreateTenantRequest = components['schemas']['CreateTenantRequest'];
 export type CreateUserRequest = components['schemas']['CreateUserRequest'];
 export type CreateWidget = components['schemas']['CreateWidget'];
@@ -2383,6 +2684,7 @@ export type CurrentTenantView = components['schemas']['CurrentTenantView'];
 export type DbOperationStats = components['schemas']['DbOperationStats'];
 export type DeleteMeRequest = components['schemas']['DeleteMeRequest'];
 export type DependencyCheck = components['schemas']['DependencyCheck'];
+export type DomainPreviewItem = components['schemas']['DomainPreviewItem'];
 export type ErrorBody = components['schemas']['ErrorBody'];
 export type ErrorCode = components['schemas']['ErrorCode'];
 export type FailureReason = components['schemas']['FailureReason'];
@@ -2392,6 +2694,7 @@ export type HistoryRange = components['schemas']['HistoryRange'];
 export type HistoryReport = components['schemas']['HistoryReport'];
 export type InstanceReport = components['schemas']['InstanceReport'];
 export type InstanceRole = components['schemas']['InstanceRole'];
+export type InvalidDomainItem = components['schemas']['InvalidDomainItem'];
 export type IpStat = components['schemas']['IpStat'];
 export type LogRecordView = components['schemas']['LogRecordView'];
 export type LoginRequest = components['schemas']['LoginRequest'];
@@ -2411,18 +2714,25 @@ export type Page_AuthEventRow = components['schemas']['Page_AuthEventRow'];
 export type Page_LogRecordView = components['schemas']['Page_LogRecordView'];
 export type Page_MemberView = components['schemas']['Page_MemberView'];
 export type Page_RoleView = components['schemas']['Page_RoleView'];
+export type Page_SiteBatchSummaryItem = components['schemas']['Page_SiteBatchSummaryItem'];
 export type Page_TenantView = components['schemas']['Page_TenantView'];
 export type Page_WidgetView = components['schemas']['Page_WidgetView'];
+export type PanelApiKeyState = components['schemas']['PanelApiKeyState'];
+export type PanelCertificateResponse = components['schemas']['PanelCertificateResponse'];
+export type PanelConnectionResponse = components['schemas']['PanelConnectionResponse'];
+export type PanelSettingsResponse = components['schemas']['PanelSettingsResponse'];
 export type Perm = components['schemas']['Perm'];
 export type PhoneLoginRequest = components['schemas']['PhoneLoginRequest'];
 export type PhoneLoginResponse = components['schemas']['PhoneLoginResponse'];
 export type PoolStatus = components['schemas']['PoolStatus'];
 export type PrepareUploadRequest = components['schemas']['PrepareUploadRequest'];
 export type PrepareUploadResponse = components['schemas']['PrepareUploadResponse'];
+export type PreviewSiteBatchRequest = components['schemas']['PreviewSiteBatchRequest'];
 export type ProcessStatus = components['schemas']['ProcessStatus'];
 export type ProfileResponse = components['schemas']['ProfileResponse'];
 export type ProjectorStatus = components['schemas']['ProjectorStatus'];
 export type PutProfileRequest = components['schemas']['PutProfileRequest'];
+export type ReadPanelCertificateRequest = components['schemas']['ReadPanelCertificateRequest'];
 export type ReadinessCheck = components['schemas']['ReadinessCheck'];
 export type ReadinessReport = components['schemas']['ReadinessReport'];
 export type ReasonCount = components['schemas']['ReasonCount'];
@@ -2437,6 +2747,19 @@ export type SetContentMetadataRequest = components['schemas']['SetContentMetadat
 export type SetInitialPasswordRequest = components['schemas']['SetInitialPasswordRequest'];
 export type SetRolesRequest = components['schemas']['SetRolesRequest'];
 export type Severity = components['schemas']['Severity'];
+export type SharedCertificatePreviewItem = components['schemas']['SharedCertificatePreviewItem'];
+export type SiteBatchCertificateOutcome = components['schemas']['SiteBatchCertificateOutcome'];
+export type SiteBatchDomain = components['schemas']['SiteBatchDomain'];
+export type SiteBatchDomainStatus = components['schemas']['SiteBatchDomainStatus'];
+export type SiteBatchHttpsOutcome = components['schemas']['SiteBatchHttpsOutcome'];
+export type SiteBatchPreviewResponse = components['schemas']['SiteBatchPreviewResponse'];
+export type SiteBatchResponse = components['schemas']['SiteBatchResponse'];
+export type SiteBatchSiteOutcome = components['schemas']['SiteBatchSiteOutcome'];
+export type SiteBatchStatus = components['schemas']['SiteBatchStatus'];
+export type SiteBatchStep = components['schemas']['SiteBatchStep'];
+export type SiteBatchSummaryItem = components['schemas']['SiteBatchSummaryItem'];
+export type SitePreviewChange = components['schemas']['SitePreviewChange'];
+export type SitePreviewItem = components['schemas']['SitePreviewItem'];
 export type SortOrder = components['schemas']['SortOrder'];
 export type SseStatus = components['schemas']['SseStatus'];
 export type StatBucket = components['schemas']['StatBucket'];
@@ -2448,6 +2771,7 @@ export type TrafficSummary = components['schemas']['TrafficSummary'];
 export type TypeCount = components['schemas']['TypeCount'];
 export type UpdateContentRequest = components['schemas']['UpdateContentRequest'];
 export type UpdateMeRequest = components['schemas']['UpdateMeRequest'];
+export type UpdatePanelSettingsRequest = components['schemas']['UpdatePanelSettingsRequest'];
 export type UpdateTenantRequest = components['schemas']['UpdateTenantRequest'];
 export type UpdateUserRequest = components['schemas']['UpdateUserRequest'];
 export type UpdateWidget = components['schemas']['UpdateWidget'];
@@ -3893,6 +4217,422 @@ export interface operations {
             };
             /** @description 参数不合法(size 超出 1~200 / from 晚于 to) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_panel_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 1Panel 连接设置 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PanelSettingsResponse"];
+                };
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 无 ops:manage 权限(系统所有者独占) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    update_panel_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePanelSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description 保存后的设置 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PanelSettingsResponse"];
+                };
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 无 ops:manage 权限(系统所有者独占) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 服务端没配主密钥 OPS_SECRET_KEY,存不了面板密钥 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 面板地址 / 证书指纹 / 检测主机 / 反代地址不合法 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_panel_certificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadPanelCertificateRequest"];
+            };
+        };
+        responses: {
+            /** @description 面板出示的证书 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PanelCertificateResponse"];
+                };
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 无 ops:manage 权限(系统所有者独占) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 连不上面板,或握手失败 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 地址不合法,或不是 https */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    test_panel_connection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 连接结果 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PanelConnectionResponse"];
+                };
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 无 ops:manage 权限(系统所有者独占) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 还没填面板地址 / 密钥,或主密钥没配、存着的密钥解不开 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    list_site_batches: {
+        parameters: {
+            query?: {
+                /** @description 1-based。 */
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 批次分页列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SiteBatchSummaryItem"];
+                };
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 无 ops:manage 权限(系统所有者独占) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    create_site_batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSiteBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description 已收下,后台执行中 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteBatchResponse"];
+                };
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 无 ops:manage 权限(系统所有者独占) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 预览过期、已有一批在跑,或面板没配好 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 没有可用的域名、超过 100 个,或反代地址不在允许的清单里 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    preview_site_batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewSiteBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description 这批会改什么 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteBatchPreviewResponse"];
+                };
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 无 ops:manage 权限(系统所有者独占) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 面板没配好、连不上,或面板缺建站条件 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 没有可用的域名、超过 100 个,或反代地址不在允许的清单里 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_site_batch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 批次详情 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteBatchResponse"];
+                };
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 无 ops:manage 权限(系统所有者独占) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 没有这一批 */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6588,6 +7328,7 @@ export type GetContentMetadataPath = operations['get_content_metadata']['paramet
 export type GetContentPath = operations['get_content']['parameters']['path'];
 export type GetMonitoringHistoryQuery = operations['get_monitoring_history']['parameters']['query'];
 export type GetProfilePath = operations['get_profile']['parameters']['path'];
+export type GetSiteBatchPath = operations['get_site_batch']['parameters']['path'];
 export type GetTenantPath = operations['get_tenant']['parameters']['path'];
 export type GetUserAvatarPath = operations['get_user_avatar']['parameters']['path'];
 export type GetUserPath = operations['get_user']['parameters']['path'];
@@ -6601,6 +7342,7 @@ export type ListMembersQuery = operations['list_members']['parameters']['query']
 export type ListMonitoringLogsQuery = operations['list_monitoring_logs']['parameters']['query'];
 export type ListMyTenantsResponse = operations['list_my_tenants']['responses'][200]['content']['application/json'];
 export type ListRolesQuery = operations['list_roles']['parameters']['query'];
+export type ListSiteBatchesQuery = operations['list_site_batches']['parameters']['query'];
 export type ListTenantMembersPath = operations['list_tenant_members']['parameters']['path'];
 export type ListTenantMembersQuery = operations['list_tenant_members']['parameters']['query'];
 export type ListTenantsQuery = operations['list_tenants']['parameters']['query'];

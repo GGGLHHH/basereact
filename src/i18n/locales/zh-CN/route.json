@@ -6,6 +6,8 @@
     "adminLogin": "登录",
     "adminMembers": "成员",
     "adminMonitoring": "系统监控",
+    "adminPanelSettings": "面板设置",
+    "adminSiteBatches": "批量建站",
     "adminTenantDetail": "组织详情",
     "adminTenants": "组织管理",
     "adminUserCreate": "新建账号",
@@ -30,6 +32,7 @@
   "menuGroups": {
     "admin": "管理",
     "demo": "演示",
-    "general": "常规"
+    "general": "常规",
+    "ops": "运维"
   }
 }

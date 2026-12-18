@@ -28,7 +28,9 @@ import { Route as AdminShellHomeRouteImport } from './routes/admin/_shell/home'
 import { Route as AdminShellMembersRouteImport } from './routes/admin/_shell/members'
 import { Route as AdminShellMonitoringRouteImport } from './routes/admin/_shell/monitoring'
 import { Route as AdminShellNestedRouteRouteImport } from './routes/admin/_shell/nested/route'
+import { Route as AdminShellPanelSettingsRouteImport } from './routes/admin/_shell/panel-settings'
 import { Route as AdminShellProfileRouteImport } from './routes/admin/_shell/profile'
+import { Route as AdminShellSiteBatchesRouteImport } from './routes/admin/_shell/site-batches'
 import { Route as AdminShellTenantsRouteRouteImport } from './routes/admin/_shell/tenants/route'
 import { Route as AdminShellUsersRouteRouteImport } from './routes/admin/_shell/users/route'
 import { Route as AdminShellWidgetsRouteImport } from './routes/admin/_shell/widgets'
@@ -142,9 +144,19 @@ const AdminShellNestedRouteRoute = AdminShellNestedRouteRouteImport.update({
   path: '/nested',
   getParentRoute: () => AdminShellRoute,
 } as any)
+const AdminShellPanelSettingsRoute = AdminShellPanelSettingsRouteImport.update({
+  id: '/panel-settings',
+  path: '/panel-settings',
+  getParentRoute: () => AdminShellRoute,
+} as any)
 const AdminShellProfileRoute = AdminShellProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => AdminShellRoute,
+} as any)
+const AdminShellSiteBatchesRoute = AdminShellSiteBatchesRouteImport.update({
+  id: '/site-batches',
+  path: '/site-batches',
   getParentRoute: () => AdminShellRoute,
 } as any)
 const AdminShellTenantsRouteRoute = AdminShellTenantsRouteRouteImport.update({
@@ -271,7 +283,9 @@ export interface FileRoutesByFullPath {
   '/admin/home': typeof AdminShellHomeRoute
   '/admin/members': typeof AdminShellMembersRoute
   '/admin/monitoring': typeof AdminShellMonitoringRoute
+  '/admin/panel-settings': typeof AdminShellPanelSettingsRoute
   '/admin/profile': typeof AdminShellProfileRoute
+  '/admin/site-batches': typeof AdminShellSiteBatchesRoute
   '/admin/widgets': typeof AdminShellWidgetsRoute
   '/frontend/about': typeof FrontendShellAboutRoute
   '/frontend/home': typeof FrontendShellHomeRoute
@@ -305,7 +319,9 @@ export interface FileRoutesByTo {
   '/admin/home': typeof AdminShellHomeRoute
   '/admin/members': typeof AdminShellMembersRoute
   '/admin/monitoring': typeof AdminShellMonitoringRoute
+  '/admin/panel-settings': typeof AdminShellPanelSettingsRoute
   '/admin/profile': typeof AdminShellProfileRoute
+  '/admin/site-batches': typeof AdminShellSiteBatchesRoute
   '/admin/widgets': typeof AdminShellWidgetsRoute
   '/frontend/about': typeof FrontendShellAboutRoute
   '/frontend/home': typeof FrontendShellHomeRoute
@@ -345,7 +361,9 @@ export interface FileRoutesById {
   '/admin/_shell/home': typeof AdminShellHomeRoute
   '/admin/_shell/members': typeof AdminShellMembersRoute
   '/admin/_shell/monitoring': typeof AdminShellMonitoringRoute
+  '/admin/_shell/panel-settings': typeof AdminShellPanelSettingsRoute
   '/admin/_shell/profile': typeof AdminShellProfileRoute
+  '/admin/_shell/site-batches': typeof AdminShellSiteBatchesRoute
   '/admin/_shell/widgets': typeof AdminShellWidgetsRoute
   '/frontend/_shell/about': typeof FrontendShellAboutRoute
   '/frontend/_shell/home': typeof FrontendShellHomeRoute
@@ -386,7 +404,9 @@ export interface FileRouteTypes {
     | '/admin/home'
     | '/admin/members'
     | '/admin/monitoring'
+    | '/admin/panel-settings'
     | '/admin/profile'
+    | '/admin/site-batches'
     | '/admin/widgets'
     | '/frontend/about'
     | '/frontend/home'
@@ -420,7 +440,9 @@ export interface FileRouteTypes {
     | '/admin/home'
     | '/admin/members'
     | '/admin/monitoring'
+    | '/admin/panel-settings'
     | '/admin/profile'
+    | '/admin/site-batches'
     | '/admin/widgets'
     | '/frontend/about'
     | '/frontend/home'
@@ -459,7 +481,9 @@ export interface FileRouteTypes {
     | '/admin/_shell/home'
     | '/admin/_shell/members'
     | '/admin/_shell/monitoring'
+    | '/admin/_shell/panel-settings'
     | '/admin/_shell/profile'
+    | '/admin/_shell/site-batches'
     | '/admin/_shell/widgets'
     | '/frontend/_shell/about'
     | '/frontend/_shell/home'
@@ -622,11 +646,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminShellNestedRouteRouteImport
       parentRoute: typeof AdminShellRoute
     }
+    '/admin/_shell/panel-settings': {
+      id: '/admin/_shell/panel-settings'
+      path: '/panel-settings'
+      fullPath: '/admin/panel-settings'
+      preLoaderRoute: typeof AdminShellPanelSettingsRouteImport
+      parentRoute: typeof AdminShellRoute
+    }
     '/admin/_shell/profile': {
       id: '/admin/_shell/profile'
       path: '/profile'
       fullPath: '/admin/profile'
       preLoaderRoute: typeof AdminShellProfileRouteImport
+      parentRoute: typeof AdminShellRoute
+    }
+    '/admin/_shell/site-batches': {
+      id: '/admin/_shell/site-batches'
+      path: '/site-batches'
+      fullPath: '/admin/site-batches'
+      preLoaderRoute: typeof AdminShellSiteBatchesRouteImport
       parentRoute: typeof AdminShellRoute
     }
     '/admin/_shell/tenants': {
@@ -860,7 +898,9 @@ interface AdminShellRouteChildren {
   AdminShellHomeRoute: typeof AdminShellHomeRoute
   AdminShellMembersRoute: typeof AdminShellMembersRoute
   AdminShellMonitoringRoute: typeof AdminShellMonitoringRoute
+  AdminShellPanelSettingsRoute: typeof AdminShellPanelSettingsRoute
   AdminShellProfileRoute: typeof AdminShellProfileRoute
+  AdminShellSiteBatchesRoute: typeof AdminShellSiteBatchesRoute
   AdminShellWidgetsRoute: typeof AdminShellWidgetsRoute
 }
 
@@ -874,7 +914,9 @@ const AdminShellRouteChildren: AdminShellRouteChildren = {
   AdminShellHomeRoute: AdminShellHomeRoute,
   AdminShellMembersRoute: AdminShellMembersRoute,
   AdminShellMonitoringRoute: AdminShellMonitoringRoute,
+  AdminShellPanelSettingsRoute: AdminShellPanelSettingsRoute,
   AdminShellProfileRoute: AdminShellProfileRoute,
+  AdminShellSiteBatchesRoute: AdminShellSiteBatchesRoute,
   AdminShellWidgetsRoute: AdminShellWidgetsRoute,
 }
 

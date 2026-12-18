@@ -24,6 +24,14 @@ export const queryKeys = {
   contents: {
     all: ['contents'] as const,
   },
+  // 运维(1Panel 面板设置与批量建站,系统所有者独占)。
+  ops: {
+    all: ['ops'] as const,
+    panelSettings: () => [...queryKeys.ops.all, 'panel-settings'] as const,
+    batches: () => [...queryKeys.ops.all, 'site-batches'] as const,
+    batchList: (request?: unknown) => [...queryKeys.ops.batches(), 'list', request ?? {}] as const,
+    batch: (id: string) => [...queryKeys.ops.batches(), 'detail', id] as const,
+  },
   widgets: {
     all: ['widgets'] as const,
     list: (request?: unknown) => [...queryKeys.widgets.all, 'list', request ?? {}] as const,
