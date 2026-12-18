@@ -1,7 +1,7 @@
 // Runtime contract for vite-plugin-openapi-codegen generated clients
 // (src/generated/client.ts imports requestJson / requestVoid / ApiRequestOptions
-// from here): ky setup, error normalization, the 401 refresh ladder and the
-// tenant_required redirect.
+// from here): ky setup, the session-surface header, error normalization, the 401
+// refresh ladder and the tenant_required redirect.
 
 import type { LinkProps } from '@tanstack/react-router'
 import i18next from 'i18next'
@@ -13,7 +13,7 @@ import { refresh as buildRefreshPath } from '@/generated/api'
 import type { ErrorBody, UserResponse } from '@/generated/api-types'
 import { globalRouter } from '@/lib/global-router'
 import { queryKeys } from '@/lib/query-keys'
-import { isAdminPath } from '@/lib/surface'
+import { AUTH_SURFACE_HEADER, isAdminPath, surfaceOf } from '@/lib/surface'
 import { PUBLIC_SITE } from '@/site'
 
 export const API_BASE_URL = '/api/v1'
@@ -164,6 +164,15 @@ function handleTenantRequired() {
   }
 }
 
+/** 当前所在页面的路径:router 已登记就用它(导航中取的是要去的那页),极早期退到 window;SSR 没有。 */
+function currentPathname(): string | undefined {
+  const router = globalRouter.instance
+  if (router) {
+    return router.state.location.pathname
+  }
+  return typeof window === 'undefined' ? undefined : window.location.pathname
+}
+
 function retryAfterRefresh(request: Request) {
   const headers = new Headers(request.headers)
   headers.set(RETRIED_AFTER_REFRESH_HEADER, '1')
@@ -177,6 +186,16 @@ function retryAfterRefresh(request: Request) {
 const api = ky.create({
   credentials: 'include',
   hooks: {
+    // 前台、后台各一个会话:按所在页面告诉后端用哪一边的 cookie(见 src/lib/surface.ts)。
+    // 刷新、刷新后的重试都是从这里发的,跟着带上同一边。SSR 不带,后端按前台算。
+    beforeRequest: [
+      ({ request }) => {
+        const pathname = currentPathname()
+        if (pathname !== undefined) {
+          request.headers.set(AUTH_SURFACE_HEADER, surfaceOf(pathname))
+        }
+      },
+    ],
     afterResponse: [
       async ({ request, response }) => {
         if (response.ok && isAuthRecoveryRequest(request)) {

@@ -27,6 +27,7 @@ import { AUTH_PROBE_HEADER, SOFT_AUTH_HEADER } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
 import type { SessionExit } from '@/lib/session-sync'
 import { broadcastSessionChanged, leaveEndedSession, refreshSession } from '@/lib/session-sync'
+import { surfaceOf } from '@/lib/surface'
 import { PUBLIC_SITE } from '@/site'
 
 // ---- admin surface (admin/auth/*) ----
@@ -56,9 +57,10 @@ export function useAdminLogin() {
       // 一条都不能在新会话里渲染出来;登出留下的 null 标记也一并清掉。
       // 不用 adminLogin 响应直接种 me:进壳时让守卫真正打一次 adminGetMe(users:admin 门)——
       // adminLogin 若不校验角色,种缓存会让非管理员绕过探针混进后台壳(复审 #5)。
-      // 本页随后导航离开登录页,清空即可;共享 cookie 换了会话,通知其他标签页按新会话刷新。
+      // 本页随后导航离开登录页,清空即可;后台 cookie 换了会话,通知其他后台标签页按新会话刷新
+      // (前台是另一个会话,不受影响)。
       queryClient.clear()
-      broadcastSessionChanged('login')
+      broadcastSessionChanged('login', 'admin')
     },
   })
 }
@@ -81,12 +83,12 @@ export function useLogin() {
       // 同 useAdminLogin:换了账号 / 组织,先清空全部缓存,再种本次登录的 me。
       queryClient.clear()
       queryClient.setQueryData(queryKeys.auth.me(), user)
-      broadcastSessionChanged('login')
+      broadcastSessionChanged('login', 'frontend')
     },
   })
 }
 
-// ---- 租户(两个 surface 共用:cookie 里只有一个当前租户) ----
+// ---- 租户(两个 surface 都用这些接口;各自会话各自的当前租户,后端按请求所属那一边切) ----
 
 // 我的有效成员关系(租户 active + 成员 active),最近用过的在前,current 标出当前租户。
 const myTenantsQueryOptions = queryOptions({
@@ -118,7 +120,7 @@ export function useSwitchTenant() {
   return useMutation({
     mutationFn: (tenantId: string) => switchTenantApi({ body: { tenant_id: tenantId } }),
     onSuccess: async () => {
-      broadcastSessionChanged('tenant-switched')
+      broadcastSessionChanged('tenant-switched', surfaceOf(router.state.location.pathname))
       await refreshSession(queryClient, router)
     },
   })
@@ -154,8 +156,8 @@ export function useRegister() {
     mutationFn: (request: RegisterRequest) => registerApi({ body: request }),
     onSuccess: user => {
       queryClient.setQueryData(queryKeys.auth.me(), user)
-      // 注册成功即登录(后端写 auth cookie):同登录,通知其他标签页。
-      broadcastSessionChanged('login')
+      // 注册成功即登录(后端写前台 cookie):同登录,通知其他前台标签页。
+      broadcastSessionChanged('login', 'frontend')
     },
   })
 }
@@ -168,8 +170,8 @@ function useLeaveSession(to?: SessionExit): () => Promise<void> {
   const queryClient = useQueryClient()
   const router = useRouter()
   return async () => {
-    // 共享 cookie 已清:其他标签页也回登录页。
-    broadcastSessionChanged('logout')
+    // 本页这一边的 cookie 已清:同一边的其他标签页也回登录页(另一边的会话不受影响)。
+    broadcastSessionChanged('logout', surfaceOf(router.state.location.pathname))
     await leaveEndedSession(queryClient, router, to)
   }
 }

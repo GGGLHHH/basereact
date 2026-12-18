@@ -7,6 +7,7 @@ import { PUBLIC_SITE } from '@/site'
 
 import { AUTH_PROBE_HEADER, requestJson, SOFT_AUTH_HEADER } from './api-client'
 import { globalRouter } from './global-router'
+import { AUTH_SURFACE_HEADER } from './surface'
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -303,4 +304,49 @@ it('leaves tenant_required on a login request to the login form (no jump to the 
   ).rejects.toMatchObject({ code: 'tenant_required', status: 403 })
 
   expect(navigate).not.toHaveBeenCalled()
+})
+
+// 后台页面也调前台接口:用哪一边的会话看所在页面,不看接口路径。
+it.each([
+  ['/admin/members', 'admin'],
+  ['/admin', 'admin'],
+  ['/', 'frontend'],
+  ['/administrators', 'frontend'],
+])('tells the backend which session to use from the page %s', async (pathname, surface) => {
+  globalRouter.instance = {
+    state: { location: { pathname } },
+  } as unknown as typeof globalRouter.instance
+  fetchMock.mockImplementation(async () => jsonResponse(200, []))
+
+  await requestJson('frontend/auth/tenants', { method: 'GET' })
+
+  const [request] = fetchMock.mock.calls[0] ?? []
+  expect(request).toBeInstanceOf(Request)
+  expect((request as Request).headers.get(AUTH_SURFACE_HEADER)).toBe(surface)
+})
+
+it('keeps the admin session on the refresh and the retried request', async () => {
+  globalRouter.instance = {
+    state: { location: { pathname: '/admin/widgets' } },
+  } as unknown as typeof globalRouter.instance
+  const seen: string[] = []
+  fetchMock.mockImplementation(async input => {
+    const request = input as Request
+    seen.push(`${new URL(request.url).pathname} ${request.headers.get(AUTH_SURFACE_HEADER)}`)
+    if (request.url.endsWith('/auth/refresh')) {
+      return jsonResponse(200)
+    }
+    if (request.headers.get('x-retried-after-refresh') === '1') {
+      return jsonResponse(200, { ok: true })
+    }
+    return jsonResponse(401, { error: 'expired' })
+  })
+
+  await requestJson('frontend/widgets', { method: 'GET' })
+
+  expect(seen).toStrictEqual([
+    '/api/v1/frontend/widgets admin',
+    '/api/v1/public/auth/refresh admin',
+    '/api/v1/frontend/widgets admin',
+  ])
 })

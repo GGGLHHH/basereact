@@ -35,6 +35,8 @@ baserust 全家桶的前端**脚手架**:提供可复用的范式(不是业务�
 - **二次确认**:`ConfirmDialog`。目标会被清空的,文案用 `useOpenSnapshot` 取快照。
 - **路由文件里不引 zod**:`validateSearch` 随入口块在每个页面首屏加载,用 `src/lib/search-params.ts` 的函数。表单校验照用 zod。
 - **请求**:都经 `src/lib/api-client.ts`(401 自动刷新并重试,刷新不了才跳登录页)。面向用户的错误文案用 `getErrorMessage(error)`。
+  前台、后台**各一个会话**(后端各一对 cookie):api-client 按所在页面给每个请求带 `x-auth-surface`(`src/lib/surface.ts`),后台页面调前台接口也用后台会话;
+  会话变更的广播(`broadcastSessionChanged(reason, surface)`)只让同一边的标签页跟着刷新。
   EventSource 走不了它,断线要自己探会话再重连,照 `-auth-log/use-live.ts`。
 - **会话结束**(登出、改密码、注销):走 `src/api/auth.ts` 里现成的 hook。顺序必须是先导航再清缓存(`leaveEndedSession`),反过来会打出一串 401。
 - **准入**:菜单、守卫、按钮都按后端 operation 名判断(路由 `staticData.accessPolicyKeys`、`usePolicyGranted`),不按角色名。真正的拦截在后端。

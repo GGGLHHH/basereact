@@ -286,7 +286,7 @@ async function switchTo(name: RegExp) {
 function postFromOtherTab(reason: 'login' | 'logout' | 'tenant-switched') {
   const channel = new BroadcastChannel(SESSION_CHANNEL)
   opened.push(channel)
-  channel.postMessage({ reason, senderId: 'other-tab', type: 'session-changed' })
+  channel.postMessage({ reason, senderId: 'other-tab', surface: 'admin', type: 'session-changed' })
 }
 
 async function openRemoveDialogFor(name: string) {
