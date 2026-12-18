@@ -124,7 +124,6 @@
   "auth": {
     "login": {
       "description": "Enter your email below to login to your account",
-      "forgotPassword": "Forgot your password?",
       "identifierLabel": "Email or username",
       "identifierPlaceholder": "m@example.com",
       "identifierRequired": "Email or username is required",

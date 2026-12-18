@@ -240,26 +240,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/auth/users/{id}/avatar": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * 后台传某用户头像(multipart 表单,`file` 部分为图片,**最大 10 MiB**)。上传即绑定(auto-bind):
-         *     content owner = 目标用户,保留现有 display_name/phone,返回更新后的资料。归 `users:admin`。
-         */
-        post: operations["set_user_avatar"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/admin/auth/users/{id}/password": {
         parameters: {
             query?: never;
@@ -271,24 +251,6 @@ export interface paths {
         put?: never;
         /** 管理员重置密码(无需旧密码)+ best-effort 撤会话(强制重新登录)。 */
         post: operations["reset_user_password"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/auth/users/{id}/profile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** 后台读某用户资料(display_name/phone/avatar)。归 `users:admin`。资料未建 → 404。 */
-        get: operations["get_user_profile"];
-        /** 后台改某用户资料(PUT 全量:display_name/phone/avatar_content_id)。归 `users:admin`。 */
-        put: operations["set_user_profile"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -548,6 +510,44 @@ export interface paths {
         post?: never;
         /** 把某人移出某租户,并立即吊销他在该租户的会话。租户不存在 / 不是成员 → 404。 */
         delete: operations["remove_tenant_member"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 后台传某用户头像(multipart 表单,`file` 部分为图片,**最大 10 MiB**)。上传即绑定(auto-bind):
+         *     content owner = 目标用户,保留现有 display_name/phone,返回更新后的资料。归 `users:admin`。
+         */
+        post: operations["set_user_avatar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 后台读某用户资料(display_name/phone/avatar)。归 `users:admin`。资料未建 → 404。 */
+        get: operations["get_user_profile"];
+        /** 后台改某用户资料(PUT 全量:display_name/phone/avatar_content_id)。归 `users:admin`。 */
+        put: operations["set_user_profile"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -933,7 +933,7 @@ export interface paths {
         get: operations["get_profile"];
         /**
          * 按 id 全量替换 upsert 资料(`profiles:write`,**平台级**);改别人还要 `profiles:write:all` **和** `platform:superadmins`
-         *     (只有系统所有者 —— 本端点查不到目标角色,按最高一级收紧;平台管理员 / 超管改别人走后台 `PUT /admin/auth/users/{id}/profile`)。
+         *     (只有系统所有者 —— 本端点不查目标角色,按最高一级收紧;平台管理员 / 超管改别人走后台 `PUT /admin/users/{id}/profile`)。
          *     未建 → 201,已有 → 200(PUT 即建即替,RFC 7231 本义;profile 无独立 POST)。本人改自己走 `PUT /profiles/me`。
          * @description 条件权限:路径里的 user_id 不是调用者本人(改别人)时另需 `profiles:write:all` + `platform:superadmins`(缺 → 403)。
          */
@@ -3800,93 +3800,6 @@ export interface operations {
             };
         };
     };
-    set_user_avatar: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description user id */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": {
-                    /**
-                     * Format: binary
-                     * @description 图片本体(必填,带 filename + content-type,须 image/*)。
-                     */
-                    file: string;
-                };
-            };
-        };
-        responses: {
-            /** @description 头像已更新并绑定 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfileResponse"];
-                };
-            };
-            /** @description multipart 解析失败 */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description 未认证 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description 无 users:admin 权限 / 目标持平台角色而无对应的 platform:roles / platform:superadmins */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description 隐藏账号(系统所有者) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description 文件超过 10 MiB(payload_too_large) */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description 缺 file 部分 / 非 image */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
     reset_user_password: {
         parameters: {
             query?: never;
@@ -3938,119 +3851,6 @@ export interface operations {
                 };
             };
             /** @description 校验失败 */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    get_user_profile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description user id */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 用户资料 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfileResponse"];
-                };
-            };
-            /** @description 未认证 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description 无 users:admin 权限 */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description 资料未建 / 隐藏账号(系统所有者) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-        };
-    };
-    set_user_profile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description user id */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PutProfileRequest"];
-            };
-        };
-        responses: {
-            /** @description 已更新 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfileResponse"];
-                };
-            };
-            /** @description 未认证 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description 无 users:admin 权限 / 目标持平台角色而无对应的 platform:roles / platform:superadmins */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description 隐藏账号(系统所有者) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorBody"];
-                };
-            };
-            /** @description 校验失败 / 头像非法 */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5098,6 +4898,233 @@ export interface operations {
             };
             /** @description 租户不存在 / 不是该租户的成员 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    set_user_avatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description user id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description 图片本体(必填,带 filename + content-type,须 image/*)。
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description 头像已更新并绑定 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description multipart 解析失败 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 无 users:admin 权限 / 目标持平台角色而无对应的 platform:roles / platform:superadmins */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 隐藏账号(系统所有者) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 文件超过 10 MiB(payload_too_large) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 缺 file 部分 / 非 image */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 查不到目标账号的平台角色(分进程时问不到 idm) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_user_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description user id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 用户资料 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 无 users:admin 权限 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 资料未建 / 隐藏账号(系统所有者) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 查不到目标账号的平台角色(分进程时问不到 idm) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    set_user_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description user id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PutProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description 已更新 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 无 users:admin 权限 / 目标持平台角色而无对应的 platform:roles / platform:superadmins */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 隐藏账号(系统所有者) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 校验失败 / 头像非法 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 查不到目标账号的平台角色(分进程时问不到 idm) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -65,6 +65,11 @@ describe('loginForm', () => {
     expect(h.navigate).not.toHaveBeenCalled()
   })
 
+  it('offers no password recovery link while there is no recovery page', () => {
+    render(<LoginForm />)
+    expect(screen.queryAllByRole('link')).toHaveLength(0)
+  })
+
   it('declares method=post so a submit before hydration never puts the password in the URL', () => {
     // 公开站的登录页是 SSR 的:脚本接管之前表单就在页面上了。没有 method 的话,那时的原生提交是 GET,
     // 账号密码会进地址栏(浏览器历史、Referer、访问日志)。提交按钮在水合前是禁用的,这里是第二道。
