@@ -3573,7 +3573,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 不存在 / 已软删 */
+            /** @description 不存在 / 已软删 / 隐藏账号(系统所有者) */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3780,7 +3780,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 审计后端未接线(无 search 投影库) */
+            /** @description 审计后端未接线(无 search 投影库)/ 目标是隐藏账号(系统所有者) */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3851,6 +3851,15 @@ export interface operations {
             };
             /** @description 无 users:admin 权限 / 目标持平台角色而无对应的 platform:roles / platform:superadmins */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 隐藏账号(系统所有者) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3978,7 +3987,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorBody"];
                 };
             };
-            /** @description 资料未建 */
+            /** @description 资料未建 / 隐藏账号(系统所有者) */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4025,6 +4034,15 @@ export interface operations {
             };
             /** @description 无 users:admin 权限 / 目标持平台角色而无对应的 platform:roles / platform:superadmins */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 隐藏账号(系统所有者) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
