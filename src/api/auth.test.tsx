@@ -145,7 +145,7 @@ describe('useSwitchTenant', () => {
     expect(switchTenant).toHaveBeenCalledWith({ body: { tenant_id: 't2' } })
     expect(client.getQueryData(queryKeys.widgets.list())).toBeUndefined()
     expect(client.getQueryData(queryKeys.auth.tenants())).toBeUndefined()
-    expect(h.broadcast).toHaveBeenCalledWith('tenant-switched')
+    expect(h.broadcast).toHaveBeenCalledWith('tenant-switched', 'admin')
     // 重新进入当前路由:守卫 / loader 按新租户重跑。
     expect(h.invalidate).toHaveBeenCalledTimes(1)
   })
@@ -251,19 +251,19 @@ describe('session changes are broadcast to other tabs', () => {
 
     const admin = renderHook(() => useAdminLogin(), { wrapper: wrapper(client) })
     await admin.result.current.mutateAsync({ identifier: 'alice', password: 'pw' })
-    expect(h.broadcast).toHaveBeenLastCalledWith('login')
+    expect(h.broadcast).toHaveBeenLastCalledWith('login', 'admin')
 
     const frontend = renderHook(() => useLogin(), { wrapper: wrapper(client) })
     await frontend.result.current.mutateAsync({ identifier: 'alice', password: 'pw' })
     expect(h.broadcast).toHaveBeenCalledTimes(2)
-    expect(h.broadcast).toHaveBeenLastCalledWith('login')
+    expect(h.broadcast).toHaveBeenLastCalledWith('login', 'frontend')
   })
 
   it('register (signs the new account in) broadcasts login', async () => {
     vi.mocked(register).mockResolvedValue(fakeUser())
     const { result } = renderHook(() => useRegister(), { wrapper: wrapper(makeClient()) })
     await result.current.mutateAsync({ password: 'pw-long-enough', username: 'alice' })
-    expect(h.broadcast).toHaveBeenCalledWith('login')
+    expect(h.broadcast).toHaveBeenCalledWith('login', 'frontend')
   })
 
   it('logout, logout-all and delete-me broadcast logout', async () => {
@@ -280,7 +280,11 @@ describe('session changes are broadcast to other tabs', () => {
       password: 'pw',
     })
 
-    expect(h.broadcast.mock.calls).toStrictEqual([['logout'], ['logout'], ['logout']])
+    expect(h.broadcast.mock.calls).toStrictEqual([
+      ['logout', 'admin'],
+      ['logout', 'admin'],
+      ['logout', 'admin'],
+    ])
   })
 
   // 先清缓存再离开的话,还挂着的组件会以失效的会话重新取数:一串 401,再触发刷新。
@@ -354,7 +358,7 @@ describe('useChangePassword ends the session like logout', () => {
     expect(changePassword).toHaveBeenCalledWith({
       body: { current_password: 'old-pw', new_password: 'new-password-1' },
     })
-    expect(h.broadcast.mock.calls).toStrictEqual([['logout']])
+    expect(h.broadcast.mock.calls).toStrictEqual([['logout', 'admin']])
     expect(h.navigate).toHaveBeenCalledExactlyOnceWith({ to: '/admin/login' })
     expect(atNavigate).toStrictEqual({
       adminMe: null,
@@ -378,7 +382,7 @@ describe('useChangePassword ends the session like logout', () => {
 
     expect(h.navigate).toHaveBeenCalledExactlyOnceWith({ to: PUBLIC_SITE.login })
     expect(client.getQueryData(queryKeys.auth.me())).toBeNull()
-    expect(h.broadcast).toHaveBeenCalledWith('logout')
+    expect(h.broadcast).toHaveBeenCalledWith('logout', 'frontend')
   })
 
   it('keeps the session, the cache and stays silent when the change fails', async () => {

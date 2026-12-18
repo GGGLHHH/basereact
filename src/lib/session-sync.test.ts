@@ -5,6 +5,7 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { queryKeys } from '@/lib/query-keys'
+import type { AuthSurface } from '@/lib/surface'
 import { PUBLIC_SITE } from '@/site'
 
 import { broadcastSessionChanged, SESSION_CHANNEL, useSessionSync } from './session-sync'
@@ -55,8 +56,8 @@ function setup(pathname = '/admin/widgets') {
   return { hook, invalidate, navigate, queryClient }
 }
 
-function fromOtherTab(reason: string) {
-  otherTab().postMessage({ reason, senderId: 'other-tab', type: 'session-changed' })
+function fromOtherTab(reason: string, surface: AuthSurface = 'admin') {
+  otherTab().postMessage({ reason, senderId: 'other-tab', surface, type: 'session-changed' })
 }
 
 describe('session sync across tabs', () => {
@@ -101,7 +102,7 @@ describe('session sync across tabs', () => {
   it('a logout in another tab sends a frontend page to the frontend login', async () => {
     const { hook, navigate } = setup('/frontend/about')
 
-    fromOtherTab('logout')
+    fromOtherTab('logout', 'frontend')
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: PUBLIC_SITE.login }))
     hook.unmount()
@@ -110,7 +111,7 @@ describe('session sync across tabs', () => {
   it('a logout in another tab sends any page outside /admin to the public login', async () => {
     const { hook, navigate } = setup('/')
 
-    fromOtherTab('logout')
+    fromOtherTab('logout', 'frontend')
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: PUBLIC_SITE.login }))
     hook.unmount()
@@ -133,7 +134,20 @@ describe('session sync across tabs', () => {
     otherTab().postMessage({ type: 'something-else' })
     otherTab().postMessage('garbage')
     // 老格式 / 未知 reason 都不认。
-    otherTab().postMessage({ reason: 'exploded', senderId: 'other-tab', type: 'session-changed' })
+    otherTab().postMessage({
+      reason: 'exploded',
+      senderId: 'other-tab',
+      surface: 'admin',
+      type: 'session-changed',
+    })
+    // 不说是哪一边会话的(老格式)也不认:分不清是不是本页的会话。
+    otherTab().postMessage({ reason: 'logout', senderId: 'other-tab', type: 'session-changed' })
+    otherTab().postMessage({
+      reason: 'logout',
+      senderId: 'other-tab',
+      surface: 'root',
+      type: 'session-changed',
+    })
     otherTab().postMessage({ senderId: 'other-tab', tenantId: 't2', type: 'tenant-changed' })
     await new Promise(resolve => {
       setTimeout(resolve, 20)
@@ -153,9 +167,9 @@ describe('session sync across tabs', () => {
     otherTab().onmessage = (event: MessageEvent) => fence.push(event.data)
 
     // 本页自己的广播:刷新 / 跳转已由发起的 mutation 和调用方做过,监听者必须忽略。
-    broadcastSessionChanged('tenant-switched')
-    broadcastSessionChanged('login')
-    broadcastSessionChanged('logout')
+    broadcastSessionChanged('tenant-switched', 'admin')
+    broadcastSessionChanged('login', 'admin')
+    broadcastSessionChanged('logout', 'admin')
 
     await waitFor(() => expect(fence).toHaveLength(3))
     await new Promise(resolve => {
@@ -180,14 +194,48 @@ describe('session sync across tabs', () => {
     expect(invalidate).not.toHaveBeenCalled()
   })
 
-  it('broadcastSessionChanged reaches the other tabs with the reason and a sender id', async () => {
+  it('an admin tab ignores changes to the frontend session (they are separate sessions)', async () => {
+    const { hook, invalidate, navigate, queryClient } = setup('/admin/widgets')
+
+    fromOtherTab('logout', 'frontend')
+    fromOtherTab('login', 'frontend')
+    fromOtherTab('tenant-switched', 'frontend')
+    await new Promise(resolve => {
+      setTimeout(resolve, 20)
+    })
+
+    expect(invalidate).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+    expect(queryClient.getQueryData(queryKeys.admin.auth.me())).toStrictEqual({ id: 'u1' })
+    hook.unmount()
+  })
+
+  it('a frontend tab ignores changes to the admin session', async () => {
+    const { hook, invalidate, navigate } = setup('/')
+
+    fromOtherTab('logout', 'admin')
+    fromOtherTab('login', 'admin')
+    await new Promise(resolve => {
+      setTimeout(resolve, 20)
+    })
+
+    expect(invalidate).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+    hook.unmount()
+  })
+
+  it('broadcastSessionChanged reaches the other tabs with the reason, the surface and a sender id', async () => {
     const received: unknown[] = []
     otherTab().onmessage = (event: MessageEvent) => received.push(event.data)
 
-    broadcastSessionChanged('logout')
+    broadcastSessionChanged('logout', 'frontend')
 
     await waitFor(() => expect(received).toHaveLength(1))
-    expect(received[0]).toMatchObject({ reason: 'logout', type: 'session-changed' })
+    expect(received[0]).toMatchObject({
+      reason: 'logout',
+      surface: 'frontend',
+      type: 'session-changed',
+    })
     expect(typeof (received[0] as { senderId?: unknown }).senderId).toBe('string')
   })
 })

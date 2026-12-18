@@ -5,14 +5,17 @@ import { useEffect } from 'react'
 
 import { LOGIN_ROUTE } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
-import { isAdminPath } from '@/lib/surface'
+import type { AuthSurface } from '@/lib/surface'
+import { isAdminPath, surfaceOf } from '@/lib/surface'
 import { PUBLIC_SITE } from '@/site'
 
 /**
- * 多标签页会话同步(spec §6.1):会话(登录账号 + 当前租户)放在所有标签页共享的 cookie 里。
- * 任何一个标签页改了它 —— 切换组织、登录(可能换了账号 / 组织)、登出 —— 其他标签页手里的缓存
- * 和页面就都属于上一个会话了。改了会话的标签页经 BroadcastChannel 广播 `session-changed`,
- * 其他标签页收到后按 reason 刷新(见 useSessionSync)。不做「每个标签页各自一个租户」。
+ * 多标签页会话同步(spec §6.1):会话(登录账号 + 当前租户)放在所有标签页共享的 cookie 里,
+ * 前台、后台各一个(src/lib/surface.ts)。任何一个标签页改了某一边的会话 —— 切换组织、登录(可能换了
+ * 账号 / 组织)、登出 —— 同一边其他标签页手里的缓存和页面就都属于上一个会话了。改了会话的标签页经
+ * BroadcastChannel 广播 `session-changed`(带上是哪一边),同一边的其他标签页收到后按 reason 刷新
+ * (见 useSessionSync);另一边的不动 —— 前台登出不把后台标签页踢回登录页。
+ * 不做「每个标签页各自一个租户」。
  *
  * BroadcastChannel 只是不投回「发消息的那个 channel 实例」;本页的监听者是另一个实例,
  * 照样会收到本页自己的广播。所以每条消息带上本标签页的 senderId,监听者忽略自己发的 ——
@@ -26,6 +29,8 @@ export type SessionChangeReason = 'login' | 'logout' | 'tenant-switched'
 interface SessionChangedMessage {
   type: 'session-changed'
   reason: SessionChangeReason
+  /** 变的是哪一边的会话;另一边的标签页不理。 */
+  surface: AuthSurface
   /** 发出广播的标签页(本模块实例)的 id,用来忽略自己的广播。 */
   senderId: string
 }
@@ -35,6 +40,8 @@ const REASONS: ReadonlySet<unknown> = new Set<SessionChangeReason>([
   'logout',
   'tenant-switched',
 ])
+
+const SURFACES: ReadonlySet<unknown> = new Set<AuthSurface>(['admin', 'frontend'])
 
 // 每个标签页(每次加载本模块)一个 id。
 const TAB_ID =
@@ -50,6 +57,8 @@ function isSessionChanged(data: unknown): data is SessionChangedMessage {
     data.type === 'session-changed' &&
     'reason' in data &&
     REASONS.has(data.reason) &&
+    'surface' in data &&
+    SURFACES.has(data.surface) &&
     'senderId' in data &&
     typeof data.senderId === 'string'
   )
@@ -60,19 +69,26 @@ function hasChannel(): boolean {
   return typeof BroadcastChannel !== 'undefined'
 }
 
-/** 通知其他标签页:会话变了。用完即关,不留常驻句柄。 */
-export function broadcastSessionChanged(reason: SessionChangeReason): void {
+/** 通知其他标签页:`surface` 那一边的会话变了。用完即关,不留常驻句柄。 */
+export function broadcastSessionChanged(reason: SessionChangeReason, surface: AuthSurface): void {
   if (!hasChannel()) {
     return
   }
   const channel = new BroadcastChannel(SESSION_CHANNEL)
-  const message: SessionChangedMessage = { reason, senderId: TAB_ID, type: 'session-changed' }
+  const message: SessionChangedMessage = {
+    reason,
+    senderId: TAB_ID,
+    surface,
+    type: 'session-changed',
+  }
   channel.postMessage(message)
   channel.close()
 }
 
 /** 订阅其他标签页的会话变更(本标签页自己的广播被忽略);返回取消订阅。 */
-function onSessionChanged(handler: (reason: SessionChangeReason) => void): () => void {
+function onSessionChanged(
+  handler: (reason: SessionChangeReason, surface: AuthSurface) => void,
+): () => void {
   if (!hasChannel()) {
     return () => {
       // 没订阅,没有要取消的。
@@ -81,7 +97,7 @@ function onSessionChanged(handler: (reason: SessionChangeReason) => void): () =>
   const channel = new BroadcastChannel(SESSION_CHANNEL)
   channel.onmessage = (event: MessageEvent) => {
     if (isSessionChanged(event.data) && event.data.senderId !== TAB_ID) {
-      handler(event.data.reason)
+      handler(event.data.reason, event.data.surface)
     }
   }
   return () => channel.close()
@@ -146,14 +162,18 @@ export async function leaveEndedSession(
 }
 
 /**
- * 根组件里挂一次:别的标签页改了会话 → 登出回登录页,其余按新会话刷新当前页面。
+ * 根组件里挂一次:别的标签页改了本页这一边的会话 → 登出回登录页,其余按新会话刷新当前页面;
+ * 改的是另一边的会话就不理(本页用的不是那个会话)。
  * queryClient 从路由 context 取,与守卫用的是同一个实例。
  */
 export function useSessionSync(): void {
   const router = useRouter()
   useEffect(
     () =>
-      onSessionChanged(reason => {
+      onSessionChanged((reason, surface) => {
+        if (surfaceOf(router.state.location.pathname) !== surface) {
+          return
+        }
         const { queryClient } = router.options.context
         void (reason === 'logout'
           ? leaveEndedSession(queryClient, router)
