@@ -189,7 +189,7 @@
       "profileDescription": "头像、显示名与手机号存于用户资料。",
       "profileSaved": "资料已保存",
       "profileTitle": "资料",
-      "protected": "这是持有平台角色的账号(系统所有者 / 超级管理员 / 平台管理员),你没有修改它所需的权限。",
+      "protected": "这是持有平台角色的账号(超级管理员 / 平台管理员),你没有修改它所需的权限。",
       "rolesDescription": "增删角色。未知角色名保存时会被拒绝。",
       "rolesFixed": "系统所有者的角色不能在这里修改(只由初始数据声明)。",
       "rolesSaved": "角色已保存",
@@ -553,7 +553,7 @@
     "loading": "加载中…",
     "panel": {
       "title": "1Panel 连接",
-      "description": "批量建站用的面板。只有系统所有者能看、能改。",
+      "description": "批量建站用的面板。",
       "disabled": {
         "title": "服务端没有启用",
         "description": "服务端没有配置 OPS_SECRET_KEY,面板 API 密钥存不了也用不了。请配置 OPS_SECRET_KEY(32 字节、base64)后重启后端。"

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   canManageAccount,
   canManageMember,
+  FILTERABLE_PLATFORM_ROLE_NAMES,
+  FILTERABLE_ROLE_NAMES,
   holdsPlatformRole,
   PLATFORM_ROLE_NAMES,
   ROLE_LABEL_KEYS,
@@ -64,8 +66,19 @@ describe('platform-role account guards (mirror of the backend take-over guard)',
     ).toBe(true)
   })
 
-  it('offers every platform role as an account-list filter, independent of the grantable catalog', () => {
+  it('knows every platform role, independent of the grantable catalog', () => {
     expect(PLATFORM_ROLE_NAMES).toStrictEqual(['owner', 'superadmin', 'platform_admin'])
+  })
+
+  it('never offers the system owner as a filter: it is invisible to everyone', () => {
+    expect(FILTERABLE_PLATFORM_ROLE_NAMES).toStrictEqual(['superadmin', 'platform_admin'])
+    expect(FILTERABLE_ROLE_NAMES).not.toContain('owner')
+    expect([...FILTERABLE_ROLE_NAMES].sort()).toStrictEqual([
+      'admin',
+      'platform_admin',
+      'superadmin',
+      'user',
+    ])
   })
 
   it('derives the role list for URL validation from the exhaustive label table', () => {

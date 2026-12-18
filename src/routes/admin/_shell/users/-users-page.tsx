@@ -13,7 +13,11 @@ import { useTranslation } from 'react-i18next'
 import { useUsers } from '@/api/users'
 import { RoleInfiniteSelect } from '@/business/role/select/role-infinite-select'
 import { DeleteUserDialog } from '@/business/user/delete-user-dialog'
-import { canManageAccount, PLATFORM_ROLE_NAMES, ROLE_LABEL_KEYS } from '@/business/user/roles'
+import {
+  canManageAccount,
+  FILTERABLE_PLATFORM_ROLE_NAMES,
+  ROLE_LABEL_KEYS,
+} from '@/business/user/roles'
 import { USER_SORT_FIELDS } from '@/business/user/sort'
 import { UserTable } from '@/business/user/table'
 import { HostHoverIcon, PlayOnHover } from '@/components/icon-motion'
@@ -40,11 +44,15 @@ export function UsersPage() {
   // role 存角色名:直接喂后端 filter(RoleName),也是选择器候选的键。
   // 排序(创建时间 / 更新时间,点表头切换)由后端按 sort_by / order 排。
   const users = useUsers({ order, page, size, sort_by, ...defined({ q, role }) })
-  // 角色筛选的候选 = 全部平台角色(账号列表的角色列就是平台角色),不用 /roles 目录 —— 那只列
-  // 「调用者能授出的」,平台管理员拿到的是空目录,却仍要能按系统所有者 / 超管 / 平台管理员筛。
+  // 角色筛选的候选 = 可见的平台角色(账号列表的角色列就是平台角色;系统所有者对任何人都不可见,不在候选里),
+  // 不用 /roles 目录 —— 那只列「调用者能授出的」,平台管理员拿到的是空目录,却仍要能按超管 / 平台管理员筛。
   const roleFilterOptions = useMemo<RoleView[]>(
     () =>
-      PLATFORM_ROLE_NAMES.map(name => ({ display_name: t(ROLE_LABEL_KEYS[name]), id: name, name })),
+      FILTERABLE_PLATFORM_ROLE_NAMES.map(name => ({
+        display_name: t(ROLE_LABEL_KEYS[name]),
+        id: name,
+        name,
+      })),
     [t],
   )
   const roleCount = role?.length ?? 0

@@ -189,7 +189,7 @@
       "profileDescription": "Avatar, display name, and phone are stored on the user's profile.",
       "profileSaved": "Profile saved",
       "profileTitle": "Profile",
-      "protected": "This account holds a platform role (system owner / super admin / platform admin). You don't have the permission needed to change it.",
+      "protected": "This account holds a platform role (super admin / platform admin). You don't have the permission needed to change it.",
       "rolesDescription": "Add or remove roles. Unknown role names are rejected on save.",
       "rolesFixed": "The system owner role cannot be changed here (it is declared only in the seed data).",
       "rolesSaved": "Roles saved",
@@ -553,7 +553,7 @@
     "loading": "Loading…",
     "panel": {
       "title": "1Panel connection",
-      "description": "The panel the site batches are built on. Only the system owner can see or change it.",
+      "description": "The panel the site batches are built on.",
       "disabled": {
         "title": "Not enabled on this server",
         "description": "The server has no OPS_SECRET_KEY, so the panel API key can neither be stored nor used. Set OPS_SECRET_KEY (32 bytes, base64) and restart the backend."

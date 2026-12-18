@@ -1,7 +1,7 @@
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 
-import { ROLE_NAMES } from '@/business/user/roles'
+import { FILTERABLE_ROLE_NAMES } from '@/business/user/roles'
 import type { UserTableSortField } from '@/business/user/sort'
 import { USER_SORT_FIELDS } from '@/business/user/sort'
 import type { ListSort } from '@/components/table/sorting'
@@ -40,8 +40,8 @@ function validateUsersSearch(search: Partial<UsersSearch> & SearchSchemaInput): 
     order: value => oneOf(value, SORT_ORDERS, USERS_SEARCH_DEFAULTS.order),
     q: nonBlank,
     // role 过滤存角色名(RoleName):筛选候选是固定的平台角色闭集(不拉 /roles 目录,那只列可授出的),
-    // 名字既是选择器的键,也直接喂后端 filter。取值来自生成的 RoleName(ROLE_NAMES 由穷尽表派生)。
-    role: value => arrayOf(value, ROLE_NAMES),
+    // 名字既是选择器的键,也直接喂后端 filter。取值来自生成的 RoleName(由穷尽表派生),隐藏的角色(系统所有者)不收。
+    role: value => arrayOf(value, FILTERABLE_ROLE_NAMES),
     sort_by: value => oneOf(value, USER_SORT_FIELDS, USERS_SEARCH_DEFAULTS.sort_by),
   })
 }

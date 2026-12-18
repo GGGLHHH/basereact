@@ -23,8 +23,26 @@ const IS_PLATFORM_ROLE = {
   user: false,
 } as const satisfies Record<RoleName, boolean>
 
-/** 平台角色闭集(账号列表的角色列 / 角色筛选的候选:全部平台角色,不看能不能授出)。 */
+/** 平台角色闭集(账号列表的角色列:全部平台角色,不看能不能授出)。 */
 export const PLATFORM_ROLE_NAMES: RoleName[] = ROLE_NAMES.filter(role => IS_PLATFORM_ROLE[role])
+
+// 对任何人都不可见的角色(与后端 `HIDDEN_PLATFORM_ROLES` 对齐;穷尽表,加角色必须表态):持有它的账号不出现在任何列表 /
+// 搜索 / 选择器里,角色本身也不出现在任何选项里。系统所有者只用来任免超管、看系统监控,日常管理用超管。
+const IS_HIDDEN_ROLE = {
+  owner: true,
+  superadmin: false,
+  platform_admin: false,
+  admin: false,
+  user: false,
+} as const satisfies Record<RoleName, boolean>
+
+/** 可以拿来筛选的角色(URL search 的校验):隐藏的角色不在里面(按它筛只会得到空列表,也暴露了它的存在)。 */
+export const FILTERABLE_ROLE_NAMES: RoleName[] = ROLE_NAMES.filter(role => !IS_HIDDEN_ROLE[role])
+
+/** 账号列表角色筛选的候选:可见的平台角色(不看能不能授出)。 */
+export const FILTERABLE_PLATFORM_ROLE_NAMES: RoleName[] = PLATFORM_ROLE_NAMES.filter(
+  role => !IS_HIDDEN_ROLE[role],
+)
 
 /**
  * 管理持某角色的账号**额外**要的权限(防接管分级,与后端 `platform_authority_required` 同口径;穷尽表,加角色必须表态):
