@@ -49,7 +49,17 @@ export function SiteBatchForm({ draft, onDraftChange, onSubmitted, settings }: S
 
   const proxies = settings.allowed_proxies
   const proxy = resolveProxy(draft.proxy, proxies)
-  const body = { domains: draft.domains, keep_certificate: draft.keepCertificate, proxy }
+  // 没存 Cloudflare Token 时这一项勾不上。重试一批走过 CDN 的,Token 却用不了:不许悄悄按普通批次
+  // 提交(会删站重建、改用 HTTP 验证、不开真实 IP),得先把 Token 填好。
+  const cloudflareReady = settings.cloudflare_token_state === 'set'
+  const throughCloudflare = draft.throughCloudflare && cloudflareReady
+  const cloudflareLost = draft.throughCloudflare && !cloudflareReady
+  const body = {
+    cdn: throughCloudflare ? ('cloudflare' as const) : ('none' as const),
+    domains: draft.domains,
+    keep_certificate: draft.keepCertificate,
+    proxy,
+  }
   const input = JSON.stringify(body)
   const current = previewed?.input === input ? previewed.preview : undefined
 
@@ -130,10 +140,35 @@ export function SiteBatchForm({ draft, onDraftChange, onSubmitted, settings }: S
             <FieldDescription>{t('ops.batch.fields.keepCertificate.hint')}</FieldDescription>
           </FieldContent>
         </Field>
+        <Field orientation='horizontal'>
+          <Checkbox
+            checked={throughCloudflare}
+            disabled={preview.isPending || !cloudflareReady}
+            id={`${id}-cloudflare`}
+            onCheckedChange={checked => onDraftChange({ ...draft, throughCloudflare: checked })}
+          />
+          <FieldContent>
+            <FieldLabel htmlFor={`${id}-cloudflare`}>
+              {t('ops.batch.fields.cloudflare.label')}
+            </FieldLabel>
+            <FieldDescription>
+              {cloudflareReady
+                ? t('ops.batch.fields.cloudflare.hint')
+                : t('ops.batch.fields.cloudflare.needsToken')}
+            </FieldDescription>
+          </FieldContent>
+        </Field>
       </FieldGroup>
+      {cloudflareLost ? (
+        <Notice title={t('ops.batch.cloudflareLost.title')} tone='destructive'>
+          {t('ops.batch.cloudflareLost.description')}
+        </Notice>
+      ) : null}
       <div>
         <Button
-          disabled={draft.domains.trim() === '' || proxy === '' || preview.isPending}
+          disabled={
+            draft.domains.trim() === '' || proxy === '' || preview.isPending || cloudflareLost
+          }
           variant={current === undefined ? 'default' : 'outline'}
           onClick={() =>
             preview.mutate(body, {

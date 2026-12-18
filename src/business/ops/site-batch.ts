@@ -1,5 +1,6 @@
 import type {
   CertificatePreviewChange,
+  SiteBatchCdnOutcome,
   SiteBatchCertificateOutcome,
   SiteBatchDomainStatus,
   SiteBatchHttpsOutcome,
@@ -14,9 +15,16 @@ export interface SiteBatchDraft {
   domains: string
   keepCertificate: boolean
   proxy: string
+  /** 这批域名在 Cloudflare 开了代理。 */
+  throughCloudflare: boolean
 }
 
-export const EMPTY_DRAFT: SiteBatchDraft = { domains: '', keepCertificate: false, proxy: '' }
+export const EMPTY_DRAFT: SiteBatchDraft = {
+  domains: '',
+  keepCertificate: false,
+  proxy: '',
+  throughCloudflare: false,
+}
 
 /**
  * 确认提交后会被整个删掉重建的网站数。
@@ -43,14 +51,15 @@ export function batchProgress(batch: Pick<SiteBatchResponse, 'domains'>): number
   return batch.domains.length === 0 ? 0 : Math.round((finished / batch.domains.length) * 100)
 }
 
-/** 重试一批里失败的域名:反代地址和证书选项照那一批的,不然域名会被指到别的后端去。 */
+/** 重试一批里失败的域名:反代地址、证书选项、走不走 CDN 照那一批的,不然域名会被指到别的后端去。 */
 export function retryDraft(
-  batch: Pick<SiteBatchResponse, 'domains' | 'keep_certificate' | 'proxy'>,
+  batch: Pick<SiteBatchResponse, 'cdn' | 'domains' | 'keep_certificate' | 'proxy'>,
 ): SiteBatchDraft {
   return {
     domains: failedDomains(batch).join('\n'),
     keepCertificate: batch.keep_certificate,
     proxy: batch.proxy,
+    throughCloudflare: batch.cdn === 'cloudflare',
   }
 }
 
@@ -102,3 +111,8 @@ export const CERTIFICATE_CHANGE_KEYS = {
   reuse: 'ops.batch.preview.certificate.reuse',
   wait: 'ops.batch.preview.certificate.wait',
 } as const satisfies Record<CertificatePreviewChange, string>
+
+export const CDN_OUTCOME_KEYS = {
+  active: 'ops.batch.cdnOutcome.active',
+  unverified: 'ops.batch.cdnOutcome.unverified',
+} as const satisfies Record<SiteBatchCdnOutcome, string>

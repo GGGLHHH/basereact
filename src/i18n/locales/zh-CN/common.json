@@ -602,12 +602,22 @@
           "reading": "读取中…",
           "trust": "信任这张证书",
           "forget": "取消信任"
+        },
+        "cloudflareToken": {
+          "label": "Cloudflare API Token",
+          "hint": "只有域名在 Cloudflare 开了代理的批次才用得到。在 Cloudflare 新建 Token,权限给 Zone → Zone → Read 和 Zone → DNS → Edit。留空 = 沿用存着的那个。",
+          "state": {
+            "missing": "未设置",
+            "set": "已保存,留空沿用",
+            "unreadable": "解不开,请重新填写"
+          }
         }
       },
       "connection": {
         "ok": "连接正常",
         "failed": "面板用不了",
-        "details": "ACME 账户 {{account}},OpenResty HTTP {{http}} / HTTPS {{https}}"
+        "details": "ACME 账户 {{account}},OpenResty HTTP {{http}} / HTTPS {{https}}",
+        "cloudflareVerified": "Cloudflare API Token 校验通过。"
       },
       "actions": {
         "save": "保存",
@@ -617,7 +627,11 @@
       },
       "updatedBy": "{{account}} 于 {{time}} 保存",
       "saved": "设置已保存",
-      "addressRequired": "请填写面板地址"
+      "addressRequired": "请填写面板地址",
+      "cloudflareUnreadable": {
+        "title": "存着的 Cloudflare Token 解不开",
+        "description": "保存 Token 之后主密钥换过了,请重新填写 Cloudflare API Token。"
+      }
     },
     "batch": {
       "title": "批量建站",
@@ -639,6 +653,11 @@
         "keepCertificate": {
           "label": "沿用已有证书",
           "hint": "已有可用证书的域名只建网站,不重新申请证书。"
+        },
+        "cloudflare": {
+          "label": "走 Cloudflare CDN",
+          "hint": "这批域名在 Cloudflare 开了代理:用 DNS 验证签证书,新网站只信任 Cloudflare 节点给的访客 IP,建好后再经 Cloudflare 实测一次。",
+          "needsToken": "先到「1Panel 连接」设置里保存 Cloudflare API Token。"
         }
       },
       "actions": {
@@ -666,6 +685,10 @@
           "reuse": "沿用可用的证书",
           "retry": "重新申请(旧的没签下来或已过期)",
           "wait": "等面板正在进行的申请"
+        },
+        "cloudflare": {
+          "title": "走 Cloudflare",
+          "description": "证书用 DNS 验证签发,不受 Cloudflare 代理和防护规则影响。新网站只信任 Cloudflare 节点给的访客 IP(CF-Connecting-IP)。源站实测通过后,再经 Cloudflare 访问一次;没通过不算失败,原因写在说明里。"
         }
       },
       "confirm": {
@@ -680,7 +703,8 @@
         "certificate": "证书",
         "status": "状态",
         "https": "HTTPS",
-        "note": "说明"
+        "note": "说明",
+        "cdn": "CDN"
       },
       "status": {
         "running": "执行中",
@@ -723,6 +747,14 @@
         "counts": "域名",
         "countsValue": "共 {{total}} 个,成功 {{succeeded}},失败 {{failed}}",
         "tableLabel": "提交过的批次"
+      },
+      "cdnOutcome": {
+        "active": "访问正常",
+        "unverified": "未验证"
+      },
+      "cloudflareLost": {
+        "title": "这批原来走 Cloudflare",
+        "description": "Cloudflare API Token 现在用不了,照这样提交会按普通批次重建这些域名(HTTP 验证、不开真实 IP)。请先到「1Panel 连接」设置里重新填写 Cloudflare API Token。"
       }
     }
   }

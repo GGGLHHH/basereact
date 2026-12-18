@@ -602,12 +602,22 @@
           "reading": "Reading…",
           "trust": "Trust this certificate",
           "forget": "Stop trusting"
+        },
+        "cloudflareToken": {
+          "label": "Cloudflare API token",
+          "hint": "Only needed for batches whose domains are proxied by Cloudflare. Create a token with Zone → Zone → Read and Zone → DNS → Edit. Leave blank to keep the stored token.",
+          "state": {
+            "missing": "Not set",
+            "set": "Stored — leave blank to keep it",
+            "unreadable": "Cannot be read — enter it again"
+          }
         }
       },
       "connection": {
         "ok": "Connected",
         "failed": "Cannot use the panel",
-        "details": "ACME account {{account}}, OpenResty HTTP {{http}} / HTTPS {{https}}"
+        "details": "ACME account {{account}}, OpenResty HTTP {{http}} / HTTPS {{https}}",
+        "cloudflareVerified": "The Cloudflare API token is valid."
       },
       "actions": {
         "save": "Save",
@@ -617,7 +627,11 @@
       },
       "updatedBy": "Last saved by {{account}} at {{time}}",
       "saved": "Settings saved",
-      "addressRequired": "Enter the panel address"
+      "addressRequired": "Enter the panel address",
+      "cloudflareUnreadable": {
+        "title": "The stored Cloudflare token cannot be read",
+        "description": "The master key changed since the token was saved. Enter the Cloudflare API token again."
+      }
     },
     "batch": {
       "title": "Batch sites",
@@ -639,6 +653,11 @@
         "keepCertificate": {
           "label": "Keep usable certificates",
           "hint": "Only build the site for domains that already have a usable certificate; do not issue a new one."
+        },
+        "cloudflare": {
+          "label": "Through Cloudflare CDN",
+          "hint": "The domains are proxied by Cloudflare: certificates are issued with DNS validation, new sites trust visitor IPs only from Cloudflare, and each site is also checked through Cloudflare.",
+          "needsToken": "Save a Cloudflare API token in the 1Panel connection settings first."
         }
       },
       "actions": {
@@ -666,6 +685,10 @@
           "reuse": "Keep the usable certificate",
           "retry": "Issue again (the old one failed or expired)",
           "wait": "Wait for the panel's ongoing request"
+        },
+        "cloudflare": {
+          "title": "Through Cloudflare",
+          "description": "Certificates are issued with DNS validation, so Cloudflare's proxy and protection rules do not get in the way. Each new site trusts the visitor IP only from Cloudflare nodes (CF-Connecting-IP). After the origin check, each site is opened once through Cloudflare; if that fails, the site still counts as done and the reason is noted."
         }
       },
       "confirm": {
@@ -680,7 +703,8 @@
         "certificate": "Certificate",
         "status": "Status",
         "https": "HTTPS",
-        "note": "Note"
+        "note": "Note",
+        "cdn": "CDN"
       },
       "status": {
         "running": "Running",
@@ -723,6 +747,14 @@
         "counts": "Domains",
         "countsValue": "{{total}} total, {{succeeded}} succeeded, {{failed}} failed",
         "tableLabel": "Submitted batches"
+      },
+      "cdnOutcome": {
+        "active": "Reachable",
+        "unverified": "Not verified"
+      },
+      "cloudflareLost": {
+        "title": "This batch went through Cloudflare",
+        "description": "The Cloudflare API token cannot be used right now, so these domains would be rebuilt as a plain batch (HTTP validation, no real IP). Enter the Cloudflare API token again in the 1Panel connection settings first."
       }
     }
   }

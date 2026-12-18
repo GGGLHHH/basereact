@@ -55,6 +55,7 @@ describe('site batch helpers', () => {
   it('retries failed domains with the same proxy and certificate choice', () => {
     expect(
       retryDraft({
+        cdn: 'cloudflare',
         domains: [domain('a.example.com', 'failed'), domain('b.example.com', 'failed')],
         keep_certificate: true,
         proxy: 'http://127.0.0.1:8868',
@@ -63,6 +64,7 @@ describe('site batch helpers', () => {
       domains: 'a.example.com\nb.example.com',
       keepCertificate: true,
       proxy: 'http://127.0.0.1:8868',
+      throughCloudflare: true,
     })
   })
 
