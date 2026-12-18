@@ -124,7 +124,6 @@
   "auth": {
     "login": {
       "description": "在下方输入邮箱登录账号",
-      "forgotPassword": "忘记密码?",
       "identifierLabel": "邮箱或用户名",
       "identifierPlaceholder": "m@example.com",
       "identifierRequired": "请输入邮箱或用户名",

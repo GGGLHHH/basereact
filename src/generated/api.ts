@@ -51,17 +51,8 @@ export function deleteUser(params: DeleteUserPath): string {
 export function listUserAuthEvents(params: ListUserAuthEventsPath): string {
     return `admin/auth/users/${params.id}/auth-events`;
 }
-export function setUserAvatar(params: SetUserAvatarPath): string {
-    return `admin/auth/users/${params.id}/avatar`;
-}
 export function resetUserPassword(params: ResetUserPasswordPath): string {
     return `admin/auth/users/${params.id}/password`;
-}
-export function getUserProfile(params: GetUserProfilePath): string {
-    return `admin/auth/users/${params.id}/profile`;
-}
-export function setUserProfile(params: SetUserProfilePath): string {
-    return `admin/auth/users/${params.id}/profile`;
 }
 export function setUserRoles(params: SetUserRolesPath): string {
     return `admin/auth/users/${params.id}/roles`;
@@ -119,6 +110,15 @@ export function putTenantMember(params: PutTenantMemberPath): string {
 }
 export function removeTenantMember(params: RemoveTenantMemberPath): string {
     return `admin/platform/tenants/${params.id}/members/${params.user_id}`;
+}
+export function setUserAvatar(params: SetUserAvatarPath): string {
+    return `admin/users/${params.id}/avatar`;
+}
+export function getUserProfile(params: GetUserProfilePath): string {
+    return `admin/users/${params.id}/profile`;
+}
+export function setUserProfile(params: SetUserProfilePath): string {
+    return `admin/users/${params.id}/profile`;
 }
 export function adminListWidgets(): string {
     return "admin/widgets";

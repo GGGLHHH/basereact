@@ -18,7 +18,7 @@ export const queryKeys = {
   profile: {
     all: ['profile'] as const,
     me: () => [...queryKeys.profile.all, 'me'] as const,
-    // 管理员按 user_id 查/改他人资料(GET/PUT /admin/auth/users/{id}/profile);与 me() 分开缓存。
+    // 管理员按 user_id 查/改他人资料(GET/PUT /admin/users/{id}/profile);与 me() 分开缓存。
     detail: (userId: string) => [...queryKeys.profile.all, 'detail', userId] as const,
   },
   contents: {
