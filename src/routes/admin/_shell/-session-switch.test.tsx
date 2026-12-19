@@ -292,7 +292,7 @@ function postFromOtherTab(reason: 'login' | 'logout' | 'tenant-switched') {
 async function openRemoveDialogFor(name: string) {
   const row = [...document.querySelectorAll('tr')].find(tr => tr.textContent.includes(name))
   fireEvent.click(row!.querySelector('[aria-label="Remove"]')!)
-  expect(await screen.findByText('Remove member?')).toBeTruthy()
+  expect(await screen.findByText(/^Remove .+\?$/)).toBeTruthy()
 }
 
 describe('switching the organization in this tab', () => {
@@ -327,7 +327,7 @@ describe('switching the organization in this tab', () => {
     await switchTo(/Org B/)
 
     expect(await screen.findByText('Bob of B')).toBeTruthy()
-    await waitFor(() => expect(screen.queryByText('Remove member?')).toBeNull())
+    await waitFor(() => expect(screen.queryByText(/^Remove .+\?$/)).toBeNull())
     expect(screen.queryByText('Ada of A')).toBeNull()
   })
 
@@ -354,7 +354,7 @@ describe('session changed in another tab', () => {
 
     expect(await screen.findByText('Bob of B')).toBeTruthy()
     expect(screen.queryByText('Ada of A')).toBeNull()
-    await waitFor(() => expect(screen.queryByText('Remove member?')).toBeNull())
+    await waitFor(() => expect(screen.queryByText(/^Remove .+\?$/)).toBeNull())
     expect(server.memberFetches).toStrictEqual(['org-a', 'org-b'])
   })
 
@@ -392,7 +392,7 @@ describe('session changed in another tab', () => {
 
     // 侧栏换成新账号(路由 context 的 me 已按新会话更新),页面区随之重新挂载。
     expect(await screen.findByText('someone-else')).toBeTruthy()
-    await waitFor(() => expect(screen.queryByText('Remove member?')).toBeNull())
+    await waitFor(() => expect(screen.queryByText(/^Remove .+\?$/)).toBeNull())
     expect(await screen.findByText('Ada of A')).toBeTruthy()
   })
 

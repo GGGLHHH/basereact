@@ -2,7 +2,6 @@ import {
   Button,
   Dialog,
   DialogClose,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogPopup,
@@ -37,7 +36,6 @@ export function CreateTenantDialog({ open, onOpenChange, onCreated }: CreateTena
       <DialogPopup>
         <DialogHeader>
           <DialogTitle>{t('tenants.create.title')}</DialogTitle>
-          <DialogDescription>{t('tenants.create.description')}</DialogDescription>
         </DialogHeader>
         <CreateTenantForm
           onCreated={tenant => {

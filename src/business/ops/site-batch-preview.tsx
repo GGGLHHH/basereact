@@ -65,9 +65,7 @@ export function SiteBatchPreview({ onConfirm, preview }: SiteBatchPreviewProps) 
         })}
       </p>
       {preview.cdn === 'cloudflare' ? (
-        <Notice title={t('ops.batch.preview.cloudflare.title')}>
-          {t('ops.batch.preview.cloudflare.description')}
-        </Notice>
+        <Notice title={t('ops.batch.preview.cloudflare.title')} />
       ) : null}
       <DataTable
         aria-label={t('ops.batch.previewTableLabel')}

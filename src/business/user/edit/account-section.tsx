@@ -45,10 +45,7 @@ export function AccountSection({ user }: { user: AdminUserView }) {
   })
 
   return (
-    <EditSectionCard
-      description={t('users.edit.accountDescription')}
-      title={t('users.edit.accountTitle')}
-    >
+    <EditSectionCard title={t('users.edit.accountTitle')}>
       <form {...formProps(form)}>
         <FieldGroup>
           <form.AppField name='username'>

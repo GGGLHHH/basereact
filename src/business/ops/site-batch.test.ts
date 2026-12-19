@@ -6,6 +6,7 @@ import {
   batchProgress,
   countSitesToDelete,
   failedDomains,
+  recognizeDomains,
   resolveProxy,
   retryDraft,
 } from './site-batch'
@@ -15,6 +16,22 @@ function domain(name: string, status: SiteBatchDomain['status']): SiteBatchDomai
 }
 
 describe('site batch helpers', () => {
+  it('recognizes domains the way the server splits them', () => {
+    expect(
+      recognizeDomains(
+        'a.example.com, A.example.com.\uFF0Chttps://b.example.com/path?q=1\uFF1B10.0.0.1 ::1\u3001c.example.com',
+      ),
+    ).toStrictEqual({ invalid: [], total: 3 })
+    expect(recognizeDomains('中文.com xn--fiq228c.com')).toStrictEqual({ invalid: [], total: 1 })
+    expect(
+      recognizeDomains('*.example.com d.example.com:8080 localhost -a.com 1.2.3 a_b.com localhost'),
+    ).toStrictEqual({
+      invalid: ['*.example.com', 'd.example.com:8080', 'localhost', '-a.com', '1.2.3', 'a_b.com'],
+      total: 0,
+    })
+    expect(recognizeDomains(' \n')).toStrictEqual({ invalid: [], total: 0 })
+  })
+
   it('counts each rebuilt site once', () => {
     const preview = {
       domains: [

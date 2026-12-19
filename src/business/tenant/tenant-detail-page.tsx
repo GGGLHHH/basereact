@@ -1,13 +1,5 @@
 import { PauseIcon, PlayIcon, UserPlusIcon } from '@gedatou/cadenza-icons'
-import {
-  Button,
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@gedatou/cadenza-ui'
+import { Button, Card, CardAction, CardContent, CardHeader, CardTitle } from '@gedatou/cadenza-ui'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -82,7 +74,6 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
         <Card>
           <CardHeader>
             <CardTitle>{t('tenants.detail.info')}</CardTitle>
-            <CardDescription>{t('tenants.detail.infoDescription')}</CardDescription>
           </CardHeader>
           <CardContent>
             {/* 换租户 / 名字被别处改了 → 重挂载,表单按新值播种。 */}
@@ -92,13 +83,9 @@ export function TenantDetailPage({ tenantId }: { tenantId: string }) {
         <Card>
           <CardHeader>
             <CardTitle>{t('tenants.detail.statusTitle')}</CardTitle>
-            <CardDescription>
-              {tenant.status === 'active'
-                ? t('tenants.detail.statusActive')
-                : t('tenants.detail.statusSuspended')}
-            </CardDescription>
           </CardHeader>
-          <CardContent className='flex justify-end'>
+          <CardContent className='flex items-center justify-between gap-2'>
+            <TenantStatusBadge status={tenant.status} />
             <PlayOnHover>
               <Button
                 onClick={() => setStatusOpen(true)}
@@ -200,7 +187,6 @@ function TenantMembersCard({ tenantId }: { tenantId: string }) {
     <Card>
       <CardHeader>
         <CardTitle>{t('tenants.detail.members')}</CardTitle>
-        <CardDescription>{t('tenants.detail.membersDescription')}</CardDescription>
         {canPickAccounts ? (
           <CardAction>
             <PlayOnHover>

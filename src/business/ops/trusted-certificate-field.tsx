@@ -1,4 +1,4 @@
-import { Button, Field, FieldDescription, FieldLabel } from '@gedatou/cadenza-ui'
+import { Button, Field, FieldLabel } from '@gedatou/cadenza-ui'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -39,9 +39,7 @@ export function TrustedCertificateField({
     <Field>
       <FieldLabel>{t('ops.panel.fields.certificate.label')}</FieldLabel>
       <div className='flex flex-col gap-3 rounded-lg border p-3 text-sm'>
-        {value === '' ? (
-          <p className='text-muted-foreground'>{t('ops.panel.fields.certificate.none')}</p>
-        ) : (
+        {value === '' ? null : (
           <Fingerprint label={t('ops.panel.fields.certificate.trusted')} value={value} />
         )}
         {presented === undefined ? null : presented === value ? (
@@ -91,7 +89,6 @@ export function TrustedCertificateField({
           )}
         </div>
       </div>
-      <FieldDescription>{t('ops.panel.fields.certificate.hint')}</FieldDescription>
     </Field>
   )
 }

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { usePanelSettings } from '@/api/ops'
 import { PanelSettingsForm } from '@/business/ops/panel-settings-form'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 export function PanelSettingsPage() {
   const { t } = useTranslation('common')
@@ -13,7 +13,6 @@ export function PanelSettingsPage() {
     <Card className='w-full max-w-3xl'>
       <CardHeader>
         <CardTitle>{t('ops.panel.title')}</CardTitle>
-        <CardDescription>{t('ops.panel.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         {settings.data === undefined ? (

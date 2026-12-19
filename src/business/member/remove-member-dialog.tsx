@@ -27,10 +27,10 @@ export function RemoveMemberDialog({
   return (
     <ConfirmDialog
       confirmLabel={t('members.remove.confirm')}
-      description={t('members.remove.description', { name })}
+      description={t('members.remove.description')}
       open={open}
       successMessage={t('members.remove.success')}
-      title={t('members.remove.title')}
+      title={t('members.remove.title', { name })}
       onConfirm={onConfirm}
       onOpenChange={onOpenChange}
     />

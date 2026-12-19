@@ -134,7 +134,7 @@ describe('membersPage', () => {
     expect(screen.getByRole('button', { name: /Add member/ })).toBeTruthy()
     fireEvent.click(screen.getByLabelText('Remove'))
     expect(h.remove).not.toHaveBeenCalled()
-    expect(await screen.findByText('Remove member?')).toBeTruthy()
+    expect(await screen.findByText(/^Remove .+\?$/)).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove member' }))
     await waitFor(() => expect(h.remove).toHaveBeenCalledWith('u1'))

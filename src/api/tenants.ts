@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query'
 
 import type {
+  AdminUserView,
   CreateTenantRequest,
   ListTenantMembersQuery,
   ListTenantsQuery,
@@ -117,6 +118,18 @@ export function useTenantMembers(tenantId: string, request?: ListTenantMembersQu
     queryFn: () => listTenantMembersApi({ path: { id: tenantId }, query: request }),
     queryKey: queryKeys.tenants.memberList(tenantId, request),
   })
+}
+
+/** 这个账号在这个租户里的成员资料;不是成员 → null。没有按账号查的接口,按用户名搜出来再认 id。 */
+export async function findTenantMember(
+  tenantId: string,
+  { id, username }: Pick<AdminUserView, 'id' | 'username'>,
+): Promise<MemberView | null> {
+  const { items } = await listTenantMembersApi({
+    path: { id: tenantId },
+    query: { page: 1, q: username, size: 100, with_total: false },
+  })
+  return items.find(member => member.id === id) ?? null
 }
 
 /** 设某账号在某租户里的角色;不是成员就加进去(PUT,全量替换角色)。 */

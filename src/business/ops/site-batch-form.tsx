@@ -25,7 +25,7 @@ import { getErrorMessage } from '@/lib/api-client'
 
 import { Notice } from './notice'
 import type { SiteBatchDraft } from './site-batch'
-import { resolveProxy } from './site-batch'
+import { MAX_BATCH_DOMAINS, recognizeDomains, resolveProxy } from './site-batch'
 import { SiteBatchPreview } from './site-batch-preview'
 
 interface SiteBatchFormProps {
@@ -61,6 +61,8 @@ export function SiteBatchForm({ draft, onDraftChange, onSubmitted, settings }: S
     proxy,
   }
   const input = JSON.stringify(body)
+  const recognized = recognizeDomains(draft.domains)
+  const tooMany = recognized.total > MAX_BATCH_DOMAINS
   const current = previewed?.input === input ? previewed.preview : undefined
 
   if (!settings.master_key_configured || settings.api_key_state !== 'set' || proxies.length === 0) {
@@ -97,7 +99,21 @@ export function SiteBatchForm({ draft, onDraftChange, onSubmitted, settings }: S
             value={draft.domains}
             onChange={event => onDraftChange({ ...draft, domains: event.target.value })}
           />
-          <FieldDescription>{t('ops.batch.fields.domains.hint')}</FieldDescription>
+          {draft.domains.trim() === '' ? null : (
+            <output className='flex flex-col gap-1 text-sm'>
+              <span className={tooMany ? 'text-destructive' : 'text-muted-foreground'}>
+                {t('ops.batch.fields.domains.recognized', { total: recognized.total })}
+                {tooMany
+                  ? ` · ${t('ops.batch.fields.domains.tooMany', { max: MAX_BATCH_DOMAINS })}`
+                  : null}
+              </span>
+              {recognized.invalid.length > 0 ? (
+                <span className='wrap-anywhere text-destructive'>
+                  {t('ops.batch.fields.domains.invalid', { list: recognized.invalid.join(' ') })}
+                </span>
+              ) : null}
+            </output>
+          )}
         </Field>
         <Field>
           <FieldLabel htmlFor={`${id}-proxy`}>{t('ops.batch.fields.proxy.label')}</FieldLabel>
@@ -137,7 +153,6 @@ export function SiteBatchForm({ draft, onDraftChange, onSubmitted, settings }: S
             <FieldLabel htmlFor={`${id}-keep`}>
               {t('ops.batch.fields.keepCertificate.label')}
             </FieldLabel>
-            <FieldDescription>{t('ops.batch.fields.keepCertificate.hint')}</FieldDescription>
           </FieldContent>
         </Field>
         <Field orientation='horizontal'>
@@ -151,23 +166,33 @@ export function SiteBatchForm({ draft, onDraftChange, onSubmitted, settings }: S
             <FieldLabel htmlFor={`${id}-cloudflare`}>
               {t('ops.batch.fields.cloudflare.label')}
             </FieldLabel>
-            <FieldDescription>
-              {cloudflareReady
-                ? t('ops.batch.fields.cloudflare.hint')
-                : t('ops.batch.fields.cloudflare.needsToken')}
-            </FieldDescription>
+            {cloudflareReady ? null : (
+              <FieldDescription>{t('ops.batch.fields.cloudflare.needsToken')}</FieldDescription>
+            )}
           </FieldContent>
         </Field>
       </FieldGroup>
       {cloudflareLost ? (
         <Notice title={t('ops.batch.cloudflareLost.title')} tone='destructive'>
-          {t('ops.batch.cloudflareLost.description')}
+          <p>{t('ops.batch.cloudflareLost.description')}</p>
+          <LinkButton
+            className='mt-2'
+            render={<Link to='/admin/panel-settings' />}
+            size='sm'
+            variant='outline'
+          >
+            {t('ops.batch.notConfigured.link')}
+          </LinkButton>
         </Notice>
       ) : null}
       <div>
         <Button
           disabled={
-            draft.domains.trim() === '' || proxy === '' || preview.isPending || cloudflareLost
+            draft.domains.trim() === '' ||
+            tooMany ||
+            proxy === '' ||
+            preview.isPending ||
+            cloudflareLost
           }
           variant={current === undefined ? 'default' : 'outline'}
           onClick={() =>

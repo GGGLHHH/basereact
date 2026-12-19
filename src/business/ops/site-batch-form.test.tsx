@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,6 +12,9 @@ import { EMPTY_DRAFT } from './site-batch'
 import { SiteBatchForm } from './site-batch-form'
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to }: { children?: ReactNode; to: string }) => <a href={to}>{children}</a>,
+}))
 
 const h = vi.hoisted(() => ({ preview: vi.fn() }))
 vi.mock('@/api/ops', () => ({
@@ -76,6 +80,20 @@ describe('siteBatchForm', () => {
     })
   })
 
+  it('counts what it recognizes while typing and names what it does not', () => {
+    render(<Harness settings={settings()} />)
+    expect(screen.queryByText(/Domains recognized/)).toBeNull()
+    const domains = screen.getByLabelText(/Domains/)
+    fireEvent.change(domains, { target: { value: 'a.example.com, b.example.com localhost' } })
+    expect(screen.getByText('Domains recognized: 2')).toBeTruthy()
+    expect(screen.getByText('Not recognized: localhost')).toBeTruthy()
+
+    const many = Array.from({ length: 101 }, (_, index) => `s${index}.example.com`).join('\n')
+    fireEvent.change(domains, { target: { value: many } })
+    expect(screen.getByText(/At most 100 in a batch/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Preview' })).toHaveProperty('disabled', true)
+  })
+
   it('previews a plain batch by default', async () => {
     render(<Harness settings={settings()} />)
     fireEvent.change(screen.getByLabelText(/Domains/), { target: { value: 'a.example.com' } })
@@ -92,6 +110,7 @@ describe('siteBatchForm', () => {
       />,
     )
     expect(screen.getByText('This batch went through Cloudflare')).toBeTruthy()
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/admin/panel-settings')
     expect(screen.getByRole('button', { name: 'Preview' })).toHaveProperty('disabled', true)
   })
 })

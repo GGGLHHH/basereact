@@ -59,8 +59,8 @@ describe('loginForm', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1))
     const message = vi.mocked(toast.error).mock.calls[0]?.[0]
     // 翻译过的说明(不属于任何组织、联系管理员),不是后端的英文原文。
-    expect(message).toMatch(/doesn't belong to any organization/)
-    expect(message).toMatch(/contact an administrator/)
+    expect(message).toMatch(/does not belong to any organization/)
+    expect(message).toMatch(/Contact an administrator/)
     expect(message).not.toBe('A current tenant is required')
     expect(h.navigate).not.toHaveBeenCalled()
   })

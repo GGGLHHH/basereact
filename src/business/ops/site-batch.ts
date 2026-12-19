@@ -26,6 +26,58 @@ export const EMPTY_DRAFT: SiteBatchDraft = {
   throughCloudflare: false,
 }
 
+/** 一批最多几个域名(后端同一个数)。 */
+export const MAX_BATCH_DOMAINS = 100
+
+const DOMAIN_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/
+const IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?!$)|$)){4}$/
+const IPV6 = /^(?=(?:.*:){2})[\da-f:.]+$/i
+
+/** 一段输入里的域名(小写、中文转成 punycode);认不出来 → null。接受带协议、带路径、结尾带点的写法。 */
+function toDomain(raw: string): string | null {
+  const host = raw
+    .toLowerCase()
+    .replace(/^[a-z][a-z\d+.-]*:\/\//, '')
+    .replace(/[/?#].*$/, '')
+    .replace(/\.$/, '')
+  let name = host
+  if (/[\u0080-\uFFFF]/.test(host) && !/[:*]/.test(host)) {
+    try {
+      name = new URL(`http://${host}`).hostname
+    } catch {
+      return null
+    }
+  }
+  const labels = name.split('.')
+  const valid =
+    name.length <= 253 &&
+    labels.length > 1 &&
+    labels.every(label => DOMAIN_LABEL.test(label)) &&
+    !/^\d+$/.test(labels.at(-1) ?? '')
+  return valid ? name : null
+}
+
+/**
+ * 边输入边数认出了几个域名。和后端拆分输入的规则一样:空白、逗号、分号、顿号都是分隔符,单独的 IP 跳过,重复的算一个。
+ * 只用来提示,真正要处理哪些以预览为准。
+ */
+export function recognizeDomains(text: string): { invalid: string[]; total: number } {
+  const domains = new Set<string>()
+  const invalid = new Set<string>()
+  for (const raw of text.split(/[\s,;\u3001\uFF0C\uFF1B]+/)) {
+    if (raw === '' || IPV4.test(raw) || IPV6.test(raw)) {
+      continue
+    }
+    const domain = toDomain(raw)
+    if (domain === null) {
+      invalid.add(raw)
+    } else {
+      domains.add(domain)
+    }
+  }
+  return { invalid: [...invalid], total: domains.size }
+}
+
 /**
  * 确认提交后会被整个删掉重建的网站数。
  *

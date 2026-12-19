@@ -26,10 +26,7 @@ export function ProfileSection({ userId }: { userId: string }) {
   const notFound = isError && error?.status === 404
 
   return (
-    <EditSectionCard
-      description={t('users.edit.profileDescription')}
-      title={t('users.edit.profileTitle')}
-    >
+    <EditSectionCard title={t('users.edit.profileTitle')}>
       {isLoading ? (
         <div className='flex justify-center py-6'>
           <Spinner className='size-6' />

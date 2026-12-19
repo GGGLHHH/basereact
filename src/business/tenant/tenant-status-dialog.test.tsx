@@ -70,8 +70,7 @@ describe('tenantStatusDialog', () => {
     render(<TenantStatusDialog open tenant={tenant()} onOpenChange={onOpenChange} />)
 
     // 确认文案点名租户、讲清后果(成员被登出),打开本身不发请求。
-    expect(screen.getByText('Suspend this organization?')).toBeTruthy()
-    expect(screen.getByText(/Acme/)).toBeTruthy()
+    expect(screen.getByText('Suspend Acme?')).toBeTruthy()
     expect(screen.getByText(/signed out/)).toBeTruthy()
     expect(h.mutateAsync).not.toHaveBeenCalled()
 
@@ -101,7 +100,7 @@ describe('tenantStatusDialog', () => {
       <TenantStatusDialog open tenant={tenant({ status: 'suspended' })} onOpenChange={() => {}} />,
     )
 
-    expect(screen.getByText('Resume this organization?')).toBeTruthy()
+    expect(screen.getByText('Resume Acme?')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Resume' }))
 
     await waitFor(() =>
@@ -139,7 +138,7 @@ describe('tenantStatusDialog', () => {
     h.currentTenantId = 't1'
     render(<TenantStatusDialog open tenant={tenant()} onOpenChange={() => {}} />)
 
-    expect(screen.getByRole('alert').textContent).toContain('currently in')
+    expect(screen.getByRole('alert').textContent).toContain('You will lose access too')
   })
 
   it('shows no extra warning for another organization or when resuming', () => {
@@ -168,11 +167,9 @@ describe('tenantStatusDialog', () => {
         onOpenChange={() => {}}
       />,
     )
-    expect(screen.getByText('Suspend this organization?')).toBeTruthy()
-    expect(screen.getByText(/Acme/)).toBeTruthy()
+    expect(screen.getByText('Suspend Acme?')).toBeTruthy()
 
     rerender(<TenantStatusDialog open tenant={null} onOpenChange={() => {}} />)
-    expect(screen.getByText('Suspend this organization?')).toBeTruthy()
-    expect(screen.getByText(/Acme/)).toBeTruthy()
+    expect(screen.getByText('Suspend Acme?')).toBeTruthy()
   })
 })

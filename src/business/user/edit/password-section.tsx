@@ -36,10 +36,7 @@ export function PasswordSection({ userId }: { userId: string }) {
   })
 
   return (
-    <EditSectionCard
-      description={t('users.edit.passwordDescription')}
-      title={t('users.edit.passwordTitle')}
-    >
+    <EditSectionCard title={t('users.edit.passwordTitle')}>
       <form {...formProps(form)}>
         <FieldGroup>
           <form.AppField name='newPassword'>
