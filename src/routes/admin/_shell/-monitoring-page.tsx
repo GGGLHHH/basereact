@@ -57,10 +57,7 @@ export function MonitoringPage() {
   return (
     <div className='flex flex-col gap-4'>
       <header className='flex flex-wrap items-end justify-between gap-3'>
-        <div className='space-y-1'>
-          <h1 className='text-lg font-semibold tracking-tight'>{t('monitoring.title')}</h1>
-          <p className='text-sm text-muted-foreground'>{t('monitoring.subtitle')}</p>
-        </div>
+        <h1 className='text-lg font-semibold tracking-tight'>{t('monitoring.title')}</h1>
         <div className='flex items-center gap-3'>
           {instances.length > 1 && search.tab === 'overview' ? (
             <Tabs

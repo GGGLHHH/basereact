@@ -3,7 +3,6 @@ import {
   Button,
   Dialog,
   DialogClose,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogPopup,
@@ -50,8 +49,9 @@ export function EditMemberRolesDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup>
         <DialogHeader>
-          <DialogTitle>{t('members.editRoles.title')}</DialogTitle>
-          <DialogDescription>{t('members.editRoles.description', { name })}</DialogDescription>
+          <DialogTitle className='wrap-anywhere'>
+            {t('members.editRoles.title', { name })}
+          </DialogTitle>
         </DialogHeader>
         {member ? (
           <EditMemberRolesForm

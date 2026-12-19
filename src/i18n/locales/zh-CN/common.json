@@ -1,7 +1,6 @@
 {
   "authLog": {
     "title": "登录审计",
-    "subtitle": "公开与后台登录的实时认证活动。",
     "window": "近 24 小时",
     "kpi": {
       "events": "事件",
@@ -123,11 +122,10 @@
   },
   "auth": {
     "login": {
-      "description": "在下方输入邮箱登录账号",
       "identifierLabel": "邮箱或用户名",
       "identifierPlaceholder": "m@example.com",
       "identifierRequired": "请输入邮箱或用户名",
-      "noTenant": "该账号还没有加入任何组织,不能登录后台。请联系管理员把你加入组织。",
+      "noTenant": "该账号未加入任何组织,请联系管理员",
       "passwordLabel": "密码",
       "passwordRequired": "请输入密码",
       "submit": "登录",
@@ -139,10 +137,9 @@
     }
   },
   "profile": {
-    "avatarHint": "支持 PNG、JPG、GIF、WebP,最大 {{max}} MB。",
+    "avatarHint": "PNG / JPG / GIF / WebP,≤ {{max}} MB",
     "avatarUploadFailed": "头像上传失败",
     "changeAvatar": "更换头像",
-    "description": "更新你的姓名、电话和头像。",
     "displayName": "显示名称",
     "displayNamePlaceholder": "Jane Doe",
     "phone": "电话",
@@ -163,7 +160,6 @@
       "username": "用户名"
     },
     "create": {
-      "description": "创建平台账号并授予平台角色。要让他进入某个组织,在「成员」或「组织管理」里把他加进去。",
       "submit": "创建账号",
       "success": "账号已创建",
       "title": "新建账号"
@@ -178,19 +174,15 @@
       "account": "账号 ID"
     },
     "edit": {
-      "accountDescription": "修改登录用户名与邮箱。",
       "accountTitle": "账号",
       "metaTitle": "系统",
       "passwordButton": "重置密码",
-      "passwordDescription": "直接设置新密码,无需旧密码。",
       "passwordReset": "密码已重置",
       "passwordTitle": "密码",
-      "profileDescription": "头像、显示名与手机号存于用户资料。",
       "profileSaved": "资料已保存",
       "profileTitle": "资料",
-      "protected": "这是持有平台角色的账号(超级管理员 / 平台管理员),你没有修改它所需的权限。",
-      "rolesDescription": "增删角色。未知角色名保存时会被拒绝。",
-      "rolesFixed": "系统所有者的角色不能在这里修改(只由初始数据声明)。",
+      "protected": "没有权限修改这个账号",
+      "rolesFixed": "系统所有者的角色不可修改",
       "rolesSaved": "角色已保存",
       "rolesTitle": "角色",
       "success": "修改已保存"
@@ -198,7 +190,7 @@
     "empty": "暂无账号",
     "filterRoles": "角色",
     "form": {
-      "avatarHint": "支持 PNG、JPG、GIF、WebP,最大 {{max}} MB。",
+      "avatarHint": "PNG / JPG / GIF / WebP,≤ {{max}} MB",
       "avatarUploadFailed": "头像上传失败",
       "changeAvatar": "更换头像",
       "displayNamePlaceholder": "全站展示的名称",
@@ -242,7 +234,6 @@
     "actions": "操作",
     "add": "添加成员",
     "addDialog": {
-      "description": "输入完整用户名,把已有账号加进本组织。新账号由平台管理员创建。",
       "notFound": "账号不存在",
       "submit": "添加",
       "success": "已添加成员",
@@ -260,17 +251,16 @@
     },
     "editRoles": {
       "action": "修改角色",
-      "description": "{{name}} 在本组织里的角色。",
       "success": "角色已保存",
-      "title": "修改角色"
+      "title": "{{name}} 的角色"
     },
     "empty": "还没有成员",
     "remove": {
       "action": "移除",
       "confirm": "移除成员",
-      "description": "{{name}} 将不能再进入本组织,在本组织里的登录会被注销。账号本身保留。",
+      "description": "将立即退出本组织,账号保留。",
       "success": "已移除成员",
-      "title": "移除成员?"
+      "title": "移除「{{name}}」?"
     },
     "roles": {
       "admin": "管理员",
@@ -294,7 +284,6 @@
       "status": "状态"
     },
     "create": {
-      "description": "组织之间互相隔离,彼此看不到对方的数据。建好后再给它添加第一个管理员。",
       "name": "名称",
       "nameInvalid": "名称长度为 1–100 个字符",
       "namePlaceholder": "例如:某某公司",
@@ -312,17 +301,14 @@
       "accountPlaceholder": "选择账号",
       "accountRequired": "请选择账号",
       "addMember": "添加成员",
-      "addMemberDescription": "选择一个已有账号。如果他已经是成员,会用这里选的角色替换他现有的角色。",
       "id": "组织 ID",
       "info": "基本信息",
-      "infoDescription": "修改组织名称。标识不能修改。",
       "memberSaved": "成员已保存",
       "members": "成员",
-      "membersDescription": "这个组织里的账号和他们在这里的角色。新组织的第一个管理员在这里指定。",
       "renamed": "名称已保存",
-      "statusActive": "成员可以正常登录和使用这个组织。",
-      "statusSuspended": "已停用:成员不能进入这个组织,数据保留。",
-      "statusTitle": "状态"
+      "statusTitle": "状态",
+      "alreadyMember": "已是成员",
+      "replacesRoles": "没查到他现有的角色,保存会替换掉"
     },
     "empty": "还没有组织",
     "manage": "管理",
@@ -330,9 +316,8 @@
     "resume": {
       "action": "恢复",
       "confirm": "恢复",
-      "description": "{{name}} 的成员可以重新进入这个组织。",
       "success": "已恢复组织",
-      "title": "恢复这个组织?"
+      "title": "恢复「{{name}}」?"
     },
     "status": {
       "active": "正常",
@@ -341,11 +326,11 @@
     "suspend": {
       "action": "停用",
       "confirm": "停用",
-      "description": "{{name}} 的成员会被注销在这个组织里的登录,恢复之前都不能进入。已经发出的访问凭证到期前仍有效(默认最长 15 分钟)。数据保留。",
+      "description": "成员将被登出(最长 15 分钟内全部失效),恢复前不能进入。数据保留。",
       "success": "已停用组织",
-      "title": "停用这个组织?",
-      "warningCurrent": "这是你当前所在的组织:停用后该组织的所有成员(包括你)都将无法进入。",
-      "warningDefault": "这是默认组织:停用后该组织的所有成员(包括你)都将无法进入。"
+      "title": "停用「{{name}}」?",
+      "warningCurrent": "这是你当前所在的组织,停用后你也无法进入。",
+      "warningDefault": "这是默认组织,停用后所有成员都无法进入。"
     },
     "tableLabel": "组织表"
   },
@@ -360,15 +345,14 @@
       "label": "组织",
       "failed": "切换组织失败,请重试。",
       "trigger": "当前组织:{{name}},点击切换",
-      "forbiddenHint": "在当前组织里没有权限?可以切换到其他组织:"
+      "forbiddenHint": "切换到其他组织:"
     },
     "empty": {
       "title": "还没加入任何组织",
-      "description": "你的账号还没有加入任何组织。请联系管理员把你加进组织,然后重新登录。"
+      "description": "请联系管理员把你加入组织,然后重新登录。"
     },
     "choose": {
-      "title": "选择组织",
-      "description": "你现在不在任何组织里。选一个你所属的组织进入:"
+      "title": "选择组织"
     }
   },
   "admin": {
@@ -402,9 +386,8 @@
   },
   "monitoring": {
     "title": "系统监控",
-    "subtitle": "后端进程的状态与历史。实时数据 15 秒一个点;配置了 ops 数据库时,历史按分钟保留 15 天、按小时保留 13 个月,日志保留 15 天。",
     "loading": "加载中…",
-    "updatedAt": "每 5 秒刷新 · 更新于 {{time}}",
+    "updatedAt": "更新于 {{time}}",
     "loadFailed": "监控数据加载失败，稍后会自动重试。",
     "roles": {
       "app": "业务进程 app",
@@ -425,7 +408,7 @@
     },
     "deps": {
       "title": "依赖",
-      "none": "内存模式，没有外部依赖",
+      "none": "无外部依赖",
       "down": "不可用"
     },
     "kpi": {
@@ -440,7 +423,7 @@
       "memory": "内存",
       "threads": "{{count}} 个线程",
       "cpu": "CPU",
-      "cpuFoot": "按单核计，最近 15 秒均值",
+      "cpuFoot": "单核占比",
       "sse": "SSE 在线",
       "dbCalls": "数据库调用",
       "dbOps": "{{count}} 种操作"
@@ -455,29 +438,29 @@
       "cpu": "CPU（%）",
       "pool": "连接池占用",
       "pipeline": "outbox 发布（每 15 秒）",
-      "collecting": "采样中：第一个点在后端启动约 15 秒后出现。",
+      "collecting": "采样中",
       "empty": "这段时间没有数据。",
-      "notPersistent": "没配置 ops 数据库:历史只在后端内存里保留最近 24 小时,重启清空。",
-      "detailsSince": "接口与数据库明细只保留 30 天,下面的表格从 {{from}} 起算。"
+      "notPersistent": "仅保留最近 24 小时",
+      "detailsSince": "明细从 {{from}} 起"
     },
     "routes": {
       "title": "接口",
       "count": "{{count}} 个",
       "path": "路径",
       "requests": "请求",
-      "empty": "统计窗口内还没有请求。"
+      "empty": "暂无请求"
     },
     "db": {
       "title": "数据库操作",
       "count": "{{count}} 种",
       "operation": "操作",
       "calls": "调用",
-      "empty": "统计窗口内没有数据库调用（内存模式下没有）。"
+      "empty": "暂无数据"
     },
     "pools": {
       "title": "连接池",
       "usage": "使用 {{inUse}} / 上限 {{max}} · 空闲 {{idle}}",
-      "empty": "没有连接池（内存模式）。"
+      "empty": "暂无数据"
     },
     "outbox": {
       "title": "发件箱 relay",
@@ -487,7 +470,7 @@
       "lastPoll": "上次轮询",
       "ago": "{{value}} 前",
       "never": "未轮询",
-      "empty": "没有 relay（没配 NATS）。"
+      "empty": "未启用"
     },
     "projectors": {
       "title": "投影 projector",
@@ -496,7 +479,7 @@
       "failed": "失败",
       "lag": "延迟",
       "pending": "积压",
-      "empty": "没有 projector（没配 NATS 或 search 库）。"
+      "empty": "未启用"
     },
     "tabs": {
       "overview": "概览",
@@ -552,23 +535,21 @@
     "loading": "加载中…",
     "panel": {
       "title": "1Panel 连接",
-      "description": "批量建站用的面板。",
       "disabled": {
         "title": "服务端没有启用",
-        "description": "服务端没有配置 OPS_SECRET_KEY,面板 API 密钥存不了也用不了。请配置 OPS_SECRET_KEY(32 字节、base64)后重启后端。"
+        "description": "服务端缺少 OPS_SECRET_KEY,配置后重启。"
       },
       "unreadable": {
         "title": "存着的 API 密钥解不开",
-        "description": "保存之后主密钥换过了,请重新填写面板 API 密钥。"
+        "description": "请重新填写。"
       },
       "fields": {
         "address": {
-          "label": "面板地址",
-          "hint": "可以整段粘贴浏览器地址栏,安全入口那段路径会去掉。例如 http://127.0.0.1:10086"
+          "label": "面板地址"
         },
         "apiKey": {
           "label": "API 密钥",
-          "hint": "在面板「面板设置 → API 接口」里新建,白名单填本服务访问面板时的来源 IP。留空 = 沿用存着的那把。",
+          "hint": "在 1Panel「面板设置 → API 接口」里新建,白名单填本服务访问面板时的来源 IP。",
           "state": {
             "missing": "未设置",
             "set": "已保存,留空沿用",
@@ -577,26 +558,22 @@
         },
         "checkHost": {
           "label": "HTTPS 检测主机",
-          "placeholder": "默认用面板地址的主机",
-          "hint": "跑着 OpenResty 的那台机器。每个新网站都会对它做一次真实的 TLS 握手确认证书。"
+          "placeholder": "默认用面板地址的主机"
         },
         "acmeAccount": {
           "label": "ACME 账户邮箱",
-          "placeholder": "默认用 Let's Encrypt 账户",
-          "hint": "用面板里哪个 ACME 账户签证书。"
+          "placeholder": "默认用 Let's Encrypt 账户"
         },
         "allowedProxies": {
           "label": "允许的反代地址",
-          "hint": "一行一个。批量建站只能反代到这里列出的地址。"
+          "hint": "每行一个"
         },
         "certificate": {
           "label": "面板证书",
-          "hint": "面板用自签证书开了 HTTPS 时:先读出证书,和面板上显示的指纹核对,再点信任。之后只认这一张。",
-          "none": "按系统信任的机构正常校验。",
           "trusted": "信任的证书(SHA-256)",
           "presented": "面板现在出示的证书(SHA-256)",
-          "unchanged": "面板出示的就是信任的那张证书。",
-          "compare": "信任之前,请和面板上显示的指纹逐位核对。",
+          "unchanged": "证书未变",
+          "compare": "请和面板上的指纹核对",
           "read": "读取证书",
           "reading": "读取中…",
           "trust": "信任这张证书",
@@ -604,7 +581,7 @@
         },
         "cloudflareToken": {
           "label": "Cloudflare API Token",
-          "hint": "只有域名在 Cloudflare 开了代理的批次才用得到。在 Cloudflare 新建 Token,权限给 Zone → Zone → Read 和 Zone → DNS → Edit。留空 = 沿用存着的那个。",
+          "hint": "在 Cloudflare 新建 Token,权限给 Zone → Zone → Read 和 Zone → DNS → Edit。",
           "state": {
             "missing": "未设置",
             "set": "已保存,留空沿用",
@@ -629,12 +606,11 @@
       "addressRequired": "请填写面板地址",
       "cloudflareUnreadable": {
         "title": "存着的 Cloudflare Token 解不开",
-        "description": "保存 Token 之后主密钥换过了,请重新填写 Cloudflare API Token。"
+        "description": "请重新填写。"
       }
     },
     "batch": {
       "title": "批量建站",
-      "description": "每个域名:申请只含它的证书 → 建反代网站并开 HTTPS → 真实 TLS 握手确认证书。一批最多 100 个域名,同一时间只跑一批。",
       "notConfigured": {
         "title": "面板还没配好",
         "description": "请先填写面板地址、API 密钥和允许的反代地址。",
@@ -643,19 +619,19 @@
       "fields": {
         "domains": {
           "label": "域名",
-          "hint": "空格、换行、逗号、分号都可以分隔;单独的 IP 会被跳过。"
+          "recognized": "识别到 {{total}} 个域名",
+          "invalid": "无法识别:{{list}}",
+          "tooMany": "一批最多 {{max}} 个"
         },
         "proxy": {
           "label": "反代地址",
           "unavailable": "{{proxy}} 已不在允许的清单里,请重新选择"
         },
         "keepCertificate": {
-          "label": "沿用已有证书",
-          "hint": "已有可用证书的域名只建网站,不重新申请证书。"
+          "label": "沿用已有证书"
         },
         "cloudflare": {
           "label": "走 Cloudflare CDN",
-          "hint": "这批域名在 Cloudflare 开了代理:用 DNS 验证签证书,新网站只信任 Cloudflare 节点给的访客 IP,建好后再经 Cloudflare 实测一次。",
           "needsToken": "先到「1Panel 连接」设置里保存 Cloudflare API Token。"
         }
       },
@@ -686,8 +662,7 @@
           "wait": "等面板正在进行的申请"
         },
         "cloudflare": {
-          "title": "走 Cloudflare",
-          "description": "证书用 DNS 验证签发,不受 Cloudflare 代理和防护规则影响。新网站只信任 Cloudflare 节点给的访客 IP(CF-Connecting-IP)。源站实测通过后,再经 Cloudflare 访问一次;没通过不算失败,原因写在说明里。"
+          "title": "走 Cloudflare"
         }
       },
       "confirm": {
@@ -753,8 +728,9 @@
       },
       "cloudflareLost": {
         "title": "这批原来走 Cloudflare",
-        "description": "Cloudflare API Token 现在用不了,照这样提交会按普通批次重建这些域名(HTTP 验证、不开真实 IP)。请先到「1Panel 连接」设置里重新填写 Cloudflare API Token。"
+        "description": "Cloudflare Token 已失效,重新填写后才能提交。"
       }
-    }
+    },
+    "howTo": "如何获取"
   }
 }

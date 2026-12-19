@@ -83,10 +83,7 @@ export function AuthLogPage() {
   return (
     <div className='flex flex-col gap-4'>
       <header className='flex flex-wrap items-end justify-between gap-3'>
-        <div className='space-y-1'>
-          <h1 className='text-lg font-semibold tracking-tight'>{t('authLog.title')}</h1>
-          <p className='text-sm text-muted-foreground'>{t('authLog.subtitle')}</p>
-        </div>
+        <h1 className='text-lg font-semibold tracking-tight'>{t('authLog.title')}</h1>
         <span className='inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground'>
           {/* 说明性徽标:进入视口时播一遍。 */}
           <ClockIcon animateOnView className='size-3.5' />

@@ -8,7 +8,7 @@ import { useMyProfile, useUpdateProfile, useUploadAvatar } from '@/api/profile'
 import { Field, FieldGroup } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { getErrorMessage } from '@/lib/api-client'
 import { nameInitials } from '@/lib/display-name'
 import { MAX_UPLOAD_MB } from '@/lib/upload-limit'
@@ -94,7 +94,6 @@ export function ProfilePage() {
     <Card className='flex-1'>
       <CardHeader>
         <CardTitle>{t('profile.title')}</CardTitle>
-        <CardDescription>{t('profile.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <div className='mb-6 flex items-center gap-4'>

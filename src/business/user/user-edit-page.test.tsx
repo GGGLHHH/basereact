@@ -107,7 +107,7 @@ describe('userEditPage platform-role accounts', () => {
     h.user = fakeUser({ roles: ['platform_admin'] })
     h.permissions = ['users:admin', 'tenants:admin']
     render(<UserEditPage userId='u1' />)
-    expect(screen.getByRole('note').textContent).toContain('permission needed to change it')
+    expect(screen.getByRole('note').textContent).toContain('do not have permission')
     expect(screen.queryByText('Account')).toBeNull()
     expect(screen.queryByText('Password')).toBeNull()
     expect(screen.queryByText('Profile')).toBeNull()
@@ -119,7 +119,7 @@ describe('userEditPage platform-role accounts', () => {
     h.user = fakeUser({ roles: ['platform_admin'] })
     render(<UserEditPage userId='u1' />)
     expect(screen.getByText('Account')).toBeTruthy()
-    expect(screen.queryByText(/cannot be changed here/)).toBeNull()
+    expect(screen.queryByText(/owner role cannot be changed/)).toBeNull()
     cleanup()
 
     // 超管的账号:超管自己的 platform:roles 不够(要 platform:superadmins),只看到说明
@@ -134,6 +134,6 @@ describe('userEditPage platform-role accounts', () => {
     render(<UserEditPage userId='u1' />)
     expect(screen.getByText('Account')).toBeTruthy()
     expect(screen.getByText('Password')).toBeTruthy()
-    expect(screen.getByText(/cannot be changed here/)).toBeTruthy()
+    expect(screen.getByText(/owner role cannot be changed/)).toBeTruthy()
   })
 })

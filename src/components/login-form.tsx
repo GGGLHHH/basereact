@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { frontendLandingAfterLogin, useAdminLogin, useLogin } from '@/api/auth'
 import { Field, FieldGroup } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { UserResponse } from '@/generated/api-types'
 import { ApiErrorClass, getErrorMessage, TENANT_REQUIRED_CODE } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
@@ -75,7 +75,6 @@ export function LoginForm({
       <Card>
         <CardHeader>
           <CardTitle>{t('auth.login.title')}</CardTitle>
-          <CardDescription>{t('auth.login.description')}</CardDescription>
         </CardHeader>
         <CardContent>
           {/* method='post':公开站的登录页是 SSR 的,脚本接管前的原生提交不许是 GET(账号密码会进地址栏)。

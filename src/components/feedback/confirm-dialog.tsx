@@ -19,7 +19,8 @@ interface ConfirmDialogProps {
   /** 说明下面的补充内容(如醒目的后果提示)。 */
   children?: ReactNode
   confirmLabel: ReactNode
-  description: ReactNode
+  /** 后果,一句话;标题已经说清楚的不给。 */
+  description?: ReactNode
   open: boolean
   successMessage: string
   title: ReactNode
@@ -78,8 +79,10 @@ export function ConfirmDialog({
     >
       <AlertDialogPopup size='sm'>
         <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          <AlertDialogTitle className='wrap-anywhere'>{title}</AlertDialogTitle>
+          {description === undefined ? null : (
+            <AlertDialogDescription>{description}</AlertDialogDescription>
+          )}
           {children}
         </AlertDialogHeader>
         <AlertDialogFooter>

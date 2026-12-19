@@ -1,7 +1,6 @@
 {
   "authLog": {
     "title": "Auth log",
-    "subtitle": "Live authentication activity across public and admin sign-in.",
     "window": "Last 24 hours",
     "kpi": {
       "events": "Events",
@@ -123,11 +122,10 @@
   },
   "auth": {
     "login": {
-      "description": "Enter your email below to login to your account",
       "identifierLabel": "Email or username",
       "identifierPlaceholder": "m@example.com",
       "identifierRequired": "Email or username is required",
-      "noTenant": "This account doesn't belong to any organization yet, so it can't sign in to the admin console. Please contact an administrator to be added to an organization.",
+      "noTenant": "This account does not belong to any organization. Contact an administrator",
       "passwordLabel": "Password",
       "passwordRequired": "Password is required",
       "submit": "Login",
@@ -139,10 +137,9 @@
     }
   },
   "profile": {
-    "avatarHint": "PNG, JPG, GIF or WebP, up to {{max}} MB.",
+    "avatarHint": "PNG, JPG, GIF or WebP, up to {{max}} MB",
     "avatarUploadFailed": "Avatar upload failed",
     "changeAvatar": "Change avatar",
-    "description": "Update your name, phone and avatar.",
     "displayName": "Display name",
     "displayNamePlaceholder": "Jane Doe",
     "phone": "Phone",
@@ -163,7 +160,6 @@
       "username": "Username"
     },
     "create": {
-      "description": "Create a platform account and grant platform roles. To let it into an organization, add it under Members or Organizations.",
       "submit": "Create account",
       "success": "Account created",
       "title": "Create account"
@@ -178,19 +174,15 @@
       "account": "Account ID"
     },
     "edit": {
-      "accountDescription": "Change the sign-in username and email address.",
       "accountTitle": "Account",
       "metaTitle": "System",
       "passwordButton": "Reset password",
-      "passwordDescription": "Set a new password directly — the current one is not required.",
       "passwordReset": "Password reset",
       "passwordTitle": "Password",
-      "profileDescription": "Avatar, display name, and phone are stored on the user's profile.",
       "profileSaved": "Profile saved",
       "profileTitle": "Profile",
-      "protected": "This account holds a platform role (super admin / platform admin). You don't have the permission needed to change it.",
-      "rolesDescription": "Add or remove roles. Unknown role names are rejected on save.",
-      "rolesFixed": "The system owner role cannot be changed here (it is declared only in the seed data).",
+      "protected": "You do not have permission to change this account",
+      "rolesFixed": "The system owner role cannot be changed",
       "rolesSaved": "Roles saved",
       "rolesTitle": "Roles",
       "success": "Changes saved"
@@ -198,7 +190,7 @@
     "empty": "No accounts yet",
     "filterRoles": "Roles",
     "form": {
-      "avatarHint": "PNG, JPG, GIF or WebP, up to {{max}} MB.",
+      "avatarHint": "PNG, JPG, GIF or WebP, up to {{max}} MB",
       "avatarUploadFailed": "Avatar upload failed",
       "changeAvatar": "Change avatar",
       "displayNamePlaceholder": "Shown across the app",
@@ -242,7 +234,6 @@
     "actions": "Actions",
     "add": "Add member",
     "addDialog": {
-      "description": "Add an existing account to this organization by its exact username. New accounts are created by platform administrators.",
       "notFound": "No account with this username",
       "submit": "Add",
       "success": "Member added",
@@ -260,17 +251,16 @@
     },
     "editRoles": {
       "action": "Edit roles",
-      "description": "Roles of {{name}} in this organization.",
       "success": "Roles saved",
-      "title": "Edit roles"
+      "title": "Roles of {{name}}"
     },
     "empty": "No members yet",
     "remove": {
       "action": "Remove",
       "confirm": "Remove member",
-      "description": "{{name}} will lose access to this organization and be signed out of it. The account itself is kept.",
+      "description": "They leave this organization immediately. The account is kept.",
       "success": "Member removed",
-      "title": "Remove member?"
+      "title": "Remove {{name}}?"
     },
     "roles": {
       "admin": "Administrator",
@@ -294,7 +284,6 @@
       "status": "Status"
     },
     "create": {
-      "description": "Organizations are isolated from each other: none can see another's data. Add its first administrator after creating it.",
       "name": "Name",
       "nameInvalid": "Name must be 1–100 characters",
       "namePlaceholder": "e.g. Acme Inc",
@@ -312,17 +301,14 @@
       "accountPlaceholder": "Pick an account",
       "accountRequired": "Pick an account",
       "addMember": "Add member",
-      "addMemberDescription": "Pick an existing account. If it is already a member, its roles here are replaced.",
       "id": "Organization ID",
       "info": "Basic info",
-      "infoDescription": "Rename the organization. The slug can't be changed.",
       "memberSaved": "Member saved",
       "members": "Members",
-      "membersDescription": "Accounts in this organization and their roles here. Use this to appoint a new organization's first administrator.",
       "renamed": "Name saved",
-      "statusActive": "Members can sign in and use this organization.",
-      "statusSuspended": "Suspended: members can't enter this organization. Data is kept.",
-      "statusTitle": "Status"
+      "statusTitle": "Status",
+      "alreadyMember": "Already a member",
+      "replacesRoles": "Could not check the current roles. Saving replaces them"
     },
     "empty": "No organizations yet",
     "manage": "Manage",
@@ -330,9 +316,8 @@
     "resume": {
       "action": "Resume",
       "confirm": "Resume",
-      "description": "Members of {{name}} can enter it again.",
       "success": "Organization resumed",
-      "title": "Resume this organization?"
+      "title": "Resume {{name}}?"
     },
     "status": {
       "active": "Active",
@@ -341,11 +326,11 @@
     "suspend": {
       "action": "Suspend",
       "confirm": "Suspend",
-      "description": "Members of {{name}} will be signed out of it and can't enter it until it is resumed. Access already issued stays valid until it expires (15 minutes by default). Data is kept.",
+      "description": "Members are signed out (within 15 minutes) and cannot enter until it is resumed. Data is kept.",
       "success": "Organization suspended",
-      "title": "Suspend this organization?",
-      "warningCurrent": "This is the organization you are currently in: once suspended, none of its members (you included) can enter it.",
-      "warningDefault": "This is the default organization: once suspended, none of its members (you included) can enter it."
+      "title": "Suspend {{name}}?",
+      "warningCurrent": "This is the organization you are in. You will lose access too.",
+      "warningDefault": "This is the default organization. None of its members will be able to enter."
     },
     "tableLabel": "Organizations table"
   },
@@ -360,15 +345,14 @@
       "label": "Organizations",
       "failed": "Could not switch organization. Please try again.",
       "trigger": "Current organization: {{name}}. Click to switch",
-      "forbiddenHint": "No access in this organization? Switch to another one:"
+      "forbiddenHint": "Switch to another organization:"
     },
     "empty": {
       "title": "Not in any organization yet",
-      "description": "Your account has not joined any organization. Ask an administrator to add you, then sign in again."
+      "description": "Ask an administrator to add you, then sign in again."
     },
     "choose": {
-      "title": "Choose an organization",
-      "description": "You are not in an organization right now. Pick one you belong to:"
+      "title": "Choose an organization"
     }
   },
   "admin": {
@@ -402,9 +386,8 @@
   },
   "monitoring": {
     "title": "System monitoring",
-    "subtitle": "Live state and history of the backend processes. Live data every 15s; with the ops database, history is kept per minute for 15 days and per hour for 13 months, logs for 15 days.",
     "loading": "Loading…",
-    "updatedAt": "Refreshes every 5s · updated {{time}}",
+    "updatedAt": "Updated {{time}}",
     "loadFailed": "Failed to load monitoring data. Retrying automatically.",
     "roles": {
       "app": "App process",
@@ -425,7 +408,7 @@
     },
     "deps": {
       "title": "Dependencies",
-      "none": "Memory mode, no external dependencies",
+      "none": "No external dependencies",
       "down": "Down"
     },
     "kpi": {
@@ -440,7 +423,7 @@
       "memory": "Memory",
       "threads": "Threads: {{count}}",
       "cpu": "CPU",
-      "cpuFoot": "Per core, last 15s average",
+      "cpuFoot": "Share of one core",
       "sse": "SSE clients",
       "dbCalls": "DB calls",
       "dbOps": "Operations: {{count}}"
@@ -455,29 +438,29 @@
       "cpu": "CPU (%)",
       "pool": "Pool connections in use",
       "pipeline": "Outbox published (per 15s)",
-      "collecting": "Collecting: the first point appears about 15s after the backend starts.",
+      "collecting": "Collecting",
       "empty": "No data in this period.",
-      "notPersistent": "No ops database configured: history is kept in backend memory for the last 24 hours and cleared on restart.",
-      "detailsSince": "Endpoint and database details are kept for 30 days; the tables below start at {{from}}."
+      "notPersistent": "Last 24 hours only",
+      "detailsSince": "Details start at {{from}}"
     },
     "routes": {
       "title": "Endpoints",
       "count": "{{count}} total",
       "path": "Path",
       "requests": "Requests",
-      "empty": "No requests in the window yet."
+      "empty": "No requests yet"
     },
     "db": {
       "title": "Database operations",
       "count": "{{count}} total",
       "operation": "Operation",
       "calls": "Calls",
-      "empty": "No database calls in the window (none in memory mode)."
+      "empty": "No data"
     },
     "pools": {
       "title": "Connection pools",
       "usage": "{{inUse}} / {{max}} in use · {{idle}} idle",
-      "empty": "No pools (memory mode)."
+      "empty": "No data"
     },
     "outbox": {
       "title": "Outbox relays",
@@ -487,7 +470,7 @@
       "lastPoll": "Last poll",
       "ago": "{{value}} ago",
       "never": "Never",
-      "empty": "No relays (NATS not configured)."
+      "empty": "Not enabled"
     },
     "projectors": {
       "title": "Projectors",
@@ -496,7 +479,7 @@
       "failed": "Failed",
       "lag": "Lag",
       "pending": "Pending",
-      "empty": "No projectors (NATS or search DB not configured)."
+      "empty": "Not enabled"
     },
     "tabs": {
       "overview": "Overview",
@@ -552,23 +535,21 @@
     "loading": "Loading…",
     "panel": {
       "title": "1Panel connection",
-      "description": "The panel the site batches are built on.",
       "disabled": {
         "title": "Not enabled on this server",
-        "description": "The server has no OPS_SECRET_KEY, so the panel API key can neither be stored nor used. Set OPS_SECRET_KEY (32 bytes, base64) and restart the backend."
+        "description": "The server has no OPS_SECRET_KEY. Set it and restart."
       },
       "unreadable": {
         "title": "The stored API key cannot be read",
-        "description": "The master key changed since the key was saved. Enter the panel API key again."
+        "description": "Enter it again."
       },
       "fields": {
         "address": {
-          "label": "Panel address",
-          "hint": "Paste the address from the browser; the secure entrance path is removed. Example: http://127.0.0.1:10086"
+          "label": "Panel address"
         },
         "apiKey": {
           "label": "API key",
-          "hint": "Create it under the panel's \"API\" settings and allow this server's IP. Leave blank to keep the stored key.",
+          "hint": "Create it under \"API\" in the 1Panel settings and allow this server's IP.",
           "state": {
             "missing": "Not set",
             "set": "Stored — leave blank to keep it",
@@ -577,26 +558,22 @@
         },
         "checkHost": {
           "label": "HTTPS check host",
-          "placeholder": "Defaults to the panel host",
-          "hint": "The machine running OpenResty. Each new site is checked with a real TLS handshake against it."
+          "placeholder": "Defaults to the panel host"
         },
         "acmeAccount": {
           "label": "ACME account email",
-          "placeholder": "Defaults to the Let's Encrypt account",
-          "hint": "Which ACME account in the panel issues certificates."
+          "placeholder": "Defaults to the Let's Encrypt account"
         },
         "allowedProxies": {
           "label": "Allowed proxy targets",
-          "hint": "One per line. A batch can only proxy to one of these."
+          "hint": "One per line"
         },
         "certificate": {
           "label": "Panel certificate",
-          "hint": "For a panel with a self-signed certificate: read it, compare the fingerprint with the panel, then trust it. Only that certificate is accepted afterwards.",
-          "none": "Verified against the system's trusted authorities.",
           "trusted": "Trusted certificate (SHA-256)",
           "presented": "Certificate the panel presents now (SHA-256)",
-          "unchanged": "The panel presents the trusted certificate.",
-          "compare": "Compare this fingerprint with the one shown in the panel before trusting it.",
+          "unchanged": "Certificate unchanged",
+          "compare": "Compare it with the fingerprint shown in the panel",
           "read": "Read certificate",
           "reading": "Reading…",
           "trust": "Trust this certificate",
@@ -604,7 +581,7 @@
         },
         "cloudflareToken": {
           "label": "Cloudflare API token",
-          "hint": "Only needed for batches whose domains are proxied by Cloudflare. Create a token with Zone → Zone → Read and Zone → DNS → Edit. Leave blank to keep the stored token.",
+          "hint": "Create a token in Cloudflare with Zone → Zone → Read and Zone → DNS → Edit.",
           "state": {
             "missing": "Not set",
             "set": "Stored — leave blank to keep it",
@@ -629,12 +606,11 @@
       "addressRequired": "Enter the panel address",
       "cloudflareUnreadable": {
         "title": "The stored Cloudflare token cannot be read",
-        "description": "The master key changed since the token was saved. Enter the Cloudflare API token again."
+        "description": "Enter it again."
       }
     },
     "batch": {
       "title": "Batch sites",
-      "description": "Issue a certificate for each domain, create a reverse-proxy site with HTTPS, then check it with a real TLS handshake. Up to 100 domains, one batch at a time.",
       "notConfigured": {
         "title": "The panel is not set up yet",
         "description": "Fill in the panel address, API key and allowed proxy targets first.",
@@ -643,19 +619,19 @@
       "fields": {
         "domains": {
           "label": "Domains",
-          "hint": "Separated by spaces, new lines, commas or semicolons. Plain IPs are skipped."
+          "recognized": "Domains recognized: {{total}}",
+          "invalid": "Not recognized: {{list}}",
+          "tooMany": "At most {{max}} in a batch"
         },
         "proxy": {
           "label": "Proxy target",
           "unavailable": "{{proxy}} is no longer allowed — choose again"
         },
         "keepCertificate": {
-          "label": "Keep usable certificates",
-          "hint": "Only build the site for domains that already have a usable certificate; do not issue a new one."
+          "label": "Keep usable certificates"
         },
         "cloudflare": {
           "label": "Through Cloudflare CDN",
-          "hint": "The domains are proxied by Cloudflare: certificates are issued with DNS validation, new sites trust visitor IPs only from Cloudflare, and each site is also checked through Cloudflare.",
           "needsToken": "Save a Cloudflare API token in the 1Panel connection settings first."
         }
       },
@@ -686,8 +662,7 @@
           "wait": "Wait for the panel's ongoing request"
         },
         "cloudflare": {
-          "title": "Through Cloudflare",
-          "description": "Certificates are issued with DNS validation, so Cloudflare's proxy and protection rules do not get in the way. Each new site trusts the visitor IP only from Cloudflare nodes (CF-Connecting-IP). After the origin check, each site is opened once through Cloudflare; if that fails, the site still counts as done and the reason is noted."
+          "title": "Through Cloudflare"
         }
       },
       "confirm": {
@@ -753,8 +728,9 @@
       },
       "cloudflareLost": {
         "title": "This batch went through Cloudflare",
-        "description": "The Cloudflare API token cannot be used right now, so these domains would be rebuilt as a plain batch (HTTP validation, no real IP). Enter the Cloudflare API token again in the 1Panel connection settings first."
+        "description": "The Cloudflare token no longer works. Enter it again to continue."
       }
-    }
+    },
+    "howTo": "How to get one"
   }
 }

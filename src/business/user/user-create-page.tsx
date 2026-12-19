@@ -11,7 +11,7 @@ import { RoleInfiniteSelect } from '@/business/role/select/role-infinite-select'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
 import { HostHoverIcon } from '@/components/icon-motion'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { RoleView } from '@/generated/api-types'
 import { getErrorMessage } from '@/lib/api-client'
 
@@ -67,7 +67,6 @@ export function UserCreatePage() {
     <Card className='mx-auto w-full max-w-2xl'>
       <CardHeader>
         <CardTitle>{t('users.create.title')}</CardTitle>
-        <CardDescription>{t('users.create.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form {...formProps(form)}>

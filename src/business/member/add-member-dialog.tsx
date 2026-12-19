@@ -3,7 +3,6 @@ import {
   Button,
   Dialog,
   DialogClose,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogPopup,
@@ -40,7 +39,6 @@ export function AddMemberDialog({ open, onOpenChange }: AddMemberDialogProps) {
       <DialogPopup>
         <DialogHeader>
           <DialogTitle>{t('members.addDialog.title')}</DialogTitle>
-          <DialogDescription>{t('members.addDialog.description')}</DialogDescription>
         </DialogHeader>
         {/* 弹层关闭即卸载内容:每次打开都是一张新表单,不残留上次的输入和错误。 */}
         <AddMemberForm onAdded={() => onOpenChange(false)} />

@@ -9,7 +9,7 @@ import { EMPTY_DRAFT } from '@/business/ops/site-batch'
 import { SiteBatchForm } from '@/business/ops/site-batch-form'
 import { SiteBatchHistory } from '@/business/ops/site-batch-history'
 import { SiteBatchResult } from '@/business/ops/site-batch-result'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 const route = getRouteApi('/admin/_shell/site-batches')
 
@@ -29,7 +29,6 @@ export function SiteBatchesPage() {
       <Card ref={formRef}>
         <CardHeader>
           <CardTitle>{t('ops.batch.title')}</CardTitle>
-          <CardDescription>{t('ops.batch.description')}</CardDescription>
         </CardHeader>
         <CardContent>
           {settings.data === undefined ? (

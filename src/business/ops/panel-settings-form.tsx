@@ -17,6 +17,7 @@ import type { PanelSettingsResponse } from '@/generated/api-types'
 import { getErrorMessage } from '@/lib/api-client'
 import { formatDateTime } from '@/lib/datetime'
 
+import { HowTo } from './how-to'
 import { Notice } from './notice'
 import { TrustedCertificateField } from './trusted-certificate-field'
 
@@ -157,7 +158,6 @@ export function PanelSettingsForm({ settings }: { settings: PanelSettingsRespons
               update({ address: event.target.value })
             }}
           />
-          <FieldDescription>{t('ops.panel.fields.address.hint')}</FieldDescription>
           {addressError ? <FieldError>{t('ops.panel.addressRequired')}</FieldError> : null}
         </Field>
         {usesHttps ? (
@@ -169,7 +169,10 @@ export function PanelSettingsForm({ settings }: { settings: PanelSettingsRespons
           />
         ) : null}
         <Field>
-          <FieldLabel htmlFor={`${id}-api-key`}>{t('ops.panel.fields.apiKey.label')}</FieldLabel>
+          <div className='flex items-center justify-between gap-2'>
+            <FieldLabel htmlFor={`${id}-api-key`}>{t('ops.panel.fields.apiKey.label')}</FieldLabel>
+            <HowTo>{t('ops.panel.fields.apiKey.hint')}</HowTo>
+          </div>
           <Input
             // new-password:别让浏览器把登录密码填进来。
             autoComplete='new-password'
@@ -180,7 +183,6 @@ export function PanelSettingsForm({ settings }: { settings: PanelSettingsRespons
             value={values.apiKey}
             onChange={event => update({ apiKey: event.target.value })}
           />
-          <FieldDescription>{t('ops.panel.fields.apiKey.hint')}</FieldDescription>
         </Field>
         <Field>
           <FieldLabel htmlFor={`${id}-check-host`}>
@@ -194,7 +196,6 @@ export function PanelSettingsForm({ settings }: { settings: PanelSettingsRespons
             value={values.httpsCheckHost}
             onChange={event => update({ httpsCheckHost: event.target.value })}
           />
-          <FieldDescription>{t('ops.panel.fields.checkHost.hint')}</FieldDescription>
         </Field>
         <Field>
           <FieldLabel htmlFor={`${id}-acme`}>{t('ops.panel.fields.acmeAccount.label')}</FieldLabel>
@@ -206,7 +207,6 @@ export function PanelSettingsForm({ settings }: { settings: PanelSettingsRespons
             value={values.acmeAccountEmail}
             onChange={event => update({ acmeAccountEmail: event.target.value })}
           />
-          <FieldDescription>{t('ops.panel.fields.acmeAccount.hint')}</FieldDescription>
         </Field>
         <Field>
           <FieldLabel htmlFor={`${id}-proxies`}>
@@ -224,9 +224,12 @@ export function PanelSettingsForm({ settings }: { settings: PanelSettingsRespons
           <FieldDescription>{t('ops.panel.fields.allowedProxies.hint')}</FieldDescription>
         </Field>
         <Field>
-          <FieldLabel htmlFor={`${id}-cloudflare-token`}>
-            {t('ops.panel.fields.cloudflareToken.label')}
-          </FieldLabel>
+          <div className='flex items-center justify-between gap-2'>
+            <FieldLabel htmlFor={`${id}-cloudflare-token`}>
+              {t('ops.panel.fields.cloudflareToken.label')}
+            </FieldLabel>
+            <HowTo>{t('ops.panel.fields.cloudflareToken.hint')}</HowTo>
+          </div>
           <Input
             autoComplete='new-password'
             disabled={busy || !settings.master_key_configured}
@@ -236,7 +239,6 @@ export function PanelSettingsForm({ settings }: { settings: PanelSettingsRespons
             value={values.cloudflareToken}
             onChange={event => update({ cloudflareToken: event.target.value })}
           />
-          <FieldDescription>{t('ops.panel.fields.cloudflareToken.hint')}</FieldDescription>
         </Field>
       </FieldGroup>
       {test.data !== undefined && !isDirty ? (

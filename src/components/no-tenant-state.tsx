@@ -89,7 +89,6 @@ export function NoTenantView({ children, onEntered, soft }: NoTenantViewProps) {
           <UsersRoundIcon />
         </EmptyMedia>
         <EmptyTitle>{t('tenant.choose.title')}</EmptyTitle>
-        <EmptyDescription>{t('tenant.choose.description')}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <ItemGroup className='w-full min-w-64 text-left' aria-label={t('tenant.switcher.label')}>

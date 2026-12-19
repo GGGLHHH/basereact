@@ -19,10 +19,7 @@ export function RolesSection({ user }: { user: AdminUserView }) {
   const { data: catalog, isLoading, isError, refetch } = useRoles()
 
   return (
-    <EditSectionCard
-      description={t('users.edit.rolesDescription')}
-      title={t('users.edit.rolesTitle')}
-    >
+    <EditSectionCard title={t('users.edit.rolesTitle')}>
       {isLoading ? (
         <div className='flex justify-center py-6'>
           <Spinner className='size-6' />

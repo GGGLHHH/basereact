@@ -43,14 +43,12 @@ export function TenantStatusDialog({
   return (
     <ConfirmDialog
       confirmLabel={suspending ? t('tenants.suspend.confirm') : t('tenants.resume.confirm')}
-      description={
-        suspending
-          ? t('tenants.suspend.description', { name })
-          : t('tenants.resume.description', { name })
-      }
+      {...(suspending ? { description: t('tenants.suspend.description') } : {})}
       open={open}
       successMessage={suspending ? t('tenants.suspend.success') : t('tenants.resume.success')}
-      title={suspending ? t('tenants.suspend.title') : t('tenants.resume.title')}
+      title={
+        suspending ? t('tenants.suspend.title', { name }) : t('tenants.resume.title', { name })
+      }
       variant={suspending ? 'destructive' : 'default'}
       onConfirm={async () => {
         if (tenant) {
