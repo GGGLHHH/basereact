@@ -13,6 +13,7 @@ baserust 全家桶的前端**脚手架**:提供可复用的范式(不是业务�
    - 任何跳转 → **`navigate-via-router`**(不用 `window.location` / `history`)
    - 增删改之后缓存怎么跟上 → **`optimistic-cache-updates`**
    - 通用组件要留可定制区域 → **`composable-slots`**(插槽,不加 `xxxLabel` props)
+   - 超过 3 个状态或有异步 / 超时 / 重试 / 取消的过程(上传、播放器、多步表单),或页面要显示实体的生命周期状态 → **`state-machines`**(业务状态用生成的类型不自己推算 / 过程状态用 XState v5 / 每个进行中的状态有出口 / XState 不进 H5 首屏)
 2. **每个改动过 `pnpm fmt:check && pnpm lint && pnpm tsc && pnpm test`**(`pnpm check` = 自动修复、格式化 + 后两个)。改了构建、SSR、依赖再跑 `pnpm build`。
    - 不为了过 lint 改行为。规则确实不适用的那一处:`// oxlint-disable-next-line <规则> -- <原因>`;整条规则不适用才改 `oxlint.config.ts`,同样写原因。所有前端都该改的规则,去 cadenza 的 `packages/oxc` 改。
    - 可能是 undefined 的值传给第三方组件 / 生成的 client:`{...defined({ className })}`(`src/lib/defined.ts`);自己的类型写 `x?: T | undefined`。
