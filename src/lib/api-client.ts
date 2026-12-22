@@ -173,6 +173,14 @@ function currentPathname(): string | undefined {
   return typeof window === 'undefined' ? undefined : window.location.pathname
 }
 
+/**
+ * 续期失败是不是「会话没了」:只有后端明确回 401 才是。断网、超时、502 / 503(部署、重启的那一会儿)、429 都只是没问成,
+ * 续期凭证多半还有效 —— 当成掉线会把好好登录着的人踢到登录页。
+ */
+function isSessionOver(refreshError: unknown): boolean {
+  return refreshError instanceof ApiErrorClass && refreshError.status === 401
+}
+
 function retryAfterRefresh(request: Request) {
   const headers = new Headers(request.headers)
   headers.set(RETRIED_AFTER_REFRESH_HEADER, '1')
@@ -212,7 +220,7 @@ const api = ky.create({
         //   3. /logout*          → 抛 + 会话失效处理;/refresh 自身 401 只抛,
         //                          定罪交给 await ensureRefreshed 的发起方
         //   4. 刷新后重试仍 401   → 终态失败;守卫探针只抛(redirect 归 route-guard)
-        //   5. 其余              → 刷新会话 + 重试一次
+        //   5. 其余              → 刷新会话 + 重试一次;续期没问成(断网、5xx……)抛续期的错误,会话留着
         if (response.status === 401) {
           const isProbe = request.headers.get(AUTH_PROBE_HEADER) === '1'
           const error = await createApiError(response)
@@ -245,7 +253,11 @@ const api = ky.create({
 
           try {
             await ensureRefreshed()
-          } catch {
+          } catch (refreshError) {
+            // 不能抛原请求的 401:守卫看到 401 会当成没登录。
+            if (!isSessionOver(refreshError)) {
+              throw refreshError
+            }
             if (!isProbe) {
               handleAuthFailure()
             }
