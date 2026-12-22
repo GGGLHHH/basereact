@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { PUBLIC_SITE } from '@/site'
 
-import { AUTH_PROBE_HEADER, requestJson, SOFT_AUTH_HEADER } from './api-client'
+import { ApiErrorClass, AUTH_PROBE_HEADER, requestJson, SOFT_AUTH_HEADER } from './api-client'
 import { globalRouter } from './global-router'
 import { AUTH_SURFACE_HEADER } from './surface'
 
@@ -102,6 +102,41 @@ it('still refreshes for probe requests but never navigates on terminal 401', asy
   expect(calls).toStrictEqual(['/api/v1/admin/auth/me', '/api/v1/public/auth/refresh'])
   // ……但终态失败不做命令式跳转,redirect 归 route-guard。
   expect(navigate).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['a gateway error', async () => jsonResponse(502), 502],
+  ['a busy server', async () => jsonResponse(503, { code: 'unavailable', error: 'busy' }), 503],
+  [
+    'a dropped connection',
+    async () => {
+      throw new TypeError('Failed to fetch')
+    },
+    undefined,
+  ],
+])('keeps the session when the refresh fails with %s', async (_name, refresh, status) => {
+  const navigate = vi.fn()
+  const queryClient = new QueryClient()
+  queryClient.setQueryData(['kept'], 'still here')
+  globalRouter.instance = {
+    navigate,
+    options: { context: { queryClient } },
+    state: { location: { pathname: '/home' } },
+  } as unknown as typeof globalRouter.instance
+  fetchMock.mockImplementation(async input =>
+    (input as Request).url.endsWith('/auth/refresh')
+      ? refresh()
+      : jsonResponse(401, { error: 'expired' }),
+  )
+
+  const failure: unknown = await requestJson('frontend/widgets', { method: 'GET' }).catch(
+    (error: unknown) => error,
+  )
+  expect(failure).toBeInstanceOf(ApiErrorClass)
+  // 不能是 401:页面守卫看到 401 会当成没登录。
+  expect((failure as ApiErrorClass).status).toBe(status)
+  expect(navigate).not.toHaveBeenCalled()
+  expect(queryClient.getQueryData(['kept'])).toBe('still here')
 })
 
 it('does not enter the refresh ladder for login failures', async () => {
