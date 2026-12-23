@@ -1,14 +1,11 @@
 import { PauseIcon, PlayIcon, SettingsIcon } from '@gedatou/cadenza-icons'
 import type { DataTableColumn } from '@gedatou/cadenza-ui'
-import { Button } from '@gedatou/cadenza-ui'
 import type { TFunction } from 'i18next'
 
 import { TenantStatusBadge } from '@/business/tenant/tenant-badges'
-import { PlayOnHover } from '@/components/icon-motion'
-import { stopRowActivation } from '@/components/table/stop-row-activation'
+import { RowActionButton } from '@/components/table/row-action-button'
 import type { TenantView } from '@/generated/api-types'
 import { formatDateTime } from '@/lib/datetime'
-import { cn } from '@/lib/utils'
 
 export type TenantColumnDef = DataTableColumn<TenantView>
 
@@ -28,47 +25,27 @@ function actionsColumn(t: TFunction, actions: TenantRowActions): TenantColumnDef
     cell: tenant => (
       <div className='flex items-center gap-0.5'>
         {actions.onManage ? (
-          <PlayOnHover>
-            <Button
-              aria-label={t('tenants.manage')}
-              onKeyDown={stopRowActivation}
-              onClick={event => {
-                event.stopPropagation()
-                actions.onManage?.(tenant)
-              }}
-              size='icon-sm'
-              variant='ghost'
-            >
-              <SettingsIcon className='size-4' />
-            </Button>
-          </PlayOnHover>
+          <RowActionButton
+            icon={<SettingsIcon className='size-4' />}
+            label={t('tenants.manage')}
+            onPress={() => actions.onManage?.(tenant)}
+          />
         ) : null}
         {actions.onToggleStatus ? (
-          <PlayOnHover>
-            <Button
-              aria-label={
-                tenant.status === 'active'
-                  ? t('tenants.suspend.action')
-                  : t('tenants.resume.action')
-              }
-              className={cn(
-                tenant.status === 'active' && 'text-destructive hover:text-destructive',
-              )}
-              onKeyDown={stopRowActivation}
-              onClick={event => {
-                event.stopPropagation()
-                actions.onToggleStatus?.(tenant)
-              }}
-              size='icon-sm'
-              variant='ghost'
-            >
-              {tenant.status === 'active' ? (
+          <RowActionButton
+            destructive={tenant.status === 'active'}
+            icon={
+              tenant.status === 'active' ? (
                 <PauseIcon className='size-4' />
               ) : (
                 <PlayIcon className='size-4' />
-              )}
-            </Button>
-          </PlayOnHover>
+              )
+            }
+            label={
+              tenant.status === 'active' ? t('tenants.suspend.action') : t('tenants.resume.action')
+            }
+            onPress={() => actions.onToggleStatus?.(tenant)}
+          />
         ) : null}
       </div>
     ),

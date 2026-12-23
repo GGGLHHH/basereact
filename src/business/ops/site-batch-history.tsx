@@ -1,18 +1,10 @@
 import type { DataTableColumn } from '@gedatou/cadenza-ui'
-import {
-  Badge,
-  Button,
-  DataTable,
-  DataTableEmpty,
-  DataTableError,
-  DataTableLoadingOverlay,
-  DataTableRetry,
-} from '@gedatou/cadenza-ui'
+import { Badge, Button, DataTableEmpty } from '@gedatou/cadenza-ui'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useSiteBatches } from '@/api/ops'
-import { AppDataPagination } from '@/components/table/app-data-pagination'
+import { PagedDataTable } from '@/components/table/paged-data-table'
 import { pagedTableState } from '@/components/table/pagination'
 import type { SiteBatchSummaryItem } from '@/generated/api-types'
 import { formatDateTime } from '@/lib/datetime'
@@ -39,7 +31,6 @@ export function SiteBatchHistory({
 }: SiteBatchHistoryProps) {
   const { t } = useTranslation('common')
   const batches = useSiteBatches({ page, size })
-  const state = pagedTableState(batches)
 
   const columns = useMemo<DataTableColumn<SiteBatchSummaryItem>[]>(
     () => [
@@ -96,30 +87,17 @@ export function SiteBatchHistory({
   )
 
   return (
-    <>
-      <DataTable
-        aria-label={t('ops.batch.history.tableLabel')}
-        columns={columns}
-        isError={state.isError}
-        isLoading={state.isLoading}
-        items={state.data}
-        onRetry={state.onRetry}
-      >
-        <DataTableEmpty>{t('ops.batch.history.empty')}</DataTableEmpty>
-        <DataTableLoadingOverlay>{t('loading.loading')}</DataTableLoadingOverlay>
-        <DataTableError>
-          {t('loading.failed')}
-          <DataTableRetry>{t('action.retry')}</DataTableRetry>
-        </DataTableError>
-      </DataTable>
-      <AppDataPagination
-        count={state.data.length}
-        limit={size}
-        page={page}
-        total={state.total}
-        onLimitChange={onSizeChange}
-        onPageChange={onPageChange}
-      />
-    </>
+    <PagedDataTable
+      {...pagedTableState(batches)}
+      aria-label={t('ops.batch.history.tableLabel')}
+      columns={columns}
+      limit={size}
+      maxHeight={480}
+      page={page}
+      onLimitChange={onSizeChange}
+      onPageChange={onPageChange}
+    >
+      <DataTableEmpty>{t('ops.batch.history.empty')}</DataTableEmpty>
+    </PagedDataTable>
   )
 }

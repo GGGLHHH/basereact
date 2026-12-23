@@ -79,7 +79,7 @@ export function RoleInfiniteSelect(props: RoleInfiniteSelectProps) {
     align = 'start',
     pageSize,
     commitOnClose = false,
-    searchPlaceholder = 'Search roles',
+    searchPlaceholder = t('users.picker.searchRoles'),
     slots,
   } = props
 

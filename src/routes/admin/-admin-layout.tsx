@@ -1,4 +1,4 @@
-import { Spinner } from '@gedatou/cadenza-ui'
+import { Spinner } from '@/components/spinner'
 
 export function AdminPending() {
   return (

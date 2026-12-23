@@ -1,12 +1,11 @@
 import { ShieldCheckIcon, Trash2Icon } from '@gedatou/cadenza-icons'
 import type { DataTableColumn } from '@gedatou/cadenza-ui'
-import { Avatar, AvatarFallback, AvatarImage, Button } from '@gedatou/cadenza-ui'
+import { Avatar, AvatarFallback, AvatarImage } from '@gedatou/cadenza-ui'
 import type { TFunction } from 'i18next'
 
 import { dash } from '@/business/common'
 import { MemberRoleBadges, MemberStatusBadge } from '@/business/member/member-badges'
-import { PlayOnHover } from '@/components/icon-motion'
-import { stopRowActivation } from '@/components/table/stop-row-activation'
+import { RowActionButton } from '@/components/table/row-action-button'
 import type { MemberView } from '@/generated/api-types'
 import { formatDateTime } from '@/lib/datetime'
 import { nameInitials } from '@/lib/display-name'
@@ -39,37 +38,19 @@ function actionsColumn(
       member.id === currentUserId || !(actions.canManage?.(member) ?? true) ? null : (
         <div className='flex items-center gap-0.5'>
           {actions.onEditRoles ? (
-            <PlayOnHover>
-              <Button
-                aria-label={t('members.editRoles.action')}
-                onKeyDown={stopRowActivation}
-                onClick={event => {
-                  event.stopPropagation()
-                  actions.onEditRoles?.(member)
-                }}
-                size='icon-sm'
-                variant='ghost'
-              >
-                <ShieldCheckIcon className='size-4' />
-              </Button>
-            </PlayOnHover>
+            <RowActionButton
+              icon={<ShieldCheckIcon className='size-4' />}
+              label={t('members.editRoles.action')}
+              onPress={() => actions.onEditRoles?.(member)}
+            />
           ) : null}
           {actions.onRemove ? (
-            <PlayOnHover>
-              <Button
-                aria-label={t('members.remove.action')}
-                className='text-destructive hover:text-destructive'
-                onKeyDown={stopRowActivation}
-                onClick={event => {
-                  event.stopPropagation()
-                  actions.onRemove?.(member)
-                }}
-                size='icon-sm'
-                variant='ghost'
-              >
-                <Trash2Icon className='size-4' />
-              </Button>
-            </PlayOnHover>
+            <RowActionButton
+              destructive
+              icon={<Trash2Icon className='size-4' />}
+              label={t('members.remove.action')}
+              onPress={() => actions.onRemove?.(member)}
+            />
           ) : null}
         </div>
       ),

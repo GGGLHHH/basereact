@@ -34,11 +34,13 @@ export function ProfilePage() {
       }
       // PUT 全量替换:空串按清空(→ null)提交,avatar_content_id 带当前选择。
       try {
-        await update.mutateAsync({
+        const saved = await update.mutateAsync({
           display_name: value.display_name.trim() || null,
           phone: value.phone.trim() || null,
           avatar_content_id: avatarContentId,
         })
+        // 存好后以服务端规整过的值为准,不然还算「有没保存的改动」。
+        form.reset({ display_name: saved.display_name ?? '', phone: saved.phone ?? '' })
         toast.success(t('profile.saved'))
       } catch (error) {
         toast.error(getErrorMessage(error))
@@ -88,10 +90,7 @@ export function ProfilePage() {
             </form.AppField>
             <Field>
               <form.AppForm>
-                <form.SubmitButton
-                  disabled={uploadAvatar.isPending}
-                  pendingLabel={t('action.saving')}
-                >
+                <form.SubmitButton disabled={uploadAvatar.isPending}>
                   {t('action.saveChanges')}
                 </form.SubmitButton>
               </form.AppForm>

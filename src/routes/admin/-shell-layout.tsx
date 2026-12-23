@@ -7,7 +7,6 @@ import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
-  Spinner,
 } from '@gedatou/cadenza-ui'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, Outlet, useMatches, useRouterState } from '@tanstack/react-router'
@@ -20,6 +19,7 @@ import { myPermissionsQueryOptions } from '@/api/auth'
 import { AppSidebar } from '@/components/app-sidebar'
 import { PlayOnHover } from '@/components/icon-motion'
 import { FlyoutMenuNode } from '@/components/menu-flyout'
+import { Spinner } from '@/components/spinner'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -94,6 +94,7 @@ function GroupCrumb({
 function CurrentPageBreadcrumb() {
   const matches = useMatches()
   const { t } = useTranslation('route')
+  const { t: tCommon } = useTranslation('common')
   const menu = useAdminMenu()
   const pathname = useRouterState({ select: state => state.location.pathname })
 
@@ -120,7 +121,7 @@ function CurrentPageBreadcrumb() {
   )
 
   return (
-    <Breadcrumb>
+    <Breadcrumb aria-label={tCommon('nav.breadcrumb')}>
       <BreadcrumbList>
         {crumbs.map((crumb, index) => {
           const isLast = index === crumbs.length - 1
@@ -193,6 +194,7 @@ function useTenantScopeKey(): string | undefined {
 }
 
 export function AdminShell() {
+  const { t } = useTranslation('common')
   const { me } = routeApi.useRouteContext()
   const tenantScopeKey = useTenantScopeKey()
   // 页面区按「账号 + 组织」区分:别的标签页换了账号但组织没变时,组织 key 不变,只靠它也得重新挂载,
@@ -209,7 +211,7 @@ export function AdminShell() {
       <SidebarInset className='min-h-0 min-w-0 overflow-hidden'>
         <header className='flex h-16 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12'>
           <div className='flex items-center gap-2 px-4'>
-            <SidebarTrigger className='-ml-1' />
+            <SidebarTrigger aria-label={t('nav.toggleSidebar')} className='-ml-1' />
             <Separator
               orientation='vertical'
               className='mr-2 data-[orientation=vertical]:h-4 data-vertical:self-center'

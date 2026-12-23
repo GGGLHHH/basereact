@@ -1,12 +1,10 @@
 import { EyeIcon, PencilIcon, Trash2Icon } from '@gedatou/cadenza-icons'
 import type { DataTableColumn } from '@gedatou/cadenza-ui'
-import { Button } from '@gedatou/cadenza-ui'
 import type { TFunction } from 'i18next'
 
 import { dash } from '@/business/common'
 import { RoleBadges, VerifiedBadge } from '@/business/user/user-badges'
-import { PlayOnHover } from '@/components/icon-motion'
-import { stopRowActivation } from '@/components/table/stop-row-activation'
+import { RowActionButton } from '@/components/table/row-action-button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import type { AdminUserView } from '@/generated/api-types'
 import { formatDateTime } from '@/lib/datetime'
@@ -40,53 +38,26 @@ function actionsColumn(t: TFunction, actions: UserRowActions): UserColumnDef {
       return (
         <div className='flex items-center gap-0.5'>
           {actions.onView ? (
-            <PlayOnHover>
-              <Button
-                aria-label={t('action.view')}
-                onKeyDown={stopRowActivation}
-                onClick={event => {
-                  event.stopPropagation()
-                  actions.onView?.(user)
-                }}
-                size='icon-sm'
-                variant='ghost'
-              >
-                <EyeIcon className='size-4' />
-              </Button>
-            </PlayOnHover>
+            <RowActionButton
+              icon={<EyeIcon className='size-4' />}
+              label={t('action.view')}
+              onPress={() => actions.onView?.(user)}
+            />
           ) : null}
           {actions.onEdit && manageable ? (
-            <PlayOnHover>
-              <Button
-                aria-label={t('action.edit')}
-                onKeyDown={stopRowActivation}
-                onClick={event => {
-                  event.stopPropagation()
-                  actions.onEdit?.(user)
-                }}
-                size='icon-sm'
-                variant='ghost'
-              >
-                <PencilIcon className='size-4' />
-              </Button>
-            </PlayOnHover>
+            <RowActionButton
+              icon={<PencilIcon className='size-4' />}
+              label={t('action.edit')}
+              onPress={() => actions.onEdit?.(user)}
+            />
           ) : null}
           {actions.onDelete && manageable ? (
-            <PlayOnHover>
-              <Button
-                aria-label={t('action.delete')}
-                className='text-destructive hover:text-destructive'
-                onKeyDown={stopRowActivation}
-                onClick={event => {
-                  event.stopPropagation()
-                  actions.onDelete?.(user)
-                }}
-                size='icon-sm'
-                variant='ghost'
-              >
-                <Trash2Icon className='size-4' />
-              </Button>
-            </PlayOnHover>
+            <RowActionButton
+              destructive
+              icon={<Trash2Icon className='size-4' />}
+              label={t('action.delete')}
+              onPress={() => actions.onDelete?.(user)}
+            />
           ) : null}
         </div>
       )

@@ -81,8 +81,9 @@
     "retry": "重试",
     "save": "保存",
     "saveChanges": "保存修改",
-    "saving": "保存中...",
-    "view": "查看"
+    "view": "查看",
+    "close": "关闭",
+    "clearSearch": "清除搜索"
   },
   "loading": {
     "empty": "暂无数据",
@@ -215,7 +216,11 @@
       "passwordMin": "密码至少 3 个字符",
       "usernameRequired": "用户名必填"
     },
-    "verified": "已验证"
+    "verified": "已验证",
+    "picker": {
+      "searchUsers": "按名字搜索用户",
+      "searchRoles": "搜索角色"
+    }
   },
   "widgets": {
     "columns": {
@@ -335,7 +340,10 @@
     "user": {
       "logout": "退出登录",
       "profile": "个人信息"
-    }
+    },
+    "toggleSidebar": "收起 / 展开侧边栏",
+    "breadcrumb": "面包屑",
+    "notifications": "通知"
   },
   "tenant": {
     "switcher": {
@@ -593,8 +601,6 @@
         "cloudflareVerified": "Cloudflare API Token 校验通过。"
       },
       "actions": {
-        "save": "保存",
-        "saving": "保存中…",
         "test": "测试连接",
         "testing": "测试中…"
       },
@@ -729,5 +735,15 @@
       }
     },
     "howTo": "如何获取"
+  },
+  "unsavedChanges": {
+    "title": "不保存就离开?",
+    "description": "还有没保存的改动,离开后会丢失。",
+    "stay": "继续编辑",
+    "leave": "离开"
+  },
+  "filters": {
+    "noMatch": "没有符合条件的",
+    "clear": "清除筛选"
   }
 }

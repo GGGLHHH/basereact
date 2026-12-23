@@ -150,9 +150,7 @@ function RenameTenantForm({ tenant }: { tenant: TenantView }) {
       </form.AppField>
       <Field className='justify-end' orientation='horizontal'>
         <form.AppForm>
-          <form.SubmitButton pendingLabel={t('action.saving')}>
-            {t('action.save')}
-          </form.SubmitButton>
+          <form.SubmitButton>{t('action.save')}</form.SubmitButton>
         </form.AppForm>
       </Field>
     </form>

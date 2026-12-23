@@ -1,9 +1,10 @@
-import { Button, Spinner } from '@gedatou/cadenza-ui'
+import { Button } from '@gedatou/cadenza-ui'
 import type { ChangeEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { Spinner } from '@/components/spinner'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { getErrorMessage } from '@/lib/api-client'
 import { nameInitials } from '@/lib/display-name'

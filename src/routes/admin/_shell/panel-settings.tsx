@@ -1,10 +1,12 @@
 import { PlugZapIcon } from '@gedatou/cadenza-icons'
 import { createFileRoute } from '@tanstack/react-router'
 
+import { withUnsavedFormsGuard } from '@/components/feedback/with-unsaved-forms-guard'
+
 import { PanelSettingsPage } from './-panel-settings-page'
 
 export const Route = createFileRoute('/admin/_shell/panel-settings')({
-  component: PanelSettingsPage,
+  component: withUnsavedFormsGuard(PanelSettingsPage),
   staticData: {
     titleKey: 'titles.adminPanelSettings',
     menuTitleKey: 'titles.adminPanelSettings',

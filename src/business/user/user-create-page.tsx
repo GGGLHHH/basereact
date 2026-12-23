@@ -1,13 +1,14 @@
 import { ChevronDownIcon } from '@gedatou/cadenza-icons'
 import { Badge, Button } from '@gedatou/cadenza-ui'
 import { useNavigate, useRouter } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { use, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { useCreateUser } from '@/api/users'
 import { RoleInfiniteSelect } from '@/business/role/select/role-infinite-select'
+import { DirtyFormsContext, useReportDirty } from '@/components/feedback/dirty-forms'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
 import { HostHoverIcon } from '@/components/icon-motion'
@@ -24,6 +25,9 @@ export function UserCreatePage() {
   // 角色改由 RoleInfiniteSelect 从目录选,提交角色 id(uuid)。onChange 同时给 items 供展示。
   const [roleIds, setRoleIds] = useState<string[]>([])
   const [roleItems, setRoleItems] = useState<RoleView[]>([])
+  // 角色不在表单里,改没改过自己报。
+  useReportDirty(roleIds.length > 0)
+  const keeper = use(DirtyFormsContext)
 
   const schema = useMemo(
     () =>
@@ -54,6 +58,7 @@ export function UserCreatePage() {
         toast.error(getErrorMessage(error))
         return
       }
+      keeper?.allowLeave?.()
       toast.success(t('users.create.success'))
       // cadenza-form 的提交管线不 catch(链尾是 void Promise…finally),
       // 导航失败会逃逸成无处理的 promise rejection —— 在这里收口。
@@ -138,9 +143,7 @@ export function UserCreatePage() {
                 {t('action.cancel')}
               </Button>
               <form.AppForm>
-                <form.SubmitButton pendingLabel={t('action.saving')}>
-                  {t('users.create.submit')}
-                </form.SubmitButton>
+                <form.SubmitButton>{t('users.create.submit')}</form.SubmitButton>
               </form.AppForm>
             </Field>
           </FieldGroup>

@@ -7,6 +7,7 @@ import {
 } from '@gedatou/cadenza-icons'
 import { useTheme } from 'next-themes'
 import type { CSSProperties } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { ToasterProps } from 'sonner'
 import { Toaster as Sonner } from 'sonner'
 
@@ -20,11 +21,13 @@ const STYLE: CSSProperties & Record<`--${string}`, string> = {
 }
 
 export function Toaster(props: ToasterProps) {
+  const { t } = useTranslation('common')
   const { theme = 'system' } = useTheme()
 
   return (
     <Sonner
       className='group'
+      containerAriaLabel={t('nav.notifications')}
       position='top-center'
       visibleToasts={5}
       duration={3000}

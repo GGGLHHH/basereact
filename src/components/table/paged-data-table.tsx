@@ -36,7 +36,8 @@ export function PagedDataTable<T>({
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 泛型上的剩余属性,TypeScript 算不出就是 DataTableProps<T>
         {...(table as DataTableProps<T>)}
         isError={isError}
-        isLoading={isLoading}
+        // 有数据、这一页却是空的:这一页的刚删完,后面的正在补上来。
+        isLoading={isLoading || (!isError && data.length === 0 && total > 0)}
         items={data}
         onRetry={onRetry}
       >

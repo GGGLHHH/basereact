@@ -12,13 +12,13 @@ import {
   ItemDescription,
   ItemGroup,
   ItemTitle,
-  Spinner,
 } from '@gedatou/cadenza-ui'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { useMyTenants, useSwitchTenant } from '@/api/auth'
+import { Spinner } from '@/components/spinner'
 import { getErrorMessage } from '@/lib/api-client'
 
 /**

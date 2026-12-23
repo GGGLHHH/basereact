@@ -1,19 +1,12 @@
 import { fieldErrors } from '@gedatou/cadenza-form'
-import {
-  Button,
-  Dialog,
-  DialogClose,
-  DialogFooter,
-  DialogHeader,
-  DialogPopup,
-  DialogTitle,
-} from '@gedatou/cadenza-ui'
+import { Button, DialogClose, DialogFooter, DialogHeader, DialogTitle } from '@gedatou/cadenza-ui'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { useAddMember } from '@/api/members'
+import { FormDialog } from '@/components/feedback/form-dialog'
 import { FieldGroup } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
 import { clearServerError } from '@/components/form/server-error'
@@ -35,15 +28,13 @@ interface AddMemberDialogProps {
 export function AddMemberDialog({ open, onOpenChange }: AddMemberDialogProps) {
   const { t } = useTranslation('common')
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup>
-        <DialogHeader>
-          <DialogTitle>{t('members.addDialog.title')}</DialogTitle>
-        </DialogHeader>
-        {/* 弹层关闭即卸载内容:每次打开都是一张新表单,不残留上次的输入和错误。 */}
-        <AddMemberForm onAdded={() => onOpenChange(false)} />
-      </DialogPopup>
-    </Dialog>
+    <FormDialog open={open} onOpenChange={onOpenChange}>
+      <DialogHeader>
+        <DialogTitle>{t('members.addDialog.title')}</DialogTitle>
+      </DialogHeader>
+      {/* 弹层关闭即卸载内容:每次打开都是一张新表单,不残留上次的输入和错误。 */}
+      <AddMemberForm onAdded={() => onOpenChange(false)} />
+    </FormDialog>
   )
 }
 
@@ -115,9 +106,7 @@ function AddMemberForm({ onAdded }: { onAdded: () => void }) {
       <DialogFooter>
         <DialogClose render={<Button variant='outline' />}>{t('action.cancel')}</DialogClose>
         <form.AppForm>
-          <form.SubmitButton pendingLabel={t('action.saving')}>
-            {t('members.addDialog.submit')}
-          </form.SubmitButton>
+          <form.SubmitButton>{t('members.addDialog.submit')}</form.SubmitButton>
         </form.AppForm>
       </DialogFooter>
     </form>

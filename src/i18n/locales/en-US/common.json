@@ -81,8 +81,9 @@
     "retry": "Retry",
     "save": "Save",
     "saveChanges": "Save changes",
-    "saving": "Saving...",
-    "view": "View"
+    "view": "View",
+    "close": "Close",
+    "clearSearch": "Clear search"
   },
   "loading": {
     "empty": "No data",
@@ -215,7 +216,11 @@
       "passwordMin": "Password must be at least 3 characters",
       "usernameRequired": "Username is required"
     },
-    "verified": "Verified"
+    "verified": "Verified",
+    "picker": {
+      "searchUsers": "Search user by name",
+      "searchRoles": "Search roles"
+    }
   },
   "widgets": {
     "columns": {
@@ -335,7 +340,10 @@
     "user": {
       "logout": "Log out",
       "profile": "Profile"
-    }
+    },
+    "toggleSidebar": "Toggle sidebar",
+    "breadcrumb": "Breadcrumb",
+    "notifications": "Notifications"
   },
   "tenant": {
     "switcher": {
@@ -593,8 +601,6 @@
         "cloudflareVerified": "The Cloudflare API token is valid."
       },
       "actions": {
-        "save": "Save",
-        "saving": "Saving…",
         "test": "Test connection",
         "testing": "Testing…"
       },
@@ -729,5 +735,15 @@
       }
     },
     "howTo": "How to get one"
+  },
+  "unsavedChanges": {
+    "title": "Leave without saving?",
+    "description": "You have unsaved changes. They are lost if you leave.",
+    "stay": "Keep editing",
+    "leave": "Leave"
+  },
+  "filters": {
+    "noMatch": "Nothing matches",
+    "clear": "Clear filters"
   }
 }

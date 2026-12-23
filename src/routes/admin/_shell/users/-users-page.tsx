@@ -1,10 +1,9 @@
-import { ChevronDownIcon, PlusIcon } from '@gedatou/cadenza-icons'
+import { PlusIcon } from '@gedatou/cadenza-icons'
 import {
   Button,
   InfiniteSelectClear,
   InfiniteSelectClose,
   InfiniteSelectFooter,
-  SearchField,
 } from '@gedatou/cadenza-ui'
 import { getRouteApi } from '@tanstack/react-router'
 import { useCallback, useMemo, useState } from 'react'
@@ -20,14 +19,16 @@ import {
 } from '@/business/user/roles'
 import { USER_SORT_FIELDS } from '@/business/user/sort'
 import { UserTable } from '@/business/user/table'
-import { HostHoverIcon, PlayOnHover } from '@/components/icon-motion'
+import { PlayOnHover } from '@/components/icon-motion'
+import { PickerTrigger } from '@/components/select/picker-trigger'
+import { ListToolbar } from '@/components/table/list-toolbar'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
 import { sortChangeHandler, toSortDescriptor } from '@/components/table/sorting'
 import { Separator } from '@/components/ui/separator'
+import { UrlSearchField } from '@/components/url-search-field'
 import type { AdminUserView, RoleView } from '@/generated/api-types'
 import { defined } from '@/lib/defined'
 import { useMyPermissions } from '@/lib/use-access-policy'
-import { cn } from '@/lib/utils'
 
 // 组件与路由定义分文件:路由文件只导出 Route(单一导出才吃得到代码分割 / fast refresh),
 // 组件这边按 id 取路由 API,免回头 import Route 造成循环依赖。
@@ -71,60 +72,60 @@ export function UsersPage() {
 
   return (
     <>
-      <div className='flex items-center justify-between gap-2'>
-        <div className='flex items-center gap-2'>
-          <SearchField
-            className='max-w-xs'
-            placeholder={t('users.searchPlaceholder')}
-            {...defined({ defaultValue: q })}
-            // q 变即回第 1 页;SearchField 已归一化(trim 后空串 → undefined)。
-            onQueryValueChange={next => update({ page: 1, q: next })}
-          />
-          <RoleInfiniteSelect
-            commitOnClose
-            options={roleFilterOptions}
-            selectionMode='multiple'
-            value={role ?? []}
-            // 候选的 id 就是角色名(固定闭集)→ 直接存名字。
-            onValueChange={items => {
-              const picked = items.map(r => r.name)
-              update({ page: 1, role: picked.length > 0 ? picked : undefined })
-            }}
-            slots={
-              <InfiniteSelectFooter>
-                <InfiniteSelectClear>{t('action.clear')}</InfiniteSelectClear>
-                <Separator orientation='vertical' />
-                <InfiniteSelectClose>{t('action.confirm')}</InfiniteSelectClose>
-              </InfiniteSelectFooter>
-            }
-          >
-            <Button className='justify-between gap-2' type='button' variant='outline'>
-              <span className={cn('truncate', roleCount === 0 && 'text-muted-foreground')}>
-                {roleCount === 0
-                  ? t('users.filterRoles')
-                  : `${t('users.filterRoles')} (${roleCount})`}
-              </span>
-              <HostHoverIcon className='size-4 shrink-0 opacity-50' icon={ChevronDownIcon} />
+      <ListToolbar
+        actions={
+          <PlayOnHover>
+            <Button
+              onClick={() => {
+                void navigate({ to: '/admin/users/new' })
+              }}
+            >
+              <PlusIcon className='size-4' />
+              {t('users.new')}
             </Button>
-          </RoleInfiniteSelect>
-        </div>
-        <PlayOnHover>
-          <Button
-            onClick={() => {
-              void navigate({ to: '/admin/users/new' })
-            }}
-          >
-            <PlusIcon className='size-4' />
-            {t('users.new')}
-          </Button>
-        </PlayOnHover>
-      </div>
+          </PlayOnHover>
+        }
+      >
+        <UrlSearchField
+          aria-label={t('users.searchPlaceholder')}
+          className='flex-none inline-64'
+          placeholder={t('users.searchPlaceholder')}
+          value={q}
+          // q 变即回第 1 页;提交的值已归一化(trim 后空串 → undefined)。
+          onCommit={next => update({ page: 1, q: next })}
+        />
+        <RoleInfiniteSelect
+          commitOnClose
+          options={roleFilterOptions}
+          selectionMode='multiple'
+          value={role ?? []}
+          // 候选的 id 就是角色名(固定闭集)→ 直接存名字。
+          onValueChange={items => {
+            const picked = items.map(r => r.name)
+            update({ page: 1, role: picked.length > 0 ? picked : undefined })
+          }}
+          slots={
+            <InfiniteSelectFooter>
+              <InfiniteSelectClear>{t('action.clear')}</InfiniteSelectClear>
+              <Separator orientation='vertical' />
+              <InfiniteSelectClose>{t('action.confirm')}</InfiniteSelectClose>
+            </InfiniteSelectFooter>
+          }
+        >
+          <PickerTrigger
+            label={roleCount === 0 ? undefined : `${t('users.filterRoles')} (${roleCount})`}
+            placeholder={t('users.filterRoles')}
+          />
+        </RoleInfiniteSelect>
+      </ListToolbar>
       <UserTable
         {...pagedTableState(users)}
         {...pageHandlers(update)}
         limit={size}
         page={page}
         canManage={canManage}
+        filtered={q !== undefined || role !== undefined}
+        onClearFilters={() => update({ page: 1, q: undefined, role: undefined })}
         onDelete={setDeleteTarget}
         onEdit={user => {
           void navigate({ params: { userId: user.id }, to: '/admin/users/$userId/edit' })

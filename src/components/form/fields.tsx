@@ -10,9 +10,11 @@ import {
   SelectValue,
 } from '@gedatou/cadenza-ui'
 import type { ComponentProps, ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { use, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { DirtyFormsContext } from '@/components/feedback/dirty-forms'
+import { ReportDirty } from '@/components/feedback/report-dirty'
 import { Field, FieldError, FieldLabel } from '@/components/field'
 import { PlayOnHover } from '@/components/icon-motion'
 import { useHydrated } from '@/hooks/use-hydrated'
@@ -67,7 +69,10 @@ interface SelectFieldProps
 }
 
 interface SubmitButtonProps extends ComponentProps<typeof Button> {
+  /** 没改过就点不动。弹窗(FormDialog)、包了 UnsavedFormsGuard 的页面里默认是;默认值就能交的传 false。 */
+  needsChange?: boolean
   pending?: boolean
+  /** 提交中换成的字;不给就是转圈。 */
   pendingLabel?: ReactNode
 }
 
@@ -249,27 +254,41 @@ export function SelectField({
 export function SubmitButton({
   children,
   disabled,
+  needsChange,
   pending,
   pendingLabel,
   ...props
 }: SubmitButtonProps) {
   const form = useFormContext()
+  const guarded = use(DirtyFormsContext) !== null
   // SSR 出来的页面在脚本接管之前就能点:那时 onSubmit 还没挂上,点下去是浏览器的原生表单提交
   // (GET,字段值进地址栏 —— 登录表单的话就是密码)。水合完成前按钮保持禁用,回车提交也一并挡住。
   const hydrated = useHydrated()
 
   return (
-    <form.Subscribe selector={state => state.isSubmitting}>
-      {isSubmitting => (
-        <Button
-          // base-ui Button defaults native buttons to type='button'; a submit
-          // button must opt back in or clicks won't submit the form.
-          type='submit'
-          {...props}
-          disabled={disabled || pending || isSubmitting || !hydrated}
-        >
-          {(pending || isSubmitting) && hasNode(pendingLabel) ? pendingLabel : children}
-        </Button>
+    <form.Subscribe
+      selector={state => ({ isSubmitting: state.isSubmitting, unchanged: state.isDefaultValue })}
+    >
+      {({ isSubmitting, unchanged }) => (
+        <>
+          <ReportDirty dirty={!unchanged} />
+          <Button
+            // base-ui Button defaults native buttons to type='button'; a submit
+            // button must opt back in or clicks won't submit the form.
+            type='submit'
+            {...props}
+            disabled={
+              disabled ||
+              pending ||
+              isSubmitting ||
+              !hydrated ||
+              ((needsChange ?? guarded) && unchanged)
+            }
+            pending={(pending || isSubmitting) && !hasNode(pendingLabel)}
+          >
+            {(pending || isSubmitting) && hasNode(pendingLabel) ? pendingLabel : children}
+          </Button>
+        </>
       )}
     </form.Subscribe>
   )
