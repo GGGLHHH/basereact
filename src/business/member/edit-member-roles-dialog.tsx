@@ -1,18 +1,11 @@
 import { fieldErrors } from '@gedatou/cadenza-form'
-import {
-  Button,
-  Dialog,
-  DialogClose,
-  DialogFooter,
-  DialogHeader,
-  DialogPopup,
-  DialogTitle,
-} from '@gedatou/cadenza-ui'
+import { Button, DialogClose, DialogFooter, DialogHeader, DialogTitle } from '@gedatou/cadenza-ui'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { FormDialog } from '@/components/feedback/form-dialog'
 import { formProps, useAppForm } from '@/components/form'
 import type { MemberView, TenantRoleName } from '@/generated/api-types'
 import { useOpenSnapshot } from '@/hooks/use-open-snapshot'
@@ -46,24 +39,22 @@ export function EditMemberRolesDialog({
   const member = useOpenSnapshot(open, memberProp)
   const name = member ? (member.display_name ?? '') || member.username : ''
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup>
-        <DialogHeader>
-          <DialogTitle className='wrap-anywhere'>
-            {t('members.editRoles.title', { name })}
-          </DialogTitle>
-        </DialogHeader>
-        {member ? (
-          <EditMemberRolesForm
-            // 换人即重挂载:表单只在挂载时取 defaultValues。
-            key={member.id}
-            initialRoles={member.roles}
-            onSaved={() => onOpenChange(false)}
-            onSubmit={onSubmit}
-          />
-        ) : null}
-      </DialogPopup>
-    </Dialog>
+    <FormDialog open={open} onOpenChange={onOpenChange}>
+      <DialogHeader>
+        <DialogTitle className='wrap-anywhere'>
+          {t('members.editRoles.title', { name })}
+        </DialogTitle>
+      </DialogHeader>
+      {member ? (
+        <EditMemberRolesForm
+          // 换人即重挂载:表单只在挂载时取 defaultValues。
+          key={member.id}
+          initialRoles={member.roles}
+          onSaved={() => onOpenChange(false)}
+          onSubmit={onSubmit}
+        />
+      ) : null}
+    </FormDialog>
   )
 }
 
@@ -108,9 +99,7 @@ function EditMemberRolesForm({
       <DialogFooter>
         <DialogClose render={<Button variant='outline' />}>{t('action.cancel')}</DialogClose>
         <form.AppForm>
-          <form.SubmitButton pendingLabel={t('action.saving')}>
-            {t('action.save')}
-          </form.SubmitButton>
+          <form.SubmitButton>{t('action.save')}</form.SubmitButton>
         </form.AppForm>
       </DialogFooter>
     </form>

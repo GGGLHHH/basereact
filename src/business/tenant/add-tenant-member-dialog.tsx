@@ -1,13 +1,10 @@
 import { fieldErrors } from '@gedatou/cadenza-form'
-import { ChevronDownIcon } from '@gedatou/cadenza-icons'
 import {
   Badge,
   Button,
-  Dialog,
   DialogClose,
   DialogFooter,
   DialogHeader,
-  DialogPopup,
   DialogTitle,
   FieldDescription,
 } from '@gedatou/cadenza-ui'
@@ -21,12 +18,12 @@ import { tenantRolesSchema } from '@/business/member/member-form-schema'
 import { TenantRoleCheckboxes } from '@/business/member/tenant-role-checkboxes'
 import { sortTenantRoles } from '@/business/member/tenant-roles'
 import { UserInfiniteSelect } from '@/business/user/select/user-infinite-select'
+import { FormDialog } from '@/components/feedback/form-dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
-import { HostHoverIcon } from '@/components/icon-motion'
+import { PickerTrigger } from '@/components/select/picker-trigger'
 import type { AdminUserView, TenantRoleName } from '@/generated/api-types'
 import { getErrorMessage } from '@/lib/api-client'
-import { cn } from '@/lib/utils'
 
 /** 平台管理员在这里多半是给新租户指定第一个管理员,角色默认勾「管理员」。 */
 const DEFAULT_ROLES: TenantRoleName[] = ['admin']
@@ -51,14 +48,12 @@ export function AddTenantMemberDialog({
 }: AddTenantMemberDialogProps) {
   const { t } = useTranslation('common')
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup>
-        <DialogHeader>
-          <DialogTitle>{t('tenants.detail.addMember')}</DialogTitle>
-        </DialogHeader>
-        <AddTenantMemberForm onSaved={() => onOpenChange(false)} tenantId={tenantId} />
-      </DialogPopup>
-    </Dialog>
+    <FormDialog open={open} onOpenChange={onOpenChange}>
+      <DialogHeader>
+        <DialogTitle>{t('tenants.detail.addMember')}</DialogTitle>
+      </DialogHeader>
+      <AddTenantMemberForm onSaved={() => onOpenChange(false)} tenantId={tenantId} />
+    </FormDialog>
   )
 }
 
@@ -156,23 +151,20 @@ function AddTenantMemberForm({ tenantId, onSaved }: { tenantId: string; onSaved:
                   }}
                   value={field.state.value}
                 >
-                  <Button
+                  <PickerTrigger
                     aria-describedby={errorId}
                     aria-invalid={invalid}
-                    className='w-full justify-between'
+                    className='w-full'
                     id={accountTriggerId}
-                    type='button'
-                    variant='outline'
-                  >
-                    <span className={cn('truncate', picked === null && 'text-muted-foreground')}>
-                      {picked === null
-                        ? t('tenants.detail.accountPlaceholder')
+                    label={
+                      picked === null
+                        ? undefined
                         : (picked.display_name ?? '') === ''
                           ? picked.username
-                          : `${picked.display_name ?? ''} (@${picked.username})`}
-                    </span>
-                    <HostHoverIcon className='size-4 shrink-0 opacity-50' icon={ChevronDownIcon} />
-                  </Button>
+                          : `${picked.display_name ?? ''} (@${picked.username})`
+                    }
+                    placeholder={t('tenants.detail.accountPlaceholder')}
+                  />
                 </UserInfiniteSelect>
                 {membership === 'unknown' ? (
                   <FieldDescription>{t('tenants.detail.replacesRoles')}</FieldDescription>
@@ -196,7 +188,7 @@ function AddTenantMemberForm({ tenantId, onSaved }: { tenantId: string; onSaved:
       <DialogFooter>
         <DialogClose render={<Button variant='outline' />}>{t('action.cancel')}</DialogClose>
         <form.AppForm>
-          <form.SubmitButton disabled={membership === 'checking'} pendingLabel={t('action.saving')}>
+          <form.SubmitButton disabled={membership === 'checking'}>
             {t('action.save')}
           </form.SubmitButton>
         </form.AppForm>

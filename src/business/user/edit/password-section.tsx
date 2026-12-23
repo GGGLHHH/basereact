@@ -51,9 +51,7 @@ export function PasswordSection({ userId }: { userId: string }) {
           </form.AppField>
           <Field className='justify-end' orientation='horizontal'>
             <form.AppForm>
-              <form.SubmitButton pendingLabel={t('action.saving')}>
-                {t('users.edit.passwordButton')}
-              </form.SubmitButton>
+              <form.SubmitButton>{t('users.edit.passwordButton')}</form.SubmitButton>
             </form.AppForm>
           </Field>
         </FieldGroup>

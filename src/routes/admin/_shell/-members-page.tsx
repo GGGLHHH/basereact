@@ -1,5 +1,5 @@
 import { UserPlusIcon } from '@gedatou/cadenza-icons'
-import { Button, SearchField } from '@gedatou/cadenza-ui'
+import { Button } from '@gedatou/cadenza-ui'
 import { getRouteApi } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,8 +12,10 @@ import { MEMBER_SORTABLE_COLUMNS } from '@/business/member/sort'
 import { MemberTable } from '@/business/member/table'
 import { canManageMember } from '@/business/user/roles'
 import { PlayOnHover } from '@/components/icon-motion'
+import { ListToolbar } from '@/components/table/list-toolbar'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
 import { sortChangeHandler, toSortDescriptor } from '@/components/table/sorting'
+import { UrlSearchField } from '@/components/url-search-field'
 import type { MemberView } from '@/generated/api-types'
 import { defined } from '@/lib/defined'
 import { useMyPermissions, usePolicyGranted } from '@/lib/use-access-policy'
@@ -55,28 +57,34 @@ export function MembersPage() {
 
   return (
     <>
-      <div className='flex items-center justify-between gap-2'>
-        <SearchField
-          className='max-w-xs'
-          {...defined({ defaultValue: q })}
+      <ListToolbar
+        actions={
+          canAdd ? (
+            <PlayOnHover>
+              <Button onClick={() => setAddOpen(true)}>
+                <UserPlusIcon className='size-4' />
+                {t('members.add')}
+              </Button>
+            </PlayOnHover>
+          ) : null
+        }
+      >
+        <UrlSearchField
+          aria-label={t('members.searchPlaceholder')}
+          className='flex-none inline-64'
           placeholder={t('members.searchPlaceholder')}
-          // q 变即回第 1 页;SearchField 已归一化(trim 后空串 → undefined)。
-          onQueryValueChange={next => update({ page: 1, q: next })}
+          value={q}
+          // q 变即回第 1 页;提交的值已归一化(trim 后空串 → undefined)。
+          onCommit={next => update({ page: 1, q: next })}
         />
-        {canAdd ? (
-          <PlayOnHover>
-            <Button onClick={() => setAddOpen(true)}>
-              <UserPlusIcon className='size-4' />
-              {t('members.add')}
-            </Button>
-          </PlayOnHover>
-        ) : null}
-      </div>
+      </ListToolbar>
       <MemberTable
         {...pagedTableState(members)}
         {...pageHandlers(update)}
         canManage={canManage}
         currentUserId={currentUserId}
+        filtered={q !== undefined}
+        onClearFilters={() => update({ page: 1, q: undefined })}
         limit={size}
         page={page}
         onEditRoles={canSetRoles ? setRolesTarget : undefined}

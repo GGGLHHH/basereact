@@ -1,12 +1,4 @@
 import { ClockIcon } from '@gedatou/cadenza-icons'
-import {
-  SearchField,
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from '@gedatou/cadenza-ui'
 import { getRouteApi } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,7 +6,10 @@ import { useTranslation } from 'react-i18next'
 import { useAuthEventsList, useAuthEventsPage, useAuthEventsStats } from '@/api/auth-events'
 import { AuthEventTable } from '@/business/auth-log/table'
 import type { AuthOutcome } from '@/business/auth-log/types'
+import { FilterSelect } from '@/components/select/filter-select'
+import { ListToolbar } from '@/components/table/list-toolbar'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
+import { UrlSearchField } from '@/components/url-search-field'
 
 import { ActivityChart } from './-auth-log/activity-chart'
 import { Breakdowns } from './-auth-log/breakdowns'
@@ -55,12 +50,12 @@ export function AuthLogPage() {
 
   // 事件表:**服务端**过滤(`q` 联合模糊搜 actor/identifier/ip + `outcome` 状态)+ offset 分页 + total
   // ——全历史检索,取代对近期流的内存过滤。page/size 进 URL search(同 users 路由);q/outcome 本地态
-  // (不进 URL),`q` 由 SearchField 去抖后回填。表纯展示,数据由这层注入。
+  // (不进 URL),`q` 由搜索框去抖后回填。表纯展示,数据由这层注入。
   const search = routeApi.useSearch()
   const { page, size } = search
   const navigate = routeApi.useNavigate()
   const [outcome, setOutcome] = useState<'all' | AuthOutcome>('all')
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState<string>()
   const outcomeItems: { value: 'all' | AuthOutcome; label: string }[] = [
     { value: 'all', label: t('authLog.table.allOutcomes') },
     { value: 'success', label: t('authLog.chart.success') },
@@ -72,7 +67,7 @@ export function AuthLogPage() {
   const update = (patch: Partial<typeof search>) =>
     void navigate({ resetScroll: false, search: prev => ({ ...prev, ...patch }) })
 
-  const table = useAuthEventsPage({ page, size, q, outcome })
+  const table = useAuthEventsPage({ page, size, q: q ?? '', outcome })
   const pageRows = useMemo(() => (table.data?.items ?? []).map(toAuthEvent), [table.data])
 
   return (
@@ -115,48 +110,40 @@ export function AuthLogPage() {
       </div>
 
       <div className='flex flex-col gap-3'>
-        <div className='flex flex-wrap items-center justify-between gap-3'>
-          <h2 className='text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase'>
-            {t('authLog.table.title')}
-          </h2>
-          <div className='flex items-center gap-2'>
-            <SearchField
-              onQueryValueChange={v => {
-                setQ(v ?? '')
-                update({ page: 1 })
-              }}
-              placeholder={t('authLog.table.search')}
-              className='w-44'
-            />
-            <Select
-              // SelectValue 不读选项列表,只从 items 映射里取显示文字;不给就直接打印原始值(all)。
-              items={outcomeItems}
-              value={outcome}
-              onValueChange={v => {
-                // cadenza 的 onValueChange 第二参是 eventDetails(cancel 协议),这里用不到。
-                // 单选清空时它给的是 null 而非空串 —— 本 Select 没有清除键,不会走到。
-                if (v === null) return
-                setOutcome(v)
-                update({ page: 1 })
-              }}
-            >
-              <SelectTrigger size='sm' className='w-32'>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectPopup>
-                {outcomeItems.map(item => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-          </div>
-        </div>
+        <h2 className='text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase'>
+          {t('authLog.table.title')}
+        </h2>
+        <ListToolbar>
+          <UrlSearchField
+            aria-label={t('authLog.table.search')}
+            className='flex-none inline-64'
+            placeholder={t('authLog.table.search')}
+            value={q}
+            onCommit={next => {
+              setQ(next)
+              update({ page: 1 })
+            }}
+          />
+          <FilterSelect
+            items={outcomeItems}
+            label={t('authLog.table.allOutcomes')}
+            value={outcome}
+            onChange={next => {
+              setOutcome(next)
+              update({ page: 1 })
+            }}
+          />
+        </ListToolbar>
         <AuthEventTable
           {...pagedTableState(table)}
           {...pageHandlers(update)}
           data={pageRows}
+          filtered={q !== undefined || outcome !== 'all'}
+          onClearFilters={() => {
+            setQ(undefined)
+            setOutcome('all')
+            update({ page: 1 })
+          }}
           limit={size}
           page={page}
         />

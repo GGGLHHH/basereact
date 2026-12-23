@@ -1,18 +1,11 @@
-import {
-  Button,
-  Dialog,
-  DialogClose,
-  DialogFooter,
-  DialogHeader,
-  DialogPopup,
-  DialogTitle,
-} from '@gedatou/cadenza-ui'
+import { Button, DialogClose, DialogFooter, DialogHeader, DialogTitle } from '@gedatou/cadenza-ui'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { useCreateTenant } from '@/api/tenants'
+import { FormDialog } from '@/components/feedback/form-dialog'
 import { FieldGroup } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
 import { clearServerError } from '@/components/form/server-error'
@@ -32,19 +25,17 @@ interface CreateTenantDialogProps {
 export function CreateTenantDialog({ open, onOpenChange, onCreated }: CreateTenantDialogProps) {
   const { t } = useTranslation('common')
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogPopup>
-        <DialogHeader>
-          <DialogTitle>{t('tenants.create.title')}</DialogTitle>
-        </DialogHeader>
-        <CreateTenantForm
-          onCreated={tenant => {
-            onOpenChange(false)
-            onCreated?.(tenant)
-          }}
-        />
-      </DialogPopup>
-    </Dialog>
+    <FormDialog open={open} onOpenChange={onOpenChange}>
+      <DialogHeader>
+        <DialogTitle>{t('tenants.create.title')}</DialogTitle>
+      </DialogHeader>
+      <CreateTenantForm
+        onCreated={tenant => {
+          onOpenChange(false)
+          onCreated?.(tenant)
+        }}
+      />
+    </FormDialog>
   )
 }
 
@@ -124,9 +115,7 @@ function CreateTenantForm({ onCreated }: { onCreated: (tenant: TenantView) => vo
       <DialogFooter>
         <DialogClose render={<Button variant='outline' />}>{t('action.cancel')}</DialogClose>
         <form.AppForm>
-          <form.SubmitButton pendingLabel={t('action.saving')}>
-            {t('tenants.create.submit')}
-          </form.SubmitButton>
+          <form.SubmitButton>{t('tenants.create.submit')}</form.SubmitButton>
         </form.AppForm>
       </DialogFooter>
     </form>

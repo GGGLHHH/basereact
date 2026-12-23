@@ -1,5 +1,5 @@
 import { ChevronDownIcon } from '@gedatou/cadenza-icons'
-import { Badge, Button, Spinner } from '@gedatou/cadenza-ui'
+import { Badge, Button } from '@gedatou/cadenza-ui'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -7,7 +7,9 @@ import { toast } from 'sonner'
 import { useRoles } from '@/api/roles'
 import { useSetUserRoles } from '@/api/users'
 import { RoleInfiniteSelect } from '@/business/role/select/role-infinite-select'
+import { useReportDirty } from '@/components/feedback/dirty-forms'
 import { HostHoverIcon } from '@/components/icon-motion'
+import { Spinner } from '@/components/spinner'
 import type { AdminUserView, RoleView } from '@/generated/api-types'
 import { getErrorMessage } from '@/lib/api-client'
 
@@ -63,6 +65,9 @@ function RolesEditor({ user, catalog }: { user: AdminUserView; catalog: RoleView
   )
 
   const [selectedIds, setSelectedIds] = useState<string[]>(initialIds)
+  const changed =
+    selectedIds.length !== initialIds.length || selectedIds.some(id => !initialIds.includes(id))
+  useReportDirty(changed)
 
   async function save() {
     try {
@@ -98,7 +103,8 @@ function RolesEditor({ user, catalog }: { user: AdminUserView; catalog: RoleView
       </RoleInfiniteSelect>
       <div className='flex justify-end'>
         <Button
-          disabled={setRoles.isPending}
+          disabled={!changed}
+          pending={setRoles.isPending}
           onClick={() => {
             void save()
           }}

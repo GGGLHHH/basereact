@@ -9,6 +9,7 @@ import { CreateTenantDialog } from '@/business/tenant/create-tenant-dialog'
 import { TenantTable } from '@/business/tenant/table'
 import { TenantStatusDialog } from '@/business/tenant/tenant-status-dialog'
 import { PlayOnHover } from '@/components/icon-motion'
+import { ListToolbar } from '@/components/table/list-toolbar'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
 import type { TenantView } from '@/generated/api-types'
 
@@ -33,14 +34,16 @@ export function TenantsPage() {
 
   return (
     <>
-      <div className='flex items-center justify-end gap-2'>
-        <PlayOnHover>
-          <Button onClick={() => setCreateOpen(true)}>
-            <PlusIcon className='size-4' />
-            {t('tenants.new')}
-          </Button>
-        </PlayOnHover>
-      </div>
+      <ListToolbar
+        actions={
+          <PlayOnHover>
+            <Button onClick={() => setCreateOpen(true)}>
+              <PlusIcon className='size-4' />
+              {t('tenants.new')}
+            </Button>
+          </PlayOnHover>
+        }
+      />
       <TenantTable
         {...pagedTableState(tenants)}
         {...pageHandlers(update)}

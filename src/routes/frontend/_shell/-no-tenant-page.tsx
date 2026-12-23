@@ -1,8 +1,9 @@
-import { LinkButton, Spinner } from '@gedatou/cadenza-ui'
+import { LinkButton } from '@gedatou/cadenza-ui'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { NoTenantView } from '@/components/no-tenant-state'
+import { Spinner } from '@/components/spinner'
 
 export function NoTenantPending() {
   return (

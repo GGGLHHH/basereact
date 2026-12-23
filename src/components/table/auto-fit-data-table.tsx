@@ -2,6 +2,7 @@ import type { DataTableProps } from '@gedatou/cadenza-ui'
 import { DataTable } from '@gedatou/cadenza-ui'
 import { useRef } from 'react'
 
+import { withColumnDefaults } from './column-defaults'
 import { TABLE_HEADER_HEIGHT, TABLE_ROW_HEIGHT, useAutoFitHeight } from './use-auto-fit-height'
 
 // 首帧尚未量出高度时的兜底,与迁移前 data-table.tsx 的兜底同值。
@@ -19,14 +20,18 @@ const FALLBACK_MAX_HEIGHT = TABLE_HEADER_HEIGHT + TABLE_ROW_HEIGHT * 10
  * 浏览器的页面内查找与全选够到所有行。需要固定行高的场景(如 auth-event-table 那种按
  * `行高 × limit` 反推 maxHeight 的)自己显式传 `virtualized` + `rowHeight`。
  */
-export function AutoFitDataTable<T>({ maxHeight, ...props }: DataTableProps<T>) {
+export function AutoFitDataTable<T>({ columns, maxHeight, ...props }: DataTableProps<T>) {
   const containerRef = useRef<HTMLDivElement>(null)
   const autoFitHeight = useAutoFitHeight(containerRef, maxHeight === undefined)
 
   return (
     // min-h-0:祖先常是 flex 容器,不给这条最小高度会被内容撑开,量出来的剩余空间恒为负。
     <div ref={containerRef} className='min-h-0'>
-      <DataTable {...props} maxHeight={maxHeight ?? autoFitHeight ?? FALLBACK_MAX_HEIGHT} />
+      <DataTable
+        {...props}
+        columns={withColumnDefaults(columns)}
+        maxHeight={maxHeight ?? autoFitHeight ?? FALLBACK_MAX_HEIGHT}
+      />
     </div>
   )
 }

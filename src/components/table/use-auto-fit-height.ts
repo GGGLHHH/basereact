@@ -57,7 +57,8 @@ function measureReservedAfter(start: HTMLElement, end: HTMLElement): number {
     const idx = children.indexOf(cur)
     if (idx === -1) break
 
-    let prevBottom = cur.getBoundingClientRect().bottom
+    const curRect = cur.getBoundingClientRect()
+    let prevBottom = curRect.bottom
     for (const sibling of children.slice(idx + 1)) {
       const sStyle = window.getComputedStyle(sibling)
       if (
@@ -68,6 +69,8 @@ function measureReservedAfter(start: HTMLElement, end: HTMLElement): number {
         continue
       }
       const sRect = sibling.getBoundingClientRect()
+      // 并排在旁边的(左右两栏)不占下面的高度。
+      if (curRect.width > 0 && sRect.left >= curRect.right) continue
       const gap = sRect.top - prevBottom
       if (gap > 0) reserved += gap
       reserved += sRect.height

@@ -15,19 +15,27 @@ import { toast } from 'sonner'
 
 import { getErrorMessage } from '@/lib/api-client'
 
-interface ConfirmDialogProps {
+interface ConfirmDialogProps<T> {
   /** 说明下面的补充内容(如醒目的后果提示)。 */
   children?: ReactNode
+  /** 默认「取消」。 */
+  cancelLabel?: ReactNode
   confirmLabel: ReactNode
   /** 后果,一句话;标题已经说清楚的不给。 */
   description?: ReactNode
   open: boolean
-  successMessage: string
+  /** 成功提示;要用操作结果(比如批量实际删了几个)时传函数,函数回 null 表示这次不用提示。 */
+  successMessage: string | ((result: T) => string | null)
   title: ReactNode
   /** 确认键的样式:默认按有破坏性的操作处理。 */
   variant?: 'default' | 'destructive'
   /** 真正的操作。抛错 → toast 错误并留在原地,可以重试。 */
-  onConfirm: () => Promise<unknown>
+  onConfirm: () => Promise<T>
+  /**
+   * 失败时先问调用方:回 true = 已经就地处理了(比如落到了表单字段上、或者给了更具体的提示),
+   * 这时不再弹通用的错误 toast,确认框直接关掉;回 false / 不传 = 照常 toast 并留在原地可以重试。
+   */
+  onError?: ((error: unknown) => boolean) | undefined
   /** 成功并关闭之后(如详情页删除后跳回列表)。 */
   onConfirmed?: (() => void) | undefined
   onOpenChange: (open: boolean) => void
@@ -38,32 +46,42 @@ interface ConfirmDialogProps {
  *
  * 目标数据在关闭时会被调用方清空的,文案要用 `useOpenSnapshot` 取快照,否则关闭动画期间会跳变。
  */
-export function ConfirmDialog({
+export function ConfirmDialog<T>({
+  cancelLabel,
   children,
   confirmLabel,
   description,
   onConfirm,
   onConfirmed,
+  onError,
   onOpenChange,
   open,
   successMessage,
   title,
   variant = 'destructive',
-}: ConfirmDialogProps) {
+}: ConfirmDialogProps<T>) {
   const { t } = useTranslation('common')
   const [pending, setPending] = useState(false)
 
   async function handleConfirm() {
     setPending(true)
+    let result: T
     try {
-      await onConfirm()
+      result = await onConfirm()
     } catch (error) {
+      if (onError?.(error) === true) {
+        onOpenChange(false)
+        return
+      }
       toast.error(getErrorMessage(error))
       return
     } finally {
       setPending(false)
     }
-    toast.success(successMessage)
+    const message = typeof successMessage === 'function' ? successMessage(result) : successMessage
+    if (message !== null) {
+      toast.success(message)
+    }
     onOpenChange(false)
     onConfirmed?.()
   }
@@ -87,7 +105,7 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogClose disabled={pending} render={<Button variant='outline' />}>
-            {t('action.cancel')}
+            {cancelLabel ?? t('action.cancel')}
           </AlertDialogClose>
           {/* 确认键刻意不是 AlertDialogClose:失败时要留在原地给重试机会,关闭由 handleConfirm 的成功分支负责。
               pending(而非 disabled)让按钮在请求中保持可聚焦并播报 aria-busy。 */}

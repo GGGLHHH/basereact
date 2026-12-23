@@ -1,3 +1,4 @@
+import { RefreshCwIcon, XIcon } from '@gedatou/cadenza-icons'
 import type { DataTableColumn } from '@gedatou/cadenza-ui'
 import {
   Badge,
@@ -5,15 +6,8 @@ import {
   DataTableEmpty,
   Dialog,
   DialogHeader,
-  DialogPopup,
   DialogTitle,
   ScrollArea,
-  SearchField,
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
 } from '@gedatou/cadenza-ui'
 import { getRouteApi } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
@@ -21,8 +15,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useMonitoringLogs } from '@/api/monitoring'
+import { DialogPopup } from '@/components/feedback/dialog-popup'
+import { FilterSelect } from '@/components/select/filter-select'
+import { FilteredEmpty } from '@/components/table/filtered-empty'
+import { ListToolbar } from '@/components/table/list-toolbar'
 import { PagedDataTable } from '@/components/table/paged-data-table'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
+import { RowControl } from '@/components/table/row-control'
+import { UrlSearchField } from '@/components/url-search-field'
 import type { LogRecordView } from '@/generated/api-types'
 import { objectKeys } from '@/lib/object-keys'
 
@@ -134,17 +134,16 @@ function columns(
         r.request_id == null ? (
           <span className='text-muted-foreground'>—</span>
         ) : (
-          <button
-            type='button'
-            className='max-w-28 truncate font-mono text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline'
-            title={t('monitoring.logs.filterByRequest')}
-            onClick={e => {
-              e.stopPropagation()
-              onRequestId(r.request_id ?? '')
-            }}
-          >
-            {r.request_id.slice(0, 8)}
-          </button>
+          <RowControl>
+            <Button
+              className='h-auto p-0 font-mono text-xs text-muted-foreground hover:text-foreground'
+              title={t('monitoring.logs.filterByRequest')}
+              variant='link'
+              onClick={() => onRequestId(r.request_id ?? '')}
+            >
+              {r.request_id.slice(0, 8)}
+            </Button>
+          </RowControl>
         ),
     },
   ]
@@ -211,35 +210,6 @@ function LogDetail({ log, onClose }: { log: LogRecordView | null; onClose: () =>
   )
 }
 
-/**
- * 和 URL search 同步的搜索框:输入防抖后写进 URL;URL 被外面改了(前进后退、点请求 ID)时跟着变。
- * 不用 key 重建:输入停顿一下就会提交,重建会换掉正在打字的输入框、丢焦点。
- */
-function UrlSearchField({
-  value,
-  onCommit,
-  placeholder,
-}: {
-  value: string
-  onCommit: (value: string) => void
-  placeholder: string
-}) {
-  const [text, setText] = useState(value)
-  const [synced, setSynced] = useState(value)
-  if (value !== synced) {
-    setSynced(value)
-    if (value !== text.trim()) setText(value)
-  }
-  return (
-    <SearchField
-      value={text}
-      onValueChange={v => setText(v)}
-      onQueryValueChange={v => onCommit(v ?? '')}
-      placeholder={placeholder}
-    />
-  )
-}
-
 export function LogsPanel() {
   const { t } = useTranslation('common')
   const search = routeApi.useSearch()
@@ -270,112 +240,82 @@ export function LogsPanel() {
   const cols = useMemo(() => columns(t, rid => update({ rid })), [t, update])
 
   const levelItems = [
-    { value: 'all', label: t('monitoring.logs.allLevels') },
-    { value: 'ERROR', label: t('monitoring.logs.errorsOnly') },
+    { value: 'all' as const, label: t('monitoring.logs.allLevels') },
+    { value: 'ERROR' as const, label: t('monitoring.logs.errorsOnly') },
   ]
   const spanItems = objectKeys(SPAN_MINUTES).map(s => ({
     value: s,
     label: t(`monitoring.logs.span.${s}`),
   }))
   const serviceItems = [
-    { value: 'all', label: t('monitoring.logs.allServices') },
-    { value: 'app', label: t('monitoring.logs.services.app') },
-    { value: 'idm', label: t('monitoring.logs.services.idm') },
-    { value: 'web', label: t('monitoring.logs.services.web') },
+    { value: 'all' as const, label: t('monitoring.logs.allServices') },
+    { value: 'app' as const, label: t('monitoring.logs.services.app') },
+    { value: 'idm' as const, label: t('monitoring.logs.services.idm') },
+    { value: 'web' as const, label: t('monitoring.logs.services.web') },
   ]
 
   return (
     <section className='flex flex-col gap-3'>
-      <div className='flex flex-wrap items-center gap-2'>
+      <ListToolbar
+        actions={
+          <Button variant='outline' onClick={() => void logs.refetch()}>
+            <RefreshCwIcon className='size-4' />
+            {t('monitoring.logs.refresh')}
+          </Button>
+        }
+      >
+        <UrlSearchField
+          aria-label={t('monitoring.logs.search')}
+          className='flex-none inline-64'
+          placeholder={t('monitoring.logs.search')}
+          value={search.q}
+          onCommit={q => update({ q: q ?? '' })}
+        />
+        <UrlSearchField
+          aria-label={t('monitoring.logs.requestIdPlaceholder')}
+          className='flex-none inline-48'
+          placeholder={t('monitoring.logs.requestIdPlaceholder')}
+          value={search.rid}
+          onCommit={rid => update({ rid: rid ?? '' })}
+        />
         {explicit ? (
           <Badge variant='secondary' className='gap-1.5'>
             {t('monitoring.logs.window', {
               from: search.from === undefined ? '…' : stamp(search.from),
               to: search.to === undefined ? '…' : hm(search.to),
             })}
-            <button
-              type='button'
+            <Button
               aria-label={t('monitoring.logs.clearWindow')}
-              className='text-muted-foreground hover:text-foreground'
+              className='-me-1.5 size-4 rounded-full'
+              size='icon-xs'
+              variant='ghost'
               onClick={() => update({ from: undefined, to: undefined })}
             >
-              ×
-            </button>
+              <XIcon className='size-3' />
+            </Button>
           </Badge>
         ) : (
-          <Select
+          <FilterSelect
             items={spanItems}
+            label={t('monitoring.logs.time')}
             value={search.span}
-            onValueChange={v => {
-              if (v !== null) update({ span: v })
-            }}
-          >
-            <SelectTrigger size='sm' className='w-32'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPopup>
-              {spanItems.map(i => (
-                <SelectItem key={i.value} value={i.value}>
-                  {i.label}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
+            onChange={span => update({ span })}
+          />
         )}
-        <Select
+        <FilterSelect
+          className='w-32'
           items={levelItems}
+          label={t('monitoring.logs.level')}
           value={search.level}
-          onValueChange={v => {
-            if (v !== null) update({ level: v })
-          }}
-        >
-          <SelectTrigger size='sm' className='w-32'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectPopup>
-            {levelItems.map(i => (
-              <SelectItem key={i.value} value={i.value}>
-                {i.label}
-              </SelectItem>
-            ))}
-          </SelectPopup>
-        </Select>
-        <Select
+          onChange={level => update({ level })}
+        />
+        <FilterSelect
           items={serviceItems}
+          label={t('monitoring.logs.service')}
           value={search.service}
-          onValueChange={v => {
-            if (v !== null) update({ service: v })
-          }}
-        >
-          <SelectTrigger size='sm' className='w-36'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectPopup>
-            {serviceItems.map(i => (
-              <SelectItem key={i.value} value={i.value}>
-                {i.label}
-              </SelectItem>
-            ))}
-          </SelectPopup>
-        </Select>
-        <div className='w-60'>
-          <UrlSearchField
-            value={search.q}
-            onCommit={q => update({ q })}
-            placeholder={t('monitoring.logs.search')}
-          />
-        </div>
-        <div className='w-48'>
-          <UrlSearchField
-            value={search.rid}
-            onCommit={rid => update({ rid })}
-            placeholder={t('monitoring.logs.requestIdPlaceholder')}
-          />
-        </div>
-        <Button variant='outline' size='sm' className='ml-auto' onClick={() => void logs.refetch()}>
-          {t('monitoring.logs.refresh')}
-        </Button>
-      </div>
+          onChange={service => update({ service })}
+        />
+      </ListToolbar>
 
       <PagedDataTable
         {...pagedTableState(logs)}
@@ -388,7 +328,19 @@ export function LogsPanel() {
         page={search.page}
         onRowAction={setSelected}
       >
-        <DataTableEmpty>{t('monitoring.logs.empty')}</DataTableEmpty>
+        <DataTableEmpty>
+          <FilteredEmpty
+            filtered={
+              search.level !== 'all' ||
+              search.service !== 'all' ||
+              search.q !== '' ||
+              search.rid !== ''
+            }
+            onClear={() => update({ level: 'all', q: '', rid: '', service: 'all' })}
+          >
+            {t('monitoring.logs.empty')}
+          </FilteredEmpty>
+        </DataTableEmpty>
       </PagedDataTable>
       <LogDetail log={selected} onClose={() => setSelected(null)} />
     </section>

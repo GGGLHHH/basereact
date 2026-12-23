@@ -32,10 +32,12 @@ export function AccountSection({ user }: { user: AdminUserView }) {
     validators: { onChange: schema },
     onSubmit: async ({ value }) => {
       try {
-        await update.mutateAsync({
+        const saved = await update.mutateAsync({
           id: user.id,
           request: { email: value.email.trim() || null, username: value.username.trim() },
         })
+        // 存好后以服务端规整过的值为准,不然还算「有没保存的改动」。
+        form.reset({ email: saved.email ?? '', username: saved.username })
       } catch (error) {
         toast.error(getErrorMessage(error))
         return
@@ -68,9 +70,7 @@ export function AccountSection({ user }: { user: AdminUserView }) {
           </form.AppField>
           <Field className='justify-end' orientation='horizontal'>
             <form.AppForm>
-              <form.SubmitButton pendingLabel={t('action.saving')}>
-                {t('action.save')}
-              </form.SubmitButton>
+              <form.SubmitButton>{t('action.save')}</form.SubmitButton>
             </form.AppForm>
           </Field>
         </FieldGroup>

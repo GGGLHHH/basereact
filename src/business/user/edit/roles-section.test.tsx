@@ -87,11 +87,17 @@ describe('rolesSection', () => {
 
   it('saves the selected role ids (uuids), not names', async () => {
     render(<RolesSection user={fakeUser({ roles: ['admin'] })} />)
+    const save = screen.getByRole('button', { name: 'Save' })
+    // 没改过:没有可保存的。
+    expect(save).toHaveProperty('disabled', true)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByText('Admin'))
+    fireEvent.click(await screen.findByRole('option', { name: 'User' }))
+    await waitFor(() => expect(save).toHaveProperty('disabled', false))
+    fireEvent.click(save)
 
     await waitFor(() =>
-      expect(h.mutateAsync).toHaveBeenCalledWith({ id: 'u1', roles: ['r-admin'] }),
+      expect(h.mutateAsync).toHaveBeenCalledWith({ id: 'u1', roles: ['r-admin', 'r-user'] }),
     )
   })
 

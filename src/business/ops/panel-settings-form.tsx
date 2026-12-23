@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { useTestPanelConnection, useUpdatePanelSettings } from '@/api/ops'
+import { useReportDirty } from '@/components/feedback/dirty-forms'
 import type { PanelSettingsResponse } from '@/generated/api-types'
 import { getErrorMessage } from '@/lib/api-client'
 import { formatDateTime } from '@/lib/datetime'
@@ -82,6 +83,7 @@ export function PanelSettingsForm({ settings }: { settings: PanelSettingsRespons
   const [addressError, setAddressError] = useState(false)
   const initial = initialValues(settings)
   const isDirty = FIELDS.some(key => values[key] !== initial[key])
+  useReportDirty(isDirty)
   const address = values.address.trim()
   const usesHttps = /^https:\/\//i.test(address)
   const busy = save.isPending
@@ -260,8 +262,8 @@ export function PanelSettingsForm({ settings }: { settings: PanelSettingsRespons
         )
       ) : null}
       <div className='flex flex-wrap items-center gap-3'>
-        <Button disabled={busy || !isDirty} type='submit'>
-          {busy ? t('ops.panel.actions.saving') : t('ops.panel.actions.save')}
+        <Button disabled={!isDirty} pending={busy} type='submit'>
+          {t('action.save')}
         </Button>
         <Button
           // 测的是存着的设置,有没保存的改动时测出来的结果会误导人。

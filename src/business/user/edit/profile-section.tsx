@@ -1,4 +1,4 @@
-import { Button, Spinner } from '@gedatou/cadenza-ui'
+import { Button } from '@gedatou/cadenza-ui'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -7,6 +7,7 @@ import { useUpdateUserProfile, useUploadUserAvatar, useUserProfile } from '@/api
 import { AvatarUpload } from '@/business/profile/avatar-upload'
 import { Field, FieldGroup } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
+import { Spinner } from '@/components/spinner'
 import type { ProfileResponse } from '@/generated/api-types'
 import { getErrorMessage } from '@/lib/api-client'
 
@@ -69,7 +70,7 @@ function ProfileForm({ userId, profile }: { userId: string; profile: ProfileResp
     onSubmit: async ({ value }) => {
       // PUT 全量替换:空串按清空(→ null),头像 id 带当前选择。
       try {
-        await update.mutateAsync({
+        const saved = await update.mutateAsync({
           request: {
             avatar_content_id: avatarContentId,
             display_name: value.display_name.trim() || null,
@@ -77,6 +78,8 @@ function ProfileForm({ userId, profile }: { userId: string; profile: ProfileResp
           },
           userId,
         })
+        // 存好后以服务端规整过的值为准,不然还算「有没保存的改动」。
+        form.reset({ display_name: saved.display_name ?? '', phone: saved.phone ?? '' })
       } catch (error) {
         toast.error(getErrorMessage(error))
         return
@@ -117,10 +120,7 @@ function ProfileForm({ userId, profile }: { userId: string; profile: ProfileResp
           </form.AppField>
           <Field className='justify-end' orientation='horizontal'>
             <form.AppForm>
-              <form.SubmitButton
-                disabled={uploadAvatar.isPending}
-                pendingLabel={t('action.saving')}
-              >
+              <form.SubmitButton disabled={uploadAvatar.isPending}>
                 {t('action.save')}
               </form.SubmitButton>
             </form.AppForm>

@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { AuthEvent } from '@/business/auth-log/types'
+import { FilteredEmpty } from '@/components/table/filtered-empty'
 import { PagedDataTable } from '@/components/table/paged-data-table'
 import type { PagedTableProps } from '@/components/table/pagination'
 
@@ -14,7 +15,15 @@ import { createAuthEventColumns } from './auth-event-table-columns'
 const ROW_H = 44
 
 // 纯展示:数据/分页由调用方(auth-log 路由)注入。
-export function AuthEventTable(props: PagedTableProps<AuthEvent>) {
+export function AuthEventTable({
+  filtered,
+  onClearFilters,
+  ...props
+}: PagedTableProps<AuthEvent> & {
+  /** 有没有筛选条件:空表里的话不一样。 */
+  filtered: boolean
+  onClearFilters: () => void
+}) {
   const { t } = useTranslation('common')
   const columns = useMemo(() => createAuthEventColumns(t), [t])
 
@@ -30,7 +39,11 @@ export function AuthEventTable(props: PagedTableProps<AuthEvent>) {
       rowHeight={ROW_H}
       virtualized
     >
-      <DataTableEmpty>{t('authLog.table.empty')}</DataTableEmpty>
+      <DataTableEmpty>
+        <FilteredEmpty filtered={filtered} onClear={onClearFilters}>
+          {t('authLog.table.empty')}
+        </FilteredEmpty>
+      </DataTableEmpty>
     </PagedDataTable>
   )
 }

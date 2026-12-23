@@ -67,7 +67,7 @@ export function UserInfiniteSelect(props: UserInfiniteSelectProps) {
     align = 'start',
     pageSize,
     commitOnClose = false,
-    searchPlaceholder = 'Search user by name',
+    searchPlaceholder = t('users.picker.searchUsers'),
     slots,
   } = props
 
