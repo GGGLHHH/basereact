@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next'
 
+import type { Kpi } from '@/business/auth-log/types'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
 import { RollNumber } from './roll-number'
-import type { Kpi } from './types'
 
 interface TileProps {
   label: string

@@ -3,12 +3,12 @@ import { getRouteApi } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useMonitoring, useMonitoringHistory } from '@/api/monitoring'
 import { Card } from '@/components/ui/card'
 import type { HistoryRange, InstanceRole } from '@/generated/api-types'
 import { oneOf } from '@/lib/search-params'
 import { cn } from '@/lib/utils'
 
-import { useMonitoring, useMonitoringHistory } from './-monitoring/data'
 import { dayTime, hms } from './-monitoring/format'
 import { instanceHealth } from './-monitoring/health'
 import { InstanceHeader } from './-monitoring/instance-header'

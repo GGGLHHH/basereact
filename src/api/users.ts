@@ -7,8 +7,6 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 
-import type { BaseInfiniteListOptions } from '@/components/select/use-infinite-list'
-import { useInfiniteCursorList } from '@/components/select/use-infinite-list'
 import type {
   AdminUserView,
   CreateUserRequest,
@@ -27,6 +25,8 @@ import {
 } from '@/generated/client'
 import { defined } from '@/lib/defined'
 import { queryKeys } from '@/lib/query-keys'
+import type { BaseInfiniteListOptions } from '@/lib/use-infinite-list'
+import { useInfiniteCursorList } from '@/lib/use-infinite-list'
 
 // 列表查询按 {page,size} 分片缓存,key 前缀 [users.all,'list'] 命中所有已缓存分页
 // (不含 detail / options-infinite)。乐观更新:mutation 影响 AdminUserView(含富化的

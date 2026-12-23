@@ -190,9 +190,6 @@
     "empty": "暂无账号",
     "filterRoles": "角色",
     "form": {
-      "avatarHint": "PNG / JPG / GIF / WebP,≤ {{max}} MB",
-      "avatarUploadFailed": "头像上传失败",
-      "changeAvatar": "更换头像",
       "displayNamePlaceholder": "全站展示的名称",
       "emailPlaceholder": "name@example.com",
       "newPassword": "新密码",

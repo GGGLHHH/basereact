@@ -1,70 +1,15 @@
-// 真数据接线:stats 聚合 + 事件列表(表/流初始种子)各取一次快照 + 映射到本页领域类型。
-// 快照之后不再轮询——SSE 送来的每条事件本身就够把 KPI/图表/分布/列表继续往前滚
-// (见 use-live.ts 的 useLiveStats),大屏该有的样子:一次快照 + 纯推送,没有"定时问一遍"。
-
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-
-import type { AuthEventRow, AuthStats } from '@/generated/api-types'
-import { listAuthEvents, statsAuthEvents } from '@/generated/client'
+// 接口的样子 → 本页的领域类型。数据从 api/auth-events.ts 来:各取一次快照,之后靠 SSE 往前滚(见 use-live.ts)。
 
 import type {
   AuthEvent,
   AuthEventType,
-  AuthOutcome,
   Count,
   FailureReason,
   HourBucket,
   IpStat,
   Kpi,
-} from './types'
-
-const STATS_KEY = ['auth-events', 'stats'] as const
-const LIST_KEY = ['auth-events', 'list'] as const
-
-/** dashboard 聚合(KPI/时序/分布)基线快照,取一次。之后的鲜度由 SSE 流叠加(useLiveStats)。 */
-export function useAuthEventsStats() {
-  return useQuery({
-    queryKey: STATS_KEY,
-    queryFn: () => statsAuthEvents({}),
-  })
-}
-
-/** 近期事件基线快照(**事件流初始种子**,喂 tape/KPI 叠加),取一次。keyset 首页,size 条。 */
-export function useAuthEventsList(size = 80) {
-  return useQuery({
-    queryKey: [...LIST_KEY, size],
-    queryFn: () => listAuthEvents({ query: { size } }),
-    placeholderData: keepPreviousData,
-  })
-}
-
-/**
- * 事件表:**服务端**过滤(`q` 联合模糊搜 actor/identifier/ip 子串 + `outcome` 状态)+ offset 分页 + total。
- *  全历史检索,取代前端对近期流(≤200 条)的内存过滤/切片。`q`/`outcome` 为空即不过滤。
- */
-export function useAuthEventsPage(f: {
-  page: number
-  size: number
-  q: string
-  outcome: 'all' | AuthOutcome
-}) {
-  const q = f.q.trim() || undefined
-  const outcome = f.outcome === 'all' ? undefined : f.outcome
-  return useQuery({
-    queryKey: [...LIST_KEY, 'page', f.page, f.size, q ?? '', outcome ?? ''],
-    queryFn: () =>
-      listAuthEvents({
-        query: {
-          page: f.page,
-          size: f.size,
-          with_total: true,
-          ...(q !== undefined ? { q } : {}),
-          ...(outcome !== undefined ? { outcome } : {}),
-        },
-      }),
-    placeholderData: keepPreviousData,
-  })
-}
+} from '@/business/auth-log/types'
+import type { AuthEventRow, AuthStats } from '@/generated/api-types'
 
 // 展示主体:后端读模型的 actor(登录成功等事件写的是用户名);没有 actor 时退回提交的
 // identifier(失败事件),再退回 user_id。

@@ -3,14 +3,14 @@
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 
+import { probeAdminSession } from '@/api/auth'
+import type { AuthEvent } from '@/business/auth-log/types'
 import { streamAuthEvents } from '@/generated/api'
 import type { AuthEventRow } from '@/generated/api-types'
-import { getMyPermissions } from '@/generated/client'
 import { API_BASE_URL } from '@/lib/api-client'
 
 import type { MappedStats } from './data'
 import { toAuthEvent } from './data'
-import type { AuthEvent } from './types'
 
 // path 来自生成的 path builder(同 profile.ts 的 buildSetUserAvatarPath 套路)——
 // EventSource 要的是纯 URL 不是 fetch,绕过 fetch 客户端但仍吃后端真路径,不手写字面量。
@@ -72,7 +72,7 @@ export function useAuthEventStream({ onResumed }: { onResumed: () => void }): Au
       const wait = Math.min(RECONNECT_MIN_MS * 2 ** failures, RECONNECT_MAX_MS)
       failures += 1
       timer = setTimeout(() => {
-        getMyPermissions({}).then(
+        probeAdminSession().then(
           () => {
             if (!disposed) connect()
           },

@@ -1,14 +1,14 @@
 import { useTranslation } from 'react-i18next'
 import { Pie, PieChart } from 'recharts'
 
+import { EVENT_META, REASON_LABEL_KEY, TONE_VAR } from '@/business/auth-log/palette'
+import type { AuthEventType, Count, FailureReason, IpStat } from '@/business/auth-log/types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { ChartConfig } from '@/components/ui/chart'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { cn } from '@/lib/utils'
 
-import { EVENT_META, REASON_LABEL_KEY, TONE_VAR } from './palette'
 import { RollNumber } from './roll-number'
-import type { AuthEventType, Count, FailureReason, IpStat } from './types'
 
 // 失败原因 → 色(红/琥珀/紫分级,区分切片)。
 const REASON_COLOR: Record<FailureReason, string> = {

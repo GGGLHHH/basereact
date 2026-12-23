@@ -1,12 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import { Area, AreaChart, CartesianGrid, XAxis } from 'recharts'
 
+import { hm } from '@/business/auth-log/format'
+import type { HourBucket } from '@/business/auth-log/types'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { ChartConfig } from '@/components/ui/chart'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
-
-import { hm } from './format'
-import type { HourBucket } from './types'
 
 export function ActivityChart({ data }: { data: HourBucket[] }) {
   const { t } = useTranslation('common')

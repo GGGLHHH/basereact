@@ -4,10 +4,12 @@ baserust 全家桶的前端**脚手架**:提供可复用的范式(不是业务�
 
 - 人看的运行 / 命令 / 目录 / 部署 → `README.md`
 - **怎么干活 → 本文 + `.claude/skills/`**
+- **有哪些公共组件 → `docs/frontend-standards.md`**,写页面或组件前先看
 
 ## 在这干活的铁律
 
 1. **做有 skill 的事,先读对应 skill**(`.claude/skills/`):
+   - 新建 / 挪 / 拆组件、hook,抽公共组件,决定状态放哪 → **`component-structure`**(引用只往下走,lint 拦着)
    - 加 / 挪 / 重构后台页面路由 → **`structuring-route-sections`**(嵌套、菜单与面包屑标题、准入声明放哪)
    - 路由文件里的页面组件要被测试或别处引用 → **`tanstack-route-page-split`**(`-` 前缀文件;路由文件只导出 `Route`)
    - 任何跳转 → **`navigate-via-router`**(不用 `window.location` / `history`)
@@ -29,7 +31,7 @@ baserust 全家桶的前端**脚手架**:提供可复用的范式(不是业务�
 ## 固定做法
 
 - **分层**:`src/routes`(路由定义 + 页面组合)→ `src/business/<资源>`(表格、弹窗、表单分区)→ `src/api/<资源>.ts`(TanStack Query hooks)→
-  `src/generated`。跨目录一律 `@/` 导入。`src/components` 不认识业务。
+  `src/generated`,引用只往下走。跨目录一律 `@/` 导入。`src/components` 不认识业务。
 - **列表页**:照 `src/routes/admin/_shell/-widgets-page.tsx`。分页在 URL search(`pagedSearchParsers` + `stripSearchParams(PAGED_SEARCH_DEFAULTS)`),
   表格用 `PagedDataTable`,`{...pagedTableState(query)}` 和 `{...pageHandlers(update)}` 展开给它 —— 加载、失败重试、总数、翻页都接好了,
   自己只写列定义和「没有数据」的文案。`update` 是**合并**补丁(`{ ...prev, ...patch }`)。

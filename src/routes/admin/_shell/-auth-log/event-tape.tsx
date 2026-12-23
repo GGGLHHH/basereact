@@ -1,12 +1,11 @@
 import { ScrollArea } from '@gedatou/cadenza-ui'
 import { useTranslation } from 'react-i18next'
 
+import { hms } from '@/business/auth-log/format'
+import { EVENT_META, TONE_GLYPH, TONE_VAR } from '@/business/auth-log/palette'
+import type { AuthEvent } from '@/business/auth-log/types'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-
-import { hms } from './format'
-import { EVENT_META, TONE_GLYPH, TONE_VAR } from './palette'
-import type { AuthEvent } from './types'
 
 const CAP = 40
 
