@@ -2,7 +2,7 @@ import type { QueryKey } from '@tanstack/react-query'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
 
-import { defined } from '@/lib/defined'
+import { defined } from './defined'
 
 /**
  * Cursor pagination response envelope for APIs that expose `next_cursor`.

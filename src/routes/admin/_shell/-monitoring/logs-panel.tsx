@@ -20,12 +20,12 @@ import type { TFunction } from 'i18next'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useMonitoringLogs } from '@/api/monitoring'
 import { PagedDataTable } from '@/components/table/paged-data-table'
 import { pagedTableState, pageHandlers } from '@/components/table/pagination'
 import type { LogRecordView } from '@/generated/api-types'
 import { objectKeys } from '@/lib/object-keys'
 
-import { useMonitoringLogs } from './data'
 import { hm, ms, stamp } from './format'
 
 const routeApi = getRouteApi('/admin/_shell/monitoring')

@@ -16,8 +16,10 @@ description: Use when UI logic tracks a process with more than three states or w
 
 ## 什么时候用 XState
 
-- **超过 3 个状态,或者有异步、超时、重试、取消** → XState v5(`xstate` + `@xstate/react`)。
+- **多步异步,带超时、重试或取消** → XState v5(`xstate` + `@xstate/react`)。
 - 开关、展开收起、一个请求的加载中 → `useState` / TanStack Query 自带的状态,不用 XState。
+- 几个互斥的样子、没有异步 → 一个联合类型。状态多但只是改同一份数据 → `useReducer` + 纯函数。
+- 过程已经有自己的类、只是流转散着 → 抽一张流转表,不必上 XState。
 
 还没有页面用它,依赖还没加。**第一个用到的页面加 `xstate`、`@xstate/react`(固定版本),回来在这里写上版本和第一个样板的路径。**
 

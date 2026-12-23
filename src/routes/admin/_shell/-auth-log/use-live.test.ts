@@ -3,11 +3,11 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { AuthEvent } from '@/business/auth-log/types'
 import type { MyPermissionsResponse } from '@/generated/api-types'
 import { getMyPermissions } from '@/generated/client'
 
 import type { MappedStats } from './data'
-import type { AuthEvent } from './types'
 import { RECONNECT_MAX_MS, RECONNECT_MIN_MS, useAuthEventStream, useLiveStats } from './use-live'
 
 vi.mock('@/generated/client', () => ({

@@ -40,6 +40,11 @@ export const myPermissionsQueryOptions = queryOptions({
   queryKey: queryKeys.admin.auth.permissions(),
 })
 
+/** 后台的实时连接断线重连前探一次会话(走 api-client:令牌过期会续上,会话真没了由它跳登录页)。 */
+export function probeAdminSession() {
+  return getMyPermissionsApi({})
+}
+
 export function useAdminMe(options?: { enabled?: boolean }) {
   return useQuery({
     enabled: options?.enabled ?? true,

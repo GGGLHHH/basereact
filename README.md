@@ -45,6 +45,7 @@ CI(`.github/workflows/ci.yml`)依次跑 fmt:check、lint、tsc、test、build。
 | `src/generated/`、`src/routeTree.gen.ts` | 生成文件,不手改 |
 | `scripts/` | 构建与排错脚本(sourcemap 归档、调用栈还原) |
 | `AGENTS.md`(= `CLAUDE.md`)、`.claude/skills/` | 本仓库的写法约定 |
+| `docs/frontend-standards.md` | 公共组件表 |
 
 ## 部署
 

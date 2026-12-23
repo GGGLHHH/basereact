@@ -1,17 +1,13 @@
-import { Button, Spinner } from '@gedatou/cadenza-ui'
-import type { ChangeEvent } from 'react'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { useMyProfile, useUpdateProfile, useUploadAvatar } from '@/api/profile'
+import { AvatarUpload } from '@/business/profile/avatar-upload'
 import { Field, FieldGroup } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { getErrorMessage } from '@/lib/api-client'
-import { nameInitials } from '@/lib/display-name'
-import { MAX_UPLOAD_MB } from '@/lib/upload-limit'
 
 // 页面组件独立成非路由文件(`-` 前缀不进路由生成),路由文件保持薄:既能
 // 被测试直接 import,又不触发 tanstack-router 的"路由文件多导出破坏代码分割"告警。
@@ -22,46 +18,10 @@ export function ProfilePage() {
   const update = useUpdateProfile()
   const uploadAvatar = useUploadAvatar()
 
-  // 头像与表单文本分开管:上传是独立副作用 —— POST /profiles/me/avatar 上传即绑定,
-  // 返回更新后的资料;记下它的 avatar_content_id,之后的全量 PUT 原样带上(不冲掉新头像)。
-  // preview 存本地 objectURL 或服务端相对 avatar_url,即时可见。
+  // 上传即绑定;这个 id 之后跟着全量 PUT 原样带上,不冲掉新头像。
   const [avatarContentId, setAvatarContentId] = useState<string | null>(
     profile?.avatar_content_id ?? null,
   )
-  const [preview, setPreview] = useState<string | null>(profile?.avatar_url ?? null)
-  const localUrlRef = useRef<string | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
-
-  async function onPickFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    // 允许再次选同一文件:清空 input value。
-    event.target.value = ''
-    if (!file) {
-      return
-    }
-    // preview 与 avatarContentId 是一对:成对推进/回退,任何情况下不发散
-    // (否则失败的二次上传会让"看到的头像"与"将保存的 id"对不上)。
-    const prevPreview = preview
-    const prevContentId = avatarContentId
-    const nextUrl = URL.createObjectURL(file)
-    setPreview(nextUrl)
-    try {
-      const updated = await uploadAvatar.mutateAsync(file)
-      // 成功:采纳新 objectURL,撤销上一枚本地 URL(服务端 avatar_url 非 objectURL,
-      // localUrlRef 为 null 时跳过撤销)。头像 id 以服务端绑定结果为准。
-      if (localUrlRef.current !== null) {
-        URL.revokeObjectURL(localUrlRef.current)
-      }
-      localUrlRef.current = nextUrl
-      setAvatarContentId(updated.avatar_content_id ?? null)
-    } catch (error) {
-      // 失败:撤销这枚失败 URL,预览与 id 一起回退到选前状态。
-      URL.revokeObjectURL(nextUrl)
-      setPreview(prevPreview)
-      setAvatarContentId(prevContentId)
-      toast.error(getErrorMessage(error, t('profile.avatarUploadFailed')))
-    }
-  }
 
   const form = useAppForm({
     defaultValues: {
@@ -96,39 +56,14 @@ export function ProfilePage() {
         <CardTitle>{t('profile.title')}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className='mb-6 flex items-center gap-4'>
-          <div className='relative'>
-            <Avatar size='lg'>
-              <AvatarImage src={preview ?? undefined} alt={profile.display_name ?? ''} />
-              <AvatarFallback>{nameInitials(profile.display_name)}</AvatarFallback>
-            </Avatar>
-            {uploadAvatar.isPending ? (
-              <span className='absolute inset-0 flex items-center justify-center rounded-full bg-background/60'>
-                <Spinner className='size-4' />
-              </span>
-            ) : null}
-          </div>
-          <div className='flex flex-col gap-1'>
-            <Button
-              type='button'
-              variant='outline'
-              size='sm'
-              disabled={uploadAvatar.isPending}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {t('profile.changeAvatar')}
-            </Button>
-            <p className='text-xs text-muted-foreground'>
-              {t('profile.avatarHint', { max: MAX_UPLOAD_MB })}
-            </p>
-          </div>
-          <input
-            ref={fileInputRef}
-            type='file'
-            accept='image/*'
-            className='hidden'
-            onChange={event => {
-              void onPickFile(event)
+        <div className='mb-6'>
+          <AvatarUpload
+            name={profile.display_name}
+            pending={uploadAvatar.isPending}
+            url={profile.avatar_url}
+            onUpload={async file => {
+              const updated = await uploadAvatar.mutateAsync(file)
+              setAvatarContentId(updated.avatar_content_id ?? null)
             }}
           />
         </div>

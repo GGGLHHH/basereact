@@ -190,9 +190,6 @@
     "empty": "No accounts yet",
     "filterRoles": "Roles",
     "form": {
-      "avatarHint": "PNG, JPG, GIF or WebP, up to {{max}} MB",
-      "avatarUploadFailed": "Avatar upload failed",
-      "changeAvatar": "Change avatar",
       "displayNamePlaceholder": "Shown across the app",
       "emailPlaceholder": "name@example.com",
       "newPassword": "New password",
