@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { useMyProfile, useUpdateProfile, useUploadAvatar } from '@/api/profile'
 import { AvatarUpload } from '@/business/profile/avatar-upload'
+import { PasswordCard } from '@/business/profile/password-card'
 import { Field, FieldGroup } from '@/components/field'
 import { formProps, useAppForm } from '@/components/form'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -53,51 +54,54 @@ export function ProfilePage() {
   }
 
   return (
-    <Card className='flex-1'>
-      <CardHeader>
-        <CardTitle>{t('profile.title')}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className='mb-6'>
-          <AvatarUpload
-            name={profile.display_name}
-            pending={uploadAvatar.isPending}
-            url={profile.avatar_url}
-            onUpload={async file => {
-              const updated = await uploadAvatar.mutateAsync(file)
-              setAvatarContentId(updated.avatar_content_id ?? null)
-            }}
-          />
-        </div>
+    <div className='flex flex-1 flex-col gap-4'>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('profile.title')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className='mb-6'>
+            <AvatarUpload
+              name={profile.display_name}
+              pending={uploadAvatar.isPending}
+              url={profile.avatar_url}
+              onUpload={async file => {
+                const updated = await uploadAvatar.mutateAsync(file)
+                setAvatarContentId(updated.avatar_content_id ?? null)
+              }}
+            />
+          </div>
 
-        <form {...formProps(form)}>
-          <FieldGroup>
-            <form.AppField name='display_name'>
-              {field => (
-                <field.TextField
-                  label={t('profile.displayName')}
-                  placeholder={t('profile.displayNamePlaceholder')}
-                />
-              )}
-            </form.AppField>
-            <form.AppField name='phone'>
-              {field => (
-                <field.TextField
-                  label={t('profile.phone')}
-                  placeholder={t('profile.phonePlaceholder')}
-                />
-              )}
-            </form.AppField>
-            <Field>
-              <form.AppForm>
-                <form.SubmitButton disabled={uploadAvatar.isPending}>
-                  {t('action.saveChanges')}
-                </form.SubmitButton>
-              </form.AppForm>
-            </Field>
-          </FieldGroup>
-        </form>
-      </CardContent>
-    </Card>
+          <form {...formProps(form)}>
+            <FieldGroup>
+              <form.AppField name='display_name'>
+                {field => (
+                  <field.TextField
+                    label={t('profile.displayName')}
+                    placeholder={t('profile.displayNamePlaceholder')}
+                  />
+                )}
+              </form.AppField>
+              <form.AppField name='phone'>
+                {field => (
+                  <field.TextField
+                    label={t('profile.phone')}
+                    placeholder={t('profile.phonePlaceholder')}
+                  />
+                )}
+              </form.AppField>
+              <Field>
+                <form.AppForm>
+                  <form.SubmitButton disabled={uploadAvatar.isPending}>
+                    {t('action.saveChanges')}
+                  </form.SubmitButton>
+                </form.AppForm>
+              </Field>
+            </FieldGroup>
+          </form>
+        </CardContent>
+      </Card>
+      <PasswordCard />
+    </div>
   )
 }

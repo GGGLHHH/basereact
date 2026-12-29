@@ -146,7 +146,21 @@
     "phone": "电话",
     "phonePlaceholder": "+1 555 0100",
     "saved": "资料已保存",
-    "title": "个人信息"
+    "title": "个人信息",
+    "password": {
+      "title": "修改密码",
+      "description": "改好后所有设备都要用新密码重新登录。",
+      "current": "当前密码",
+      "next": "新密码",
+      "nextPlaceholder": "至少 {{min}} 个字符",
+      "repeated": "再输一次新密码",
+      "submit": "修改密码",
+      "changed": "密码已修改,请用新密码登录",
+      "wrong": "当前密码不对",
+      "currentRequired": "请输入当前密码",
+      "tooShort": "至少 {{min}} 个字符",
+      "mismatch": "两次输入的不一样"
+    }
   },
   "users": {
     "actions": "操作",
