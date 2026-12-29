@@ -23,6 +23,8 @@ import { globalRouter } from '@/lib/global-router'
 import { queryKeys } from '@/lib/query-keys'
 import { PUBLIC_SITE } from '@/site'
 
+const ACCOUNT_GONE_CODE = 'not_found'
+
 /**
  * 守卫只吃目标 location 的 pathname/search——结构化最小类型,测试免造完整
  * ParsedLocation。匹配链在这里(路由树之外的模块)用 matchRoutes 现算:
@@ -54,9 +56,20 @@ function cachedOrFetched<TQueryFnData, TQueryKey extends QueryKey>(
 }
 
 /**
+ * 要重新登录的两种情况:会话没了(401);会话还在、账号已经没了(404 `not_found`:注销、换了数据库),
+ * 令牌过期之前后端都认它。只认带着后端错误码的 404,接口没通时网关给的 404 不算。
+ */
+function isSignedOut(error: unknown): boolean {
+  return (
+    error instanceof ApiErrorClass &&
+    (error.status === 401 || (error.status === 404 && error.code === ACCOUNT_GONE_CODE))
+  )
+}
+
+/**
  * admin 区准入闸(_shell beforeLoad)。两级:
  * 1) 登录/角色门:探针 = adminGetMe(后端 gate:当前租户角色或平台角色里有后台权限),
- *    前端不自行推角色——200 放行 / 401 转登录 / 403 tenant_required 转「还没加入任何组织」/
+ *    前端不自行推角色——200 放行 / 401 和「账号没了」转登录 / 403 tenant_required 转「还没加入任何组织」/
  *    其余 403 转全屏 403。
  * 2) 细粒度权限门:匹配链上声明了 accessPolicyKeys/anyOf 的路由,按有效权限集
  *    (getMyPermissions)判定,缺权限转壳内 /admin/403。见下方注释与 access-control.ts。
@@ -99,7 +112,7 @@ export async function requireAdmin(
     return { me }
   } catch (error) {
     const status = error instanceof ApiErrorClass ? error.status : undefined
-    if (status === 401) {
+    if (isSignedOut(error)) {
       // 显式匿名标记:后续 /admin/* 访问零网络直转登录(登录成功会清掉)。
       queryClient.setQueryData(queryKeys.admin.auth.me(), null)
       throw redirect({ to: LOGIN_ROUTE })
@@ -147,8 +160,7 @@ export async function requireUser(queryClient: QueryClient): Promise<{ me: UserR
     })
     return { me }
   } catch (error) {
-    const status = error instanceof ApiErrorClass ? error.status : undefined
-    if (status === 401) {
+    if (isSignedOut(error)) {
       queryClient.setQueryData(queryKeys.auth.me(), null)
       throw redirect({ to: PUBLIC_SITE.login })
     }

@@ -108,6 +108,21 @@ describe('requireAdmin', () => {
     expect(mocks.adminGetMe).toHaveBeenCalledTimes(1)
   })
 
+  it('redirects to login when the account behind the session is gone', async () => {
+    mocks.adminGetMe.mockRejectedValue(
+      new ApiErrorClass('gone', { code: 'not_found', status: 404 }),
+    )
+    const queryClient = freshClient()
+    expect(redirectTarget(await caught(requireAdmin(queryClient, adminHome)))).toBe('/admin/login')
+    expect(queryClient.getQueryData(queryKeys.admin.auth.me())).toBeNull()
+  })
+
+  it('does not take a 404 from a gateway for a missing account', async () => {
+    const error = new ApiErrorClass('Not Found', { status: 404 })
+    mocks.adminGetMe.mockRejectedValue(error)
+    await expect(requireAdmin(freshClient(), adminHome)).rejects.toBe(error)
+  })
+
   it('no_tenant_user_sees_empty_state', async () => {
     // 没有任何有效成员关系、也没有平台角色:后台准入探针 403 tenant_required →
     // 「还没加入任何组织」页,而不是笼统的 403。
@@ -367,6 +382,19 @@ describe('requireUser', () => {
     const again = await caught(requireUser(queryClient))
     expect(redirectTarget(again)).toBe(PUBLIC_SITE.login)
     expect(mocks.getMe).toHaveBeenCalledTimes(1)
+  })
+
+  it('redirects to login when the account behind the session is gone', async () => {
+    mocks.getMe.mockRejectedValue(new ApiErrorClass('gone', { code: 'not_found', status: 404 }))
+    const queryClient = freshClient()
+    expect(redirectTarget(await caught(requireUser(queryClient)))).toBe(PUBLIC_SITE.login)
+    expect(queryClient.getQueryData(queryKeys.auth.me())).toBeNull()
+  })
+
+  it('does not take a 404 from a gateway for a missing account', async () => {
+    const error = new ApiErrorClass('Not Found', { status: 404 })
+    mocks.getMe.mockRejectedValue(error)
+    await expect(requireUser(freshClient())).rejects.toBe(error)
   })
 
   it('skips the network probe when the cache says explicitly anonymous', async () => {
