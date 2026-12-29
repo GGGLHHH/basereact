@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useMonitoringLogs } from '@/api/monitoring'
 import { DialogPopup } from '@/components/feedback/dialog-popup'
+import { Hint } from '@/components/hint'
 import { FilterSelect } from '@/components/select/filter-select'
 import { FilteredEmpty } from '@/components/table/filtered-empty'
 import { ListToolbar } from '@/components/table/list-toolbar'
@@ -112,12 +113,14 @@ function columns(
         const attrs = attrSummary(r)
         return (
           <span className='flex min-w-0 flex-col'>
-            <span className='block truncate' title={r.body}>
-              {r.body}
-              {attrs != null ? (
-                <span className='ml-2 font-mono text-xs text-muted-foreground'>{attrs}</span>
-              ) : null}
-            </span>
+            <Hint text={r.body}>
+              <span className='block truncate'>
+                {r.body}
+                {attrs != null ? (
+                  <span className='ml-2 font-mono text-xs text-muted-foreground'>{attrs}</span>
+                ) : null}
+              </span>
+            </Hint>
             <span className='truncate font-mono text-xs text-muted-foreground'>
               {r.target}
               {req != null ? ` · ${req}` : ''}
@@ -135,14 +138,15 @@ function columns(
           <span className='text-muted-foreground'>—</span>
         ) : (
           <RowControl>
-            <Button
-              className='h-auto p-0 font-mono text-xs text-muted-foreground hover:text-foreground'
-              title={t('monitoring.logs.filterByRequest')}
-              variant='link'
-              onClick={() => onRequestId(r.request_id ?? '')}
-            >
-              {r.request_id.slice(0, 8)}
-            </Button>
+            <Hint text={t('monitoring.logs.filterByRequest')}>
+              <Button
+                className='h-auto p-0 font-mono text-xs text-muted-foreground hover:text-foreground'
+                variant='link'
+                onClick={() => onRequestId(r.request_id ?? '')}
+              >
+                {r.request_id.slice(0, 8)}
+              </Button>
+            </Hint>
           </RowControl>
         ),
     },

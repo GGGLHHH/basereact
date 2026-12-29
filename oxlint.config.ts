@@ -19,6 +19,8 @@ const COMPONENTS = {
 const API = { group: ['@/api/**'], message: '通用组件不取数据:由调用方传进来。' }
 const CLIENT = { group: ['@/generated/client'], message: '接口调用包在 src/api/<资源>.ts 里。' }
 
+const HINT = '悬停提示用 @/components/hint 的 <Hint>,不用原生 title。'
+
 function layer(files: string[], patterns: { group: string[]; message: string }[]): OxlintOverride {
   return {
     excludeFiles: ['**/*.test.{ts,tsx}', '**/test-fixtures.{ts,tsx}'],
@@ -39,6 +41,21 @@ export default defineConfig({
       // enforce-canonical-classes 靠它把 px 换算成刻度(mt-[16px] → mt-4)。src/styles/tokens.css 的注释指着这个值。
       rootFontSize: 16,
     },
+  },
+  rules: {
+    'react/forbid-component-props': [
+      'error',
+      {
+        forbid: [
+          {
+            disallowedFor: ['Badge', 'Button', 'Link', 'LinkButton'],
+            message: HINT,
+            propName: 'title',
+          },
+        ],
+      },
+    ],
+    'react/forbid-dom-props': ['error', { forbid: [{ message: HINT, propName: 'title' }] }],
   },
   overrides: [
     layer(['src/routes/**'], [CLIENT]),

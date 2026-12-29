@@ -1,6 +1,7 @@
 import { Button } from '@gedatou/cadenza-ui'
 import type { ReactNode } from 'react'
 
+import { Hint } from '@/components/hint'
 import { PlayOnHover } from '@/components/icon-motion'
 import { RowControl } from '@/components/table/row-control'
 import { defined } from '@/lib/defined'
@@ -36,34 +37,39 @@ export function RowActionButton({
   if (disabledReason !== undefined) {
     // 禁用的按钮收不到鼠标事件,悬停提示挂在外面一层上。
     return (
-      <RowControl title={disabledReason}>
-        <Button
-          aria-description={disabledReason}
-          aria-label={label}
-          className={destructive ? 'text-destructive' : ''}
-          disabled
-          size='icon-sm'
-          variant='ghost'
-        >
-          {icon}
-        </Button>
+      <RowControl>
+        <Hint text={disabledReason}>
+          <span className='inline-flex'>
+            <Button
+              aria-description={disabledReason}
+              aria-label={label}
+              className={destructive ? 'text-destructive' : ''}
+              disabled
+              size='icon-sm'
+              variant='ghost'
+            >
+              {icon}
+            </Button>
+          </span>
+        </Hint>
       </RowControl>
     )
   }
   return (
     <RowControl>
       <PlayOnHover>
-        <Button
-          aria-label={label}
-          className={destructive ? 'text-destructive hover:text-destructive' : ''}
-          {...defined({ pending })}
-          onClick={() => onPress()}
-          size='icon-sm'
-          title={label}
-          variant='ghost'
-        >
-          {icon}
-        </Button>
+        <Hint text={label}>
+          <Button
+            aria-label={label}
+            className={destructive ? 'text-destructive hover:text-destructive' : ''}
+            {...defined({ pending })}
+            onClick={() => onPress()}
+            size='icon-sm'
+            variant='ghost'
+          >
+            {icon}
+          </Button>
+        </Hint>
       </PlayOnHover>
     </RowControl>
   )
