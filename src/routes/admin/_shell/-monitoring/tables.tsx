@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Hint } from '@/components/hint'
 import { Card } from '@/components/ui/card'
 import type {
   DbOperationStats,
@@ -55,9 +56,9 @@ function routeColumns(t: TFunction): DataTableColumn<RouteStats>[] {
       cell: r => (
         <span className='flex min-w-0 items-baseline gap-2 font-mono text-xs'>
           <span className='w-12 shrink-0 text-muted-foreground'>{r.method}</span>
-          <span className='truncate' title={r.route}>
-            {r.route}
-          </span>
+          <Hint text={r.route}>
+            <span className='truncate'>{r.route}</span>
+          </Hint>
         </span>
       ),
     },
@@ -107,9 +108,9 @@ function dbColumns(t: TFunction): DataTableColumn<DbOperationStats>[] {
       rowHeader: true,
       maxWidth: 280,
       cell: o => (
-        <span className='block truncate font-mono text-xs' title={o.name}>
-          {o.name}
-        </span>
+        <Hint text={o.name}>
+          <span className='block truncate font-mono text-xs'>{o.name}</span>
+        </Hint>
       ),
     },
     {
@@ -188,9 +189,9 @@ function projectorColumns(t: TFunction): DataTableColumn<ProjectorStatus>[] {
       rowHeader: true,
       maxWidth: 200,
       cell: p => (
-        <span className='block truncate font-mono text-xs' title={p.name}>
-          {p.name}
-        </span>
+        <Hint text={p.name}>
+          <span className='block truncate font-mono text-xs'>{p.name}</span>
+        </Hint>
       ),
     },
     {

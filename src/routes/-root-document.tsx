@@ -1,3 +1,4 @@
+import { TooltipProvider } from '@gedatou/cadenza-ui'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { HeadContent, Scripts } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
@@ -47,7 +48,8 @@ export function RootDocument({ children }: { children: React.ReactNode }) {
           <ErrorReporting />
           {/* 别的标签页切了组织 / 登录 / 登出:按新会话刷新或回登录页(见 lib/session-sync.ts)。 */}
           <SessionSync />
-          {children}
+          {/* 提示全站共用一个延迟:停一下才出来,挨着的几个之间移动时立刻换。 */}
+          <TooltipProvider delay={300}>{children}</TooltipProvider>
           <Toaster />
           <TanStackDevtools
             config={{

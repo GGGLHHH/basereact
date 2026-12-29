@@ -125,7 +125,7 @@ export async function refreshSession(
 /** 会话结束后能去的页面,都是匿名可达的(公开站的两个见 src/site.ts)。 */
 export type SessionExit = Extract<
   LinkProps['to'],
-  typeof PUBLIC_SITE.home | typeof PUBLIC_SITE.login | typeof LOGIN_ROUTE
+  (typeof PUBLIC_SITE)['home' | 'login'] | typeof LOGIN_ROUTE
 >
 
 function markAnonymous(queryClient: QueryClient): void {

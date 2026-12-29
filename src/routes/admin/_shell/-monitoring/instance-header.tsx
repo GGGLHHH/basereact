@@ -1,6 +1,7 @@
 import { Badge } from '@gedatou/cadenza-ui'
 import { useTranslation } from 'react-i18next'
 
+import { Hint } from '@/components/hint'
 import { Card } from '@/components/ui/card'
 import type { InstanceReport } from '@/generated/api-types'
 
@@ -48,13 +49,15 @@ export function InstanceHeader({ instance }: { instance: InstanceReport }) {
           <span className='text-xs text-muted-foreground'>{t('monitoring.deps.none')}</span>
         ) : (
           instance.checks.map(c => (
-            <Badge key={c.name} variant='outline' title={c.error ?? undefined} className='gap-2'>
-              <span className='font-mono text-xs'>{c.name}</span>
-              <StatusMark
-                health={c.ok ? 'ok' : 'down'}
-                label={c.ok ? `${c.latency_ms} ms` : t('monitoring.deps.down')}
-              />
-            </Badge>
+            <Hint key={c.name} text={c.error}>
+              <Badge variant='outline' className='gap-2'>
+                <span className='font-mono text-xs'>{c.name}</span>
+                <StatusMark
+                  health={c.ok ? 'ok' : 'down'}
+                  label={c.ok ? `${c.latency_ms} ms` : t('monitoring.deps.down')}
+                />
+              </Badge>
+            </Hint>
           ))
         )}
       </div>
