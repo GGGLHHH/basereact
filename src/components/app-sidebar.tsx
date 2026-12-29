@@ -250,6 +250,7 @@ export function AppSidebar({
 }: React.ComponentProps<typeof Sidebar> & {
   user: { avatar: string; email: string; name: string }
 }) {
+  const { t } = useTranslation('common')
   // 头/内容/底里的菜单按钮(含 TeamSwitcher / ThemeToggle 等 chrome 项)都是 cadenza 的
   // SidebarMenuButton,自动加入 Sidebar 自带的滑动高亮,不用再包高亮容器。
   return (
@@ -265,7 +266,7 @@ export function AppSidebar({
         <LanguageSwitcher />
         <NavUser user={user} />
       </SidebarFooter>
-      <SidebarRail />
+      <SidebarRail aria-label={t('nav.toggleSidebar')} />
     </Sidebar>
   )
 }
