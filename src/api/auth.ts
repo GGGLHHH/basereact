@@ -197,10 +197,19 @@ export function useLogoutAll() {
  * 不刷新、不跳登录页、不清缓存,会话照旧;调用方从 mutation 的 error 里拿到它自己提示
  * (`error.code === INVALID_CREDENTIALS_CODE`,见 lib/api-client.ts)。
  */
-export function useChangePassword() {
+export function useChangePassword({
+  onChanged,
+}: {
+  /** 改好了、还没跳走:页面拦着「没保存的改动」时在这里放行,不然跳不走。 */
+  onChanged?: (() => void) | undefined
+} = {}) {
+  const leave = useLeaveSession()
   return useMutation({
     mutationFn: (request: ChangePasswordRequest) => changePasswordApi({ body: request }),
-    onSuccess: useLeaveSession(),
+    onSuccess: () => {
+      onChanged?.()
+      return leave()
+    },
   })
 }
 

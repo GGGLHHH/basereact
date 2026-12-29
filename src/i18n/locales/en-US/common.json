@@ -146,7 +146,21 @@
     "phone": "Phone",
     "phonePlaceholder": "+1 555 0100",
     "saved": "Profile saved",
-    "title": "Personal information"
+    "title": "Personal information",
+    "password": {
+      "title": "Change password",
+      "description": "Every device has to sign in again with the new password.",
+      "current": "Current password",
+      "next": "New password",
+      "nextPlaceholder": "At least {{min}} characters",
+      "repeated": "Repeat the new password",
+      "submit": "Change password",
+      "changed": "Password changed. Sign in with the new one",
+      "wrong": "The current password is wrong",
+      "currentRequired": "Enter the current password",
+      "tooShort": "At least {{min}} characters",
+      "mismatch": "The two passwords do not match"
+    }
   },
   "users": {
     "actions": "Actions",

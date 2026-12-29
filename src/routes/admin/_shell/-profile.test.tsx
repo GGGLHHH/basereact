@@ -21,6 +21,8 @@ const h = vi.hoisted(() => ({
   state: { profile: null as ProfileResponse | null, uploadPending: false },
 }))
 
+// 改密码那一块有自己的测试。
+vi.mock('@/api/auth', () => ({ useChangePassword: () => ({ mutateAsync: vi.fn() }) }))
 vi.mock('@/api/profile', () => ({
   profileQueryOptions: {},
   useMyProfile: () => ({ data: h.state.profile }),
