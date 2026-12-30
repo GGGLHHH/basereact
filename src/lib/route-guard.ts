@@ -129,6 +129,28 @@ export async function requireAdmin(
 }
 
 /**
+ * 冷启动(整页打开、刚登录、刚切换组织)时,守卫判定的同时把进壳一定会用到的先发出去:有效权限集、这一页的代码块。
+ * 一样样等的话是「账号 → 权限 → 代码块 → 页面自己的请求」四段串着走。
+ *
+ * 判定仍然只在 requireAdmin,先看账号再看权限,放不放行、去哪个页面都不受这里影响;这里失败了不管,它会照常再取。
+ * 代码块晚一拍再发:HTTP/1.1 一个域名只有 6 条连接,几十个块先占上的话,账号和权限要排在它们后面。
+ * 手上有权限集就什么都不做,平时的导航不多发请求。代价:没登录的人直接打开后台地址,会多一个 401 的权限请求。
+ */
+export function warmUpAdmin(queryClient: QueryClient, location: GuardLocation): void {
+  const isAnonymous = queryClient.getQueryData(queryKeys.admin.auth.me()) === null
+  if (isAnonymous || queryClient.getQueryData(myPermissionsQueryOptions.queryKey) !== undefined) {
+    return
+  }
+  void queryClient.query(myPermissionsQueryOptions).catch(noop)
+  setTimeout(() => {
+    const router = globalRouter.instance
+    for (const { routeId } of router?.matchRoutes(location.pathname, location.search) ?? []) {
+      void router?.loadRouteChunk(router.routesById[routeId])?.catch(noop)
+    }
+  }, 0)
+}
+
+/**
  * 登录页 guest 闸:纯缓存判断,零网络零阻塞——登录页必须永远可达,
  * 匿名访客(绝大多数)不为一次注定失败的探针等待首屏。
  * 本 tab 已登录(缓存有用户)才重定向;冷缓存/新 tab 直接放行,

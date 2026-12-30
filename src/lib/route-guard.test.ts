@@ -6,12 +6,19 @@ import { PUBLIC_SITE } from '@/site'
 
 import { ApiErrorClass, AUTH_PROBE_HEADER } from './api-client'
 import { queryKeys } from './query-keys'
-import { requireAdmin, requireAdminGuest, requireUser, requireUserGuest } from './route-guard'
+import {
+  requireAdmin,
+  requireAdminGuest,
+  requireUser,
+  requireUserGuest,
+  warmUpAdmin,
+} from './route-guard'
 
 const mocks = vi.hoisted(() => ({
   adminGetMe: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   getMe: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   getMyPermissions: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  loadRouteChunk: vi.fn<(route: unknown) => Promise<void> | undefined>(),
   matchRoutes: vi.fn<(...args: unknown[]) => unknown>(),
 }))
 
@@ -34,7 +41,14 @@ vi.mock('@/generated/client', () => ({
 
 // 守卫在模块内用 matchRoutes 现算匹配链;测试注入假体控制链上的 staticData。
 vi.mock('@/lib/global-router', () => ({
-  globalRouter: { instance: { matchRoutes: mocks.matchRoutes } },
+  globalRouter: {
+    instance: {
+      loadRouteChunk: mocks.loadRouteChunk,
+      matchRoutes: mocks.matchRoutes,
+      // 路由表:测试里拿 id 本身当路由。
+      routesById: new Proxy({}, { get: (_target, id) => id }),
+    },
+  },
 }))
 
 // GuardLocation 只要 pathname/search;匹配结果全由 mock 的 matchRoutes 决定。
@@ -72,6 +86,7 @@ beforeEach(() => {
   mocks.adminGetMe.mockReset()
   mocks.getMe.mockReset()
   mocks.getMyPermissions.mockReset()
+  mocks.loadRouteChunk.mockReset()
   mocks.matchRoutes.mockReset()
   mocks.matchRoutes.mockReturnValue([])
 })
@@ -272,6 +287,24 @@ describe('requireAdmin', () => {
     expect(redirectTarget(error)).toBe('/admin/403')
   })
 
+  // 用户、组织两个区就是这样:父层声明一份,子页再声明自己的。
+  it.each([
+    ['both policies', ['users:admin', 'tenants:admin'], undefined],
+    ['the policy of the parent only', ['users:admin'], '/admin/403'],
+    ['the policy of the child only', ['tenants:admin'], '/admin/403'],
+  ])('lets into a nested page only with %s granted', async (_name, permissions, target) => {
+    mocks.adminGetMe.mockResolvedValue({ id: 'u1', roles: ['admin'], username: 'root' })
+    mocks.getMyPermissions.mockResolvedValue({ permissions, roles: [] })
+    mocks.matchRoutes.mockReturnValue([
+      { staticData: {} },
+      { staticData: { accessPolicyKeys: ['listUsers'] } },
+      { staticData: { accessPolicyKeys: ['listTenants'] } },
+    ])
+
+    const error = await caught(requireAdmin(freshClient(), adminHome))
+    expect(redirectTarget(error) ?? error).toBe(target)
+  })
+
   it('treats a 401 from the permissions fetch as session death', async () => {
     mocks.adminGetMe.mockResolvedValue({ id: 'u1', roles: ['admin'], username: 'root' })
     mocks.getMyPermissions.mockRejectedValue(new ApiErrorClass('unauthorized', { status: 401 }))
@@ -281,6 +314,121 @@ describe('requireAdmin', () => {
     const error = await caught(requireAdmin(queryClient, adminHome))
     expect(redirectTarget(error)).toBe('/admin/login')
     expect(queryClient.getQueryData(queryKeys.admin.auth.me())).toBeNull()
+  })
+})
+
+describe('warmUpAdmin', () => {
+  const adminWidgets = { pathname: '/admin/widgets', search: {} }
+  const me = { id: 'u1', roles: ['admin'], username: 'root' }
+  const allowed = { permissions: ['widgets:read', 'admin:login'], roles: ['admin'] }
+
+  function enter(queryClient: QueryClient) {
+    warmUpAdmin(queryClient, adminWidgets)
+    return requireAdmin(queryClient, adminWidgets)
+  }
+
+  beforeEach(() => {
+    mocks.matchRoutes.mockReturnValue([
+      { routeId: '/admin/_shell', staticData: {} },
+      { routeId: '/admin/_shell/widgets', staticData: { accessPolicyKeys: ['adminListWidgets'] } },
+    ])
+  })
+
+  it('asks for the permissions and the page code together with the account, once each', async () => {
+    let answerMe: (value: unknown) => void = () => {}
+    mocks.adminGetMe.mockReturnValue(
+      new Promise(resolve => {
+        answerMe = resolve
+      }),
+    )
+    mocks.getMyPermissions.mockResolvedValue(allowed)
+    mocks.loadRouteChunk.mockResolvedValue(undefined)
+
+    const entered = enter(freshClient())
+    // 账号还没回来,权限已经在路上了;代码块让它们先走一步。
+    expect(mocks.getMyPermissions).toHaveBeenCalledTimes(1)
+    expect(mocks.loadRouteChunk).not.toHaveBeenCalled()
+    await vi.waitFor(() => {
+      expect(mocks.loadRouteChunk.mock.calls.map(([route]) => route)).toStrictEqual([
+        '/admin/_shell',
+        '/admin/_shell/widgets',
+      ])
+    })
+
+    answerMe(me)
+    await expect(entered).resolves.toStrictEqual({ me })
+    expect(mocks.adminGetMe).toHaveBeenCalledTimes(1)
+    expect(mocks.getMyPermissions).toHaveBeenCalledTimes(1)
+    const requestOptions = mocks.getMyPermissions.mock.calls[0]?.[1] as
+      | { headers?: Record<string, string> }
+      | undefined
+    expect(requestOptions?.headers?.[AUTH_PROBE_HEADER]).toBe('1')
+  })
+
+  it('does nothing for somebody known to be signed out', async () => {
+    const queryClient = freshClient()
+    queryClient.setQueryData(queryKeys.admin.auth.me(), null)
+    expect(redirectTarget(await caught(enter(queryClient)))).toBe('/admin/login')
+    await new Promise(resolve => {
+      setTimeout(resolve, 5)
+    })
+    expect(mocks.getMyPermissions).not.toHaveBeenCalled()
+    expect(mocks.loadRouteChunk).not.toHaveBeenCalled()
+  })
+
+  it('does nothing once the permissions are known, however old', async () => {
+    mocks.adminGetMe.mockResolvedValue(me)
+    const queryClient = freshClient()
+    queryClient.setQueryData(queryKeys.admin.auth.permissions(), allowed, { updatedAt: staleAt() })
+    warmUpAdmin(queryClient, adminWidgets)
+    await new Promise(resolve => {
+      setTimeout(resolve, 5)
+    })
+    expect(mocks.getMyPermissions).not.toHaveBeenCalled()
+    expect(mocks.loadRouteChunk).not.toHaveBeenCalled()
+  })
+
+  // 并行只改变先后,不改变去哪、显示什么:每一种结局都和一个个等的时候一样。
+  const unauthorized = new ApiErrorClass('unauthorized', { status: 401 })
+  const forbidden = new ApiErrorClass('forbidden', { status: 403 })
+  const noTenant = new ApiErrorClass('no tenant', { code: 'tenant_required', status: 403 })
+  const gone = new ApiErrorClass('gone', { code: 'not_found', status: 404 })
+  const down = new ApiErrorClass('server exploded', { status: 500 })
+  const answers: [string, { me: unknown; permissions: unknown }][] = [
+    ['let in', { me, permissions: allowed }],
+    ['lets in with less', { me, permissions: { permissions: ['contents:read'], roles: ['ops'] } }],
+    ['signed out', { me: unauthorized, permissions: unauthorized }],
+    ['account gone', { me: gone, permissions: unauthorized }],
+    ['not an admin', { me: forbidden, permissions: { permissions: [], roles: [] } }],
+    ['not in any organization', { me: noTenant, permissions: noTenant }],
+    ['session ends in between', { me, permissions: unauthorized }],
+    ['account request fails', { me: down, permissions: allowed }],
+    ['permission request fails', { me, permissions: down }],
+    ['both fail', { me: down, permissions: down }],
+  ]
+  it.each(answers)('ends the same as without it: %s', async (_name, answer) => {
+    const reply = async (value: unknown) => {
+      if (value instanceof Error) {
+        throw value
+      }
+      return value
+    }
+    mocks.adminGetMe.mockImplementation(() => reply(answer.me))
+    mocks.getMyPermissions.mockImplementation(() => reply(answer.permissions))
+    mocks.loadRouteChunk.mockRejectedValue(new Error('chunk is gone'))
+
+    const outcome = async (run: (queryClient: QueryClient) => Promise<unknown>) => {
+      const queryClient = freshClient()
+      const [result] = await Promise.allSettled([run(queryClient)])
+      const ended: unknown = result.status === 'fulfilled' ? result.value : result.reason
+      return {
+        account: queryClient.getQueryData(queryKeys.admin.auth.me()),
+        ended: redirectTarget(ended) ?? ended,
+        status: result.status,
+      }
+    }
+    const alone = await outcome(queryClient => requireAdmin(queryClient, adminWidgets))
+    expect(await outcome(enter)).toStrictEqual(alone)
   })
 })
 

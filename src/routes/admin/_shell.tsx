@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { requireAdmin } from '@/lib/route-guard'
+import { requireAdmin, warmUpAdmin } from '@/lib/route-guard'
 
 import { AdminShell } from './-shell-layout'
 
@@ -11,6 +11,9 @@ export const Route = createFileRoute('/admin/_shell')({
   // 匹配链(根到叶)的 accessPolicyKeys/anyOf 由守卫按目标 location 现算并
   // 一处判定。不消费 ctx.matches:类型经 Register 引整棵路由树,在本文件
   // 消费必 TS7022 自引用(细节见 route-guard.ts)。
-  beforeLoad: ({ context, location }) => requireAdmin(context.queryClient, location),
+  beforeLoad: ({ context, location }) => {
+    warmUpAdmin(context.queryClient, location)
+    return requireAdmin(context.queryClient, location)
+  },
   component: AdminShell,
 })
