@@ -101,6 +101,7 @@ function placeOf(
 
 /** 自己写过、投影可能还没跟上的一行。 */
 interface OwnWrite<T extends Row> {
+  /** 空 = 这些列表也跟着变了,但不知道该变成什么样(见 refetchAfterWrite)。 */
   id: string
   /** 在哪些列表里(key 前缀)。 */
   lists: QueryKey
@@ -303,8 +304,14 @@ export function refetchAfterWrite(queryClient: QueryClient, lists: readonly Quer
   const before = waiting.get(queryClient)
   clearTimeout(before?.timer)
   const unasked = before?.timer === undefined ? [] : before.lists
-  // 没改到缓存着的哪一行,也得有这份记录:到点时靠它认会话还在不在。
-  queryClient.setQueryData(queryKeys.ownWrites(), ownWrites(queryClient))
+  // 也跟着变、但没照着改的(改了账号的名字,成员列表上也有):取回来看不出是新是旧,先都不算新鲜。
+  // 一行都没改到,也因此有了这份记录:到点时靠它认会话还在不在。
+  const patched = new Set(ownWrites(queryClient).map(write => hashKey(write.lists)))
+  for (const list of lists) {
+    if (!patched.has(hashKey(list))) {
+      remember(queryClient, { id: '', lists: list, row: undefined })
+    }
+  }
   askLater(queryClient, [...unasked, ...lists], 0)
 }
 

@@ -40,6 +40,11 @@ export const myPermissionsQueryOptions = queryOptions({
   queryKey: queryKeys.admin.auth.permissions(),
 })
 
+/** 现在在哪个组织;权限还没取到、不在任何组织里是 undefined。组织由会话定,请求和缓存的 key 里都没有它。 */
+export function currentTenantId(queryClient: QueryClient): string | undefined {
+  return queryClient.getQueryData(myPermissionsQueryOptions.queryKey)?.tenant?.id
+}
+
 /** 后台的实时连接断线重连前探一次会话(走 api-client:令牌过期会续上,会话真没了由它跳登录页)。 */
 export function probeAdminSession() {
   return getMyPermissionsApi({})

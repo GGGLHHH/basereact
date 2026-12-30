@@ -254,3 +254,53 @@ describe('deleting an account', () => {
     expect(page.shown()).toStrictEqual({ names: ['eve'], total: 1 })
   })
 })
+
+// 成员列表、组件列表上也有账号的名字,页面不开着,等下次进去再取。
+describe('other lists that show accounts', () => {
+  const lists = {
+    members: queryKeys.members.list(FIRST_PAGE),
+    'members of an organization': queryKeys.tenants.memberList('t1', FIRST_PAGE),
+    widgets: queryKeys.widgets.list({ page: 1 }),
+  }
+
+  function cacheLists() {
+    const tab = setup([ada])
+    for (const key of Object.values(lists)) {
+      tab.client.setQueryData(key, { items: [], page_info: { mode: 'offset', page: 1, size: 20 } })
+    }
+    const stale = () =>
+      Object.entries(lists)
+        .filter(([, key]) => tab.client.getQueryState(key)?.isInvalidated)
+        .map(([name]) => name)
+    return { ...tab, stale }
+  }
+
+  it('ask again after an account was renamed or deleted', async () => {
+    const renamed = cacheLists()
+    vi.mocked(updateUser).mockResolvedValue({ ...ada, username: 'ada2' })
+    const update = renamed.use(useUpdateUser)
+    await write(() =>
+      update.mutateAsync({ id: ada.id, request: { email: null, username: 'ada2' } }),
+    )
+    await wait(5000)
+    expect(renamed.stale()).toStrictEqual(Object.keys(lists))
+
+    const deleted = cacheLists()
+    const remove = deleted.use(useDeleteUser)
+    await write(() => remove.mutateAsync(ada.id))
+    await wait(5000)
+    expect(deleted.stale()).toStrictEqual(Object.keys(lists))
+  })
+
+  it('do not when nothing they show has changed', async () => {
+    const { stale, use } = cacheLists()
+    vi.mocked(createUser).mockResolvedValue(eve)
+    const create = use(useCreateUser)
+    await write(() =>
+      create.mutateAsync({ email: null, password: 'secret', roles: [], username: 'eve' }),
+    )
+    await wait(5000)
+    // 新账号还不是任何组织的成员,也没建过组件。
+    expect(stale()).toStrictEqual([])
+  })
+})

@@ -87,7 +87,8 @@ function AddTenantMemberForm({ tenantId, onSaved }: { tenantId: string; onSaved:
         return
       }
       try {
-        await put.mutateAsync({ roles: value.roles, tenantId, userId: value.userId })
+        const isNew = membership === 'none'
+        await put.mutateAsync({ isNew, roles: value.roles, tenantId, userId: value.userId })
       } catch (error) {
         toast.error(getErrorMessage(error))
         return

@@ -53,6 +53,12 @@ queryFn: async ({ client, meta, queryKey, signal }) =>
 
 The patch helpers remember what they wrote. When an answer still shows a row as it was before, `catchUp` puts the written version back, does not let the page count as fresh, and has it asked again (5, 10, 20 seconds later, then no more). A value that is neither the old nor the written one is somebody else's change and is shown as it is.
 
+That takes a patch on that very list. A list you pass to `refetchAfterWrite` without having patched it (the account was renamed, the member lists show the name) cannot be checked: its answers do not count as fresh for a minute, so the next visit asks again.
+
+## When the answer comes back in another session
+
+Another tab may switch the organization while a write is under way. The key of the member lists has no organization in it, so patching would put the result into the other organization's list. `useMemberWrite` in `src/api/members.ts` compares the organization at submit and at success and only refetches when they differ. A list whose key names what it belongs to (`tenants.members(id)`) does not need this.
+
 ## Per-operation recipe
 
 | Operation | Patch | Then |
@@ -60,7 +66,7 @@ The patch helpers remember what they wrote. When an answer still shows a row as 
 | update / set-roles (returns entity) | `patchRow` + detail | invalidate, see the table above |
 | delete | `removeFromPages` (row gone, total − 1) + `removeQueries(detail)` | `refetchAfterWrite`: the rows behind it have to move up |
 | create / add | `addToPages` (total + 1, and the row where its age puts it) | `refetchAfterWrite` |
-| add or change, not known which | `patchRow`, and `addToPages` when it returns false | `refetchAfterWrite` |
+| add or change | `patchRow`; `addToPages` when it returns false **and** the caller knows the row is new (it may just be on a page that is not cached) | `refetchAfterWrite` |
 | mutation on a **source** entity whose fields are denormalized into another list | patch the derived columns in that list + detail | same, on that list |
 
 A total that stays put after a delete is not cosmetic: `PagedDataTable` reads "no rows, total > 0" as "the next rows are on their way" and keeps loading.

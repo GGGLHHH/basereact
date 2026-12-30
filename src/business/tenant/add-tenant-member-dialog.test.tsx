@@ -73,7 +73,12 @@ describe('AddTenantMemberDialog', () => {
     expect([checked('Administrator'), checked('Member')]).toStrictEqual([false, true])
     fireEvent.click(save())
     await waitFor(() =>
-      expect(h.put).toHaveBeenCalledWith({ roles: ['user'], tenantId: 't1', userId: 'ada' }),
+      expect(h.put).toHaveBeenCalledWith({
+        isNew: false,
+        roles: ['user'],
+        tenantId: 't1',
+        userId: 'ada',
+      }),
     )
   })
 
@@ -84,7 +89,12 @@ describe('AddTenantMemberDialog', () => {
     expect(screen.queryByText('Already a member')).toBeNull()
     fireEvent.click(save())
     await waitFor(() =>
-      expect(h.put).toHaveBeenCalledWith({ roles: ['admin'], tenantId: 't1', userId: 'ada' }),
+      expect(h.put).toHaveBeenCalledWith({
+        isNew: true,
+        roles: ['admin'],
+        tenantId: 't1',
+        userId: 'ada',
+      }),
     )
   })
 
@@ -114,5 +124,10 @@ describe('AddTenantMemberDialog', () => {
     pick('ada')
     expect(await screen.findByText(/Saving replaces them/)).toBeTruthy()
     expect(save()).toHaveProperty('disabled', false)
+    fireEvent.click(save())
+    // 不知道他原来在不在:不能当新加的,总数会多算一个。
+    await waitFor(() =>
+      expect(h.put).toHaveBeenCalledWith(expect.objectContaining({ isNew: false, userId: 'ada' })),
+    )
   })
 })

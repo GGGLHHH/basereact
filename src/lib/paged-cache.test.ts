@@ -519,6 +519,23 @@ describe('refetchAfterWrite', () => {
     stop()
   })
 
+  it('does not take a list for fresh that shows the change but was not patched', async () => {
+    const { client, isStale } = cached()
+    refetchAfterWrite(client, [LISTS, ['others']])
+    const queryKey = [...LISTS, { page: 1 }]
+    const ask = async () => {
+      client.setQueryData(queryKey, catchUp(client, queryKey, page(['a'], 1) as never))
+      await vi.advanceTimersByTimeAsync(0)
+      return isStale({ page: 1 })
+    }
+    // 不知道该变成什么样,就看不出取回来的是新是旧。
+    await expect(ask()).resolves.toBe(true)
+    await vi.advanceTimersByTimeAsync(PROJECTION_LAG_MS)
+    await expect(ask()).resolves.toBe(true)
+    await vi.advanceTimersByTimeAsync(60_000)
+    await expect(ask()).resolves.toBe(false)
+  })
+
   it('asks for what the earlier of two writes touched, too', () => {
     const { client, isStale } = cached([{ page: 1 }, page(['a'], 1)])
     refetchAfterWrite(client, [LISTS])

@@ -67,11 +67,13 @@ export function openTab() {
   function wrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>
   }
+  const mount = <T,>(useHook: () => T) => renderHook(useHook, { wrapper })
   return {
     client,
+    mount,
     /** 打开一个列表页,看它显示的是什么。 */
     open: async <T extends { username: string }>(useList: () => { data: Page<T> | undefined }) => {
-      const { result, unmount } = renderHook(useList, { wrapper })
+      const { result, unmount } = mount(useList)
       await wait(0)
       const rows = () => result.current.data?.items ?? []
       return {
@@ -86,6 +88,6 @@ export function openTab() {
         },
       }
     },
-    use: <T,>(useHook: () => T) => renderHook(useHook, { wrapper }).result.current,
+    use: <T,>(useHook: () => T) => mount(useHook).result.current,
   }
 }

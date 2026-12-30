@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { currentTenantId } from '@/api/auth'
 import { savedOver } from '@/api/users'
 import type {
   AddMemberRequest,
@@ -33,40 +34,58 @@ export function useMembers(request?: ListMembersQuery) {
   })
 }
 
-/** 按用户名把已有账号加进本租户。404 account_not_found / 409 已是成员由调用方按 code 提示。 */
-export function useAddMember() {
+/**
+ * 写成员的几个操作共用:`patch` 用返回的结果当场补好缓存,再等投影跟上重取。
+ *
+ * 成员列表的 key 不分组织(在哪个组织由会话定)。结果回来之前别的标签页可能已经切走了,缓存里是另一个组织的列表:
+ * 那就不补,只重取。
+ */
+function useMemberWrite<TData, TVariables>(
+  mutationFn: (variables: TVariables) => Promise<TData>,
+  patch: (data: TData, variables: TVariables) => void,
+) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (request: AddMemberRequest) => addMemberApi({ body: request }),
-    onSuccess: member => {
-      const newestBy = 'added_at' satisfies MemberSortField
-      addToPages(queryClient, queryKeys.members.lists(), member, { newestBy })
+    mutationFn,
+    onMutate: () => currentTenantId(queryClient),
+    onSuccess: (data, variables, tenantId) => {
+      if (tenantId === currentTenantId(queryClient)) {
+        patch(data, variables)
+      }
       refetchAfterWrite(queryClient, MEMBER_LISTS)
     },
   })
+}
+
+/** 按用户名把已有账号加进本租户。404 account_not_found / 409 已是成员由调用方按 code 提示。 */
+export function useAddMember() {
+  const queryClient = useQueryClient()
+  return useMemberWrite(
+    (request: AddMemberRequest) => addMemberApi({ body: request }),
+    member => {
+      const newestBy = 'added_at' satisfies MemberSortField
+      addToPages(queryClient, queryKeys.members.lists(), member, { newestBy })
+    },
+  )
 }
 
 /** 改本租户里的角色(全量替换)。返回更新后的成员。 */
 export function useSetMemberRoles() {
   const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ userId, roles }: { userId: string; roles: TenantRoleName[] }) =>
+  return useMemberWrite(
+    ({ userId, roles }: { userId: string; roles: TenantRoleName[] }) =>
       setMemberRolesApi({ body: { roles }, path: { user_id: userId } }),
-    onSuccess: member => {
+    member => {
       patchRow(queryClient, queryKeys.members.lists(), member.id, savedOver(member))
-      refetchAfterWrite(queryClient, MEMBER_LISTS)
     },
-  })
+  )
 }
 
 /** 移出本租户(账号本身不删;他在本租户的会话被吊销)。 */
 export function useRemoveMember() {
   const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (userId: string) => removeMemberApi({ path: { user_id: userId } }),
-    onSuccess: (_data, userId) => {
-      removeFromPages(queryClient, queryKeys.members.lists(), userId)
-      refetchAfterWrite(queryClient, MEMBER_LISTS)
-    },
-  })
+  return useMemberWrite(
+    (userId: string) => removeMemberApi({ path: { user_id: userId } }),
+    (_data, userId) => removeFromPages(queryClient, queryKeys.members.lists(), userId),
+  )
 }

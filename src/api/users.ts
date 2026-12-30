@@ -32,8 +32,15 @@ import { useInfiniteCursorList } from '@/lib/use-infinite-list'
 // - 列表、选人的下拉读的是搜索投影,写完约 1 秒才跟上,等它跟上再重取(lib/paged-cache.ts)。
 // - 详情读源表,没有滞后:只标旧、**不立即重取**(refetchType: 'none')—— 编辑页正挂着它,重取只会把刚补的再取一遍。
 
-/** 账号变了要重取的列表。 */
+/** 列着账号的:账号列表、选人的下拉。 */
 const ACCOUNT_LISTS = [queryKeys.users.lists(), queryKeys.users.options()]
+/** 上面也有账号的名字、邮箱、头像、平台角色的:本租户的成员,平台「租户管理」里各组织的成员。 */
+const MEMBER_LISTS = [queryKeys.members.lists(), queryKeys.tenants.allMembers()]
+
+/** 组件列表上有创建人的用户名。它读源表,没有滞后,等下次进去再取。 */
+function creatorNamesChanged(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.widgets.lists(), refetchType: 'none' })
+}
 
 /**
  * 用写接口返回的行换掉列表里的那一行。显示名和头像属于资料,这些接口并不改它们,返回的可能是空的
@@ -59,7 +66,7 @@ export function accountChanged(
   patchRow(queryClient, queryKeys.users.lists(), id, patch)
   queryClient.setQueryData<AdminUserView>(detail, old => old && patch(old))
   void queryClient.invalidateQueries({ queryKey: detail, refetchType: 'none' })
-  refetchAfterWrite(queryClient, ACCOUNT_LISTS)
+  refetchAfterWrite(queryClient, [...ACCOUNT_LISTS, ...MEMBER_LISTS])
 }
 
 export function useUsers(request?: ListUsersQuery, options?: { enabled?: boolean }) {
@@ -103,7 +110,10 @@ export function useUpdateUser() {
   return useMutation({
     mutationFn: ({ id, request }: { id: string; request: UpdateUserRequest }) =>
       updateUserApi({ body: request, path: { id } }),
-    onSuccess: (user, { id }) => accountChanged(queryClient, id, savedOver(user)),
+    onSuccess: (user, { id }) => {
+      accountChanged(queryClient, id, savedOver(user))
+      creatorNamesChanged(queryClient)
+    },
   })
 }
 
@@ -115,7 +125,8 @@ export function useDeleteUser() {
       removeFromPages(queryClient, queryKeys.users.lists(), id)
       // 删掉详情缓存:否则删除后浏览器后退,detail loader 会从缓存重放已删用户(幽灵)。
       queryClient.removeQueries({ queryKey: queryKeys.users.detail(id) })
-      refetchAfterWrite(queryClient, ACCOUNT_LISTS)
+      refetchAfterWrite(queryClient, [...ACCOUNT_LISTS, ...MEMBER_LISTS])
+      creatorNamesChanged(queryClient)
     },
   })
 }

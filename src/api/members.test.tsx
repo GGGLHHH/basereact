@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MemberView } from '@/generated/api-types'
 import { addMember, listMembers, removeMember, setMemberRoles } from '@/generated/client'
+import { queryKeys } from '@/lib/query-keys'
 import { openTab, projectedList, wait, write } from '@/testing/admin-lists'
 
 import { useAddMember, useMembers, useRemoveMember, useSetMemberRoles } from './members'
@@ -37,10 +38,20 @@ const eve = member(5, 'eve')
 /** 成员页的默认条件:按账号创建时间,新的在前。 */
 const FIRST_PAGE = { order: 'desc', page: 1, size: 20, sort_by: 'created_at' } as const
 
+/** 后台里总知道自己在哪个组织(进壳就取了权限集)。 */
 function setup(rows: MemberView[]) {
   const list = projectedList(rows)
   vi.mocked(listMembers).mockImplementation(async ({ query }) => list.read(query))
-  return { list, ...openTab() }
+  const tab = openTab()
+  const enter = (id: string) =>
+    tab.client.setQueryData(queryKeys.admin.auth.permissions(), {
+      permissions: [],
+      roles: [],
+      tenant: { id, name: id, slug: id },
+      tenant_roles: [],
+    })
+  enter('org-a')
+  return { enter, list, ...tab }
 }
 
 beforeEach(() => {
@@ -122,6 +133,71 @@ describe('an answer without the display name and the picture', () => {
     await write(() => setRoles.mutateAsync({ roles: ['admin'], userId: ada.id }))
     expect(page.rows()).toStrictEqual([{ ...ada, roles: ['admin'] }])
   })
+})
+
+// 成员列表的 key 不分组织(在哪个组织由会话定)。写的结果回来之前,别的标签页可能已经把组织换了。
+describe('a write that comes back after the organization was switched', () => {
+  const writes: [name: string, useWrite: () => () => Promise<unknown>][] = [
+    [
+      'adding a member',
+      () => {
+        const add = useAddMember()
+        return () => add.mutateAsync({ roles: ['user'], username: 'bob' })
+      },
+    ],
+    [
+      'changing roles',
+      () => {
+        const setRoles = useSetMemberRoles()
+        return () => setRoles.mutateAsync({ roles: ['admin'], userId: ada.id })
+      },
+    ],
+    [
+      'removing a member',
+      () => {
+        const remove = useRemoveMember()
+        return () => remove.mutateAsync(ada.id)
+      },
+    ],
+  ]
+
+  it.each(writes)(
+    '%s does not touch the list of the other organization',
+    async (_name, useWrite) => {
+      const { client, enter, list, open, use } = setup([eve, ada])
+      let answer: () => void = () => {}
+      const answered = new Promise<void>(resolve => {
+        answer = resolve
+      })
+      for (const [api, member_] of [
+        [addMember, bob],
+        [setMemberRoles, { ...ada, roles: ['admin'] }],
+        [removeMember, undefined],
+      ] as const) {
+        vi.mocked(api as () => Promise<unknown>).mockImplementation(async () => {
+          await answered
+          return member_
+        })
+      }
+      const page = await open(() => useMembers(FIRST_PAGE))
+      const done = use(useWrite)()
+
+      // 另一个组织里也有 ada,只是角色不同。
+      const elsewhere = { ...ada, roles: ['user', 'admin'] } satisfies MemberView
+      list.write(() => [elsewhere])
+      await wait(1000)
+      void client.resetQueries()
+      await wait(0)
+      enter('org-b')
+      expect(page.rows()).toStrictEqual([elsewhere])
+
+      answer()
+      await write(() => done)
+      expect(page.rows()).toStrictEqual([elsewhere])
+      await wait(4 * 60_000)
+      expect(page.rows()).toStrictEqual([elsewhere])
+    },
+  )
 })
 
 describe('removing a member', () => {
