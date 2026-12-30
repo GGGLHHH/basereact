@@ -67,8 +67,17 @@ export function UsersPage() {
     [permissions],
   )
 
-  const goDetail = (user: AdminUserView) =>
-    void navigate({ params: { userId: user.id }, to: '/admin/users/$userId' })
+  // 进列定义的回调引用要稳:cadenza-ui 从 0.13.2 的下一版起靠列的引用跳过没变的格子。
+  const goDetail = useCallback(
+    (user: AdminUserView) =>
+      void navigate({ params: { userId: user.id }, to: '/admin/users/$userId' }),
+    [navigate],
+  )
+  const goEdit = useCallback(
+    (user: AdminUserView) =>
+      void navigate({ params: { userId: user.id }, to: '/admin/users/$userId/edit' }),
+    [navigate],
+  )
 
   return (
     <>
@@ -127,9 +136,7 @@ export function UsersPage() {
         filtered={q !== undefined || role !== undefined}
         onClearFilters={() => update({ page: 1, q: undefined, role: undefined })}
         onDelete={setDeleteTarget}
-        onEdit={user => {
-          void navigate({ params: { userId: user.id }, to: '/admin/users/$userId/edit' })
-        }}
+        onEdit={goEdit}
         onRowClick={goDetail}
         onSortChange={sortChangeHandler(USER_SORT_FIELDS, update)}
         onView={goDetail}

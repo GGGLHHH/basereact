@@ -2,7 +2,7 @@ import { ShieldCheckIcon } from '@gedatou/cadenza-icons'
 import { Badge } from '@gedatou/cadenza-ui'
 import { useTranslation } from 'react-i18next'
 
-import { PlayOnHover } from '@/components/icon-motion'
+import { IconBadge } from '@/components/icon-badge'
 import type { MemberStatus, TenantRoleName } from '@/generated/api-types'
 import { cn } from '@/lib/utils'
 
@@ -25,12 +25,9 @@ export function MemberRoleBadges({
   return (
     <span className={cn('flex flex-wrap items-center gap-1', className)}>
       {sortTenantRoles(roles).map(role => (
-        <PlayOnHover key={role}>
-          <Badge className='gap-1' variant='secondary'>
-            <ShieldCheckIcon className='size-3 opacity-60' />
-            {t(TENANT_ROLE_LABEL_KEYS[role])}
-          </Badge>
-        </PlayOnHover>
+        <IconBadge key={role} icon={ShieldCheckIcon} iconClassName='opacity-60' variant='secondary'>
+          {t(TENANT_ROLE_LABEL_KEYS[role])}
+        </IconBadge>
       ))}
     </span>
   )

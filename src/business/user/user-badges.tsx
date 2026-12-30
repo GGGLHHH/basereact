@@ -1,9 +1,8 @@
 import { BadgeCheckIcon, CircleAlertIcon, ShieldCheckIcon } from '@gedatou/cadenza-icons'
-import { Badge } from '@gedatou/cadenza-ui'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { PlayOnHover } from '@/components/icon-motion'
+import { IconBadge } from '@/components/icon-badge'
 import type { RoleName } from '@/generated/api-types'
 import { cn } from '@/lib/utils'
 
@@ -37,12 +36,9 @@ export function RoleBadges({
   return (
     <span className={cn('flex flex-wrap items-center gap-1', className)}>
       {shown.map(role => (
-        <PlayOnHover key={role}>
-          <Badge className='gap-1' variant='secondary'>
-            <ShieldCheckIcon className='size-3 opacity-60' />
-            {t(ROLE_LABEL_KEYS[role])}
-          </Badge>
-        </PlayOnHover>
+        <IconBadge key={role} icon={ShieldCheckIcon} iconClassName='opacity-60' variant='secondary'>
+          {t(ROLE_LABEL_KEYS[role])}
+        </IconBadge>
       ))}
       {extra > 0 ? <span className='text-xs text-muted-foreground'>+{extra}</span> : null}
     </span>
@@ -53,19 +49,13 @@ export function RoleBadges({
 export function VerifiedBadge({ verified }: { verified: boolean }) {
   const { t } = useTranslation('common')
   return verified ? (
-    <PlayOnHover>
-      <Badge className='gap-1 text-primary' variant='secondary'>
-        <BadgeCheckIcon className='size-3' />
-        {t('users.verified')}
-      </Badge>
-    </PlayOnHover>
+    <IconBadge className='text-primary' icon={BadgeCheckIcon} variant='secondary'>
+      {t('users.verified')}
+    </IconBadge>
   ) : (
-    <PlayOnHover>
-      <Badge className='gap-1 text-muted-foreground' variant='outline'>
-        <CircleAlertIcon className='size-3' />
-        {t('users.unverified')}
-      </Badge>
-    </PlayOnHover>
+    <IconBadge className='text-muted-foreground' icon={CircleAlertIcon} variant='outline'>
+      {t('users.unverified')}
+    </IconBadge>
   )
 }
 

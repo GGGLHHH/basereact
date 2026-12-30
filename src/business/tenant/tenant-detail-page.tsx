@@ -1,6 +1,6 @@
 import { PauseIcon, PlayIcon, UserPlusIcon } from '@gedatou/cadenza-icons'
 import { Button, Card, CardAction, CardContent, CardHeader, CardTitle } from '@gedatou/cadenza-ui'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import * as z from 'zod/mini'
@@ -177,6 +177,10 @@ function TenantMembersCard({ tenantId }: { tenantId: string }) {
   const currentUserId = useCurrentUserId()
   // 持平台角色的成员要后端给出的 manage_permission 才能改角色 / 移出(平台管理员看不到这两个按钮,后端兜底 403)
   const permissions = useMyPermissions()
+  const canManage = useCallback(
+    (member: MemberView) => canManageMember(member, permissions),
+    [permissions],
+  )
   // 「添加成员」要从平台账号目录(listUsers)里选人;没有这个权限就不给入口。
   const canPickAccounts = usePolicyGranted('listUsers')
 
@@ -203,7 +207,7 @@ function TenantMembersCard({ tenantId }: { tenantId: string }) {
         <MemberTable
           {...pagedTableState(members)}
           {...pageHandlers(updatePaging)}
-          canManage={member => canManageMember(member, permissions)}
+          canManage={canManage}
           currentUserId={currentUserId}
           limit={paging.size}
           maxHeight={MEMBER_TABLE_MAX_HEIGHT}
