@@ -6,12 +6,18 @@ import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ProfileResponse } from '@/generated/api-types'
-import { getMyProfile, putMyProfile } from '@/generated/client'
+import { getMyProfile, putMyProfile, setUserProfile } from '@/generated/client'
 import { requestJson } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
 import { MAX_UPLOAD_BYTES } from '@/lib/upload-limit'
 
-import { profileQueryOptions, useMyProfile, useUpdateProfile, useUploadAvatar } from './profile'
+import {
+  profileQueryOptions,
+  useMyProfile,
+  useUpdateProfile,
+  useUpdateUserProfile,
+  useUploadAvatar,
+} from './profile'
 
 vi.mock('@/generated/client', () => ({
   getMyProfile: vi.fn(),
@@ -99,6 +105,74 @@ describe('useUpdateProfile', () => {
     expect(putMyProfile).toHaveBeenCalledWith({
       body: { avatar_content_id: null, display_name: null, phone: null },
     })
+  })
+})
+
+// 自己的资料有两份缓存:侧栏和个人页的,账号编辑页的。
+describe('one profile under two keys', () => {
+  const old = fakeProfile({ display_name: 'Old Name', phone: '1' })
+  const saved = fakeProfile({ display_name: 'New Name', phone: '2' })
+  const request = { avatar_content_id: null, display_name: 'New Name', phone: '2' }
+
+  it('saving my profile updates what the account editor starts from', async () => {
+    vi.mocked(putMyProfile).mockResolvedValue(saved)
+    const client = makeClient()
+    client.setQueryData(queryKeys.profile.detail('u1'), old)
+    const { result } = renderHook(() => useUpdateProfile(), { wrapper: wrapper(client) })
+    await result.current.mutateAsync(request)
+    // 编辑页拿旧的当初值的话,再存一次(全量替换)就把刚改的电话盖回去了。
+    expect(client.getQueryData(queryKeys.profile.detail('u1'))).toStrictEqual(saved)
+  })
+
+  it('saving my own account in the editor updates the sidebar', async () => {
+    vi.mocked(setUserProfile).mockResolvedValue(saved)
+    const client = makeClient()
+    client.setQueryData(queryKeys.profile.me(), old)
+    const { result } = renderHook(() => useUpdateUserProfile(), { wrapper: wrapper(client) })
+    await result.current.mutateAsync({ request, userId: 'u1' })
+    expect(client.getQueryData(queryKeys.profile.me())).toStrictEqual(saved)
+  })
+
+  it('saving somebody else leaves the sidebar alone', async () => {
+    vi.mocked(setUserProfile).mockResolvedValue({ ...saved, user_id: 'u2' })
+    const client = makeClient()
+    client.setQueryData(queryKeys.profile.me(), old)
+    const { result } = renderHook(() => useUpdateUserProfile(), { wrapper: wrapper(client) })
+    await result.current.mutateAsync({ request, userId: 'u2' })
+    expect(client.getQueryData(queryKeys.profile.me())).toStrictEqual(old)
+    expect(client.getQueryData(queryKeys.profile.detail('u2'))).toMatchObject({ user_id: 'u2' })
+  })
+})
+
+// 结果回来之前,别的标签页可能换了个账号登录。
+describe('my profile saved while another account signed in', () => {
+  it.each([
+    [
+      'the name',
+      () => {
+        const update = useUpdateProfile()
+        const request = { avatar_content_id: null, display_name: 'Ada', phone: null }
+        return () => update.mutateAsync(request)
+      },
+    ],
+    [
+      'the picture',
+      () => {
+        const upload = useUploadAvatar()
+        return () => upload.mutateAsync(new File(['x'], 'a.png', { type: 'image/png' }))
+      },
+    ],
+  ])('leaves the profile of that account in the sidebar: %s', async (_name, useSave) => {
+    const saved = fakeProfile({ display_name: 'Ada', user_id: 'u1' })
+    vi.mocked(putMyProfile).mockResolvedValue(saved)
+    vi.mocked(requestJson).mockResolvedValue(saved)
+    const client = makeClient()
+    const theirs = fakeProfile({ display_name: 'Bob', user_id: 'u2' })
+    client.setQueryData(queryKeys.profile.me(), theirs)
+
+    const { result } = renderHook(useSave, { wrapper: wrapper(client) })
+    await result.current()
+    expect(client.getQueryData(queryKeys.profile.me())).toStrictEqual(theirs)
   })
 })
 

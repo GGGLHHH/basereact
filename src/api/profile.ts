@@ -19,13 +19,24 @@ import { queryKeys } from '@/lib/query-keys'
 import { probeHeaders } from '@/lib/route-query'
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from '@/lib/upload-limit'
 
-// 账号列表、账号详情上也显示名字和头像,跟着资料一起变。
-function profileChanged(
-  queryClient: QueryClient,
-  userId: string,
-  { avatar_url = null, display_name = null }: ProfileResponse,
-): void {
+/**
+ * 资料存好了,用返回的这份补缓存。同一份资料有两个 key:detail 是账号编辑页看的,me 是自己的(侧栏、个人页)。改的是自己,
+ * 两份一起换 —— 编辑页的表单拿旧的当初值,再一存(全量替换)就把刚改的盖回去;改别人不碰 me,侧栏不会变成别人的头像。
+ * 账号列表、账号详情上也有名字和头像,跟着变。
+ */
+function profileChanged(queryClient: QueryClient, profile: ProfileResponse): void {
+  const { avatar_url = null, display_name = null, user_id: userId } = profile
+  queryClient.setQueryData(queryKeys.profile.detail(userId), profile)
+  queryClient.setQueryData<ProfileResponse>(queryKeys.profile.me(), mine =>
+    mine?.user_id === userId ? profile : mine,
+  )
   accountChanged(queryClient, userId, user => ({ ...user, avatar_url, display_name }))
+}
+
+/** 自己改自己的:侧栏那份还没取过也种上。结果回来之前别的标签页换了账号的话,那份已经是别人的,不动。 */
+function myProfileChanged(queryClient: QueryClient, profile: ProfileResponse): void {
+  queryClient.setQueryData<ProfileResponse>(queryKeys.profile.me(), mine => mine ?? profile)
+  profileChanged(queryClient, profile)
 }
 
 // 自己的资料(GET /frontend/profiles/me)。含富化的 avatar_url(相对 preview 路径)。
@@ -49,10 +60,7 @@ export function useUpdateProfile() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (request: PutProfileRequest) => putMyProfileApi({ body: request }),
-    onSuccess: profile => {
-      queryClient.setQueryData(queryKeys.profile.me(), profile)
-      profileChanged(queryClient, profile.user_id, profile)
-    },
+    onSuccess: profile => myProfileChanged(queryClient, profile),
   })
 }
 
@@ -75,17 +83,13 @@ export function useUserProfile(userId: string, options?: { enabled?: boolean }) 
   })
 }
 
-// 后台改他人资料(PUT /admin/users/{id}/profile,users:admin)。种 detail(userId) 缓存,
-// 不碰 me()(避免管理员改别人时污染自己的侧栏头像/姓名)。
+// 后台按账号改资料(PUT /admin/users/{id}/profile,users:admin)。
 export function useUpdateUserProfile() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ userId, request }: { userId: string; request: PutProfileRequest }) =>
       setUserProfileApi({ body: request, path: { id: userId } }),
-    onSuccess: (profile, { userId }) => {
-      queryClient.setQueryData(queryKeys.profile.detail(userId), profile)
-      profileChanged(queryClient, userId, profile)
-    },
+    onSuccess: profile => profileChanged(queryClient, profile),
   })
 }
 
@@ -111,10 +115,7 @@ export function useUploadUserAvatar(userId: string) {
         method: 'POST',
       })
     },
-    onSuccess: profile => {
-      queryClient.setQueryData(queryKeys.profile.detail(userId), profile)
-      profileChanged(queryClient, userId, profile)
-    },
+    onSuccess: profile => profileChanged(queryClient, profile),
   })
 }
 
@@ -131,9 +132,6 @@ export function useUploadAvatar() {
         method: 'POST',
       })
     },
-    onSuccess: profile => {
-      queryClient.setQueryData(queryKeys.profile.me(), profile)
-      profileChanged(queryClient, profile.user_id, profile)
-    },
+    onSuccess: profile => myProfileChanged(queryClient, profile),
   })
 }
