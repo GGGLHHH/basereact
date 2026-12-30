@@ -1,6 +1,6 @@
-import type { QueryKey } from '@tanstack/react-query'
-import { useInfiniteQuery } from '@tanstack/react-query'
-import { useCallback, useMemo } from 'react'
+import type { DefaultError, InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query'
+import { hashKey, useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useEffectEvent, useMemo } from 'react'
 
 import { defined } from './defined'
 
@@ -29,6 +29,11 @@ interface InfiniteCursorPaginationParams {
 export interface BaseInfiniteListOptions {
   /** Page size. Defaults to 20. */
   pageSize?: number | undefined
+  /**
+   * Reload every loaded page when the list is out of date, not just the first one.
+   * For pickers with a selection: the selected item may be on a later page.
+   */
+  keepPages?: boolean
   /** Forwarded to react-query. */
   enabled?: boolean
   staleTime?: number
@@ -65,6 +70,34 @@ export interface InfiniteSelectAdapterProps<TItem> {
 const DEFAULT_PAGE_SIZE = 20
 
 /**
+ * Out of date: keep the first page only. A refetch asks for every loaded page again,
+ * one after the other, although a list that is opened again starts at the top anyway.
+ */
+function dropPagesWhenStale(
+  queryClient: QueryClient,
+  queryHash: string,
+  ownStaleTime: number | undefined,
+): void {
+  const query = queryClient
+    .getQueryCache()
+    .get<unknown, DefaultError, InfiniteData<unknown>>(queryHash)
+  const data = query?.state.data
+  if (query === undefined || data === undefined || data.pages.length < 2) {
+    return
+  }
+  const staleTime = ownStaleTime ?? queryClient.getDefaultOptions().queries?.staleTime
+  if (!query.isStaleByTime(typeof staleTime === 'function' ? undefined : staleTime)) {
+    return
+  }
+  queryClient.setQueryData<InfiniteData<unknown>>(query.queryKey, {
+    pageParams: data.pageParams.slice(0, 1),
+    pages: data.pages.slice(0, 1),
+  })
+  // Writing data makes it count as just fetched.
+  query.invalidate()
+}
+
+/**
  * Wraps `useInfiniteQuery` for cursor-based list APIs that expose `next_cursor`.
  *
  * Keyset pagination is the fit for select-like infinite scroll: stable under
@@ -80,10 +113,26 @@ export function useInfiniteCursorList<TItem, TExtraParams extends object = objec
     queryFn,
     baseParams,
     pageSize = DEFAULT_PAGE_SIZE,
+    keepPages = false,
     enabled,
     staleTime,
     gcTime,
   } = options
+
+  const queryClient = useQueryClient()
+  const queryHash = hashKey(queryKey)
+  // Only when the list is opened: a selection that is cleared later must not shorten the list on screen.
+  const onOpen = useEffectEvent((openedHash: string) => {
+    if (!keepPages) {
+      dropPagesWhenStale(queryClient, openedHash, staleTime)
+    }
+  })
+  // Has to stay above useInfiniteQuery: effects run in order, and its own effect starts the refetch.
+  useEffect(() => {
+    if (enabled !== false) {
+      onOpen(queryHash)
+    }
+  }, [enabled, queryHash])
 
   // baseParams、pageSize 由调用方体现在 queryKey 里(见 UseInfiniteCursorListOptions 的说明)。
   // oxlint-disable-next-line tanstack-query/exhaustive-deps -- 同上

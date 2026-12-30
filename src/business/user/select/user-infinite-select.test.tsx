@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AdminUserView, ListUsersQuery, Page_AdminUserView } from '@/generated/api-types'
+import { queryKeys } from '@/lib/query-keys'
 
 const listUsersMock = vi.fn<(options: { query?: ListUsersQuery }) => Promise<Page_AdminUserView>>()
 
@@ -227,5 +228,48 @@ describe('userInfiniteSelect', () => {
       query: { size: 20, cursor: '', username: 'ali' },
       signal: expect.any(AbortSignal) as AbortSignal,
     })
+  })
+
+  // 过期的列表重新打开时只重取第一页;选中的人在后面的页里时不能这样,不然他不在列表里,没有勾也没有高亮。
+  it.each([
+    ['keeps the picked user in an out-of-date list, on whatever page', 'user-3', ['', 'c2'], true],
+    ['asks for one page only when nobody is picked', null, [''], false],
+  ])('%s', async (_name, value, asked, isShown) => {
+    const pages = {
+      '': buildPage(2, 2, 'c2').items,
+      c2: [makeUser(2), makeUser(3)],
+    }
+    listUsersMock.mockImplementation(async ({ query }) => {
+      const cursor = query?.cursor === 'c2' ? 'c2' : ''
+      return {
+        items: pages[cursor],
+        page_info: {
+          mode: 'cursor',
+          limit: 2,
+          next_cursor: cursor === '' ? 'c2' : null,
+          has_more: cursor === '',
+        },
+      }
+    })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const queryKey = queryKeys.users.optionsInfiniteList({ username: undefined })
+    client.setQueryData(queryKey, {
+      pageParams: [undefined, 'c2'],
+      pages: [{ items: pages[''], nextCursor: 'c2' }, { items: pages.c2 }],
+    })
+    void client.invalidateQueries({ queryKey })
+
+    render(
+      <QueryClientProvider client={client}>
+        <UserInfiniteSelect defaultOpen value={value} onValueChange={vi.fn()}>
+          <button type='button'>Open</button>
+        </UserInfiniteSelect>
+      </QueryClientProvider>,
+    )
+    await flushQueries()
+    expect(await screen.findByText('User 0')).toBeTruthy()
+    expect(listUsersMock.mock.calls.map(([{ query }]) => query?.cursor)).toStrictEqual(asked)
+    const picked = screen.queryByRole('option', { name: 'User 3' })
+    expect(picked?.getAttribute('aria-selected') === 'true').toBe(isShown)
   })
 })

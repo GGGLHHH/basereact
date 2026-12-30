@@ -79,10 +79,13 @@ export function UserInfiniteSelect(props: UserInfiniteSelectProps) {
     }),
   )
 
+  // 选中的人可能在后面的页里,重取时不能只留第一页。非受控的看不见选没选,当有。
+  const { value } = props
   const list = useInfiniteUserOptions({
     search: combobox.queryValue,
     pageSize,
     enabled: combobox.open,
+    keepPages: Array.isArray(value) ? value.length > 0 : value !== null,
   })
 
   const getOption = useCallback(
