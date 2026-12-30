@@ -25,12 +25,13 @@ pnpm dev               # http://localhost:7621,/api 代理到 BACKEND_ORIGIN(默
 | `pnpm fix` | Oxlint 自动修复 + 格式化。自动修复偶尔会改坏类型,修完跑 `pnpm tsc` |
 | `pnpm tsc` | 类型检查 |
 | `pnpm test` | Vitest 单元 / 组件测试(happy-dom) |
+| `pnpm bundle-budget` | 构建后检查各页面首次打开要下的 JS 有没有超预算,见下 |
 | `pnpm resolve-stack <目录>` | 用 sourcemap 还原线上前端错误的调用栈,见下 |
 | `pnpm check` | `fix` + `tsc` + `test` |
 | `pnpm generate` | 从运行中的后端(`${BACKEND_ORIGIN}/api-docs/openapi.json`)重新生成 `src/generated/*` |
 | `pnpm generate-routes` | 重新生成 `src/routeTree.gen.ts`(`pnpm dev` / `pnpm build` 也会自动重生成) |
 
-CI(`.github/workflows/ci.yml`)依次跑 fmt:check、lint、tsc、test、build。
+CI(`.github/workflows/ci.yml`)依次跑 fmt:check、lint、tsc、test、build、bundle-budget。
 
 ## 目录
 
@@ -43,7 +44,7 @@ CI(`.github/workflows/ci.yml`)依次跑 fmt:check、lint、tsc、test、build。
 | `src/lib/` | api-client(ky + 401 刷新梯)、路由守卫、菜单、会话同步、错误上报等 |
 | `src/i18n/` | i18next,`en-US` 是基准语言(key 类型从它推导),另有 `zh-CN`。首屏语言由服务端按 cookie / `Accept-Language` 定 |
 | `src/generated/`、`src/routeTree.gen.ts` | 生成文件,不手改 |
-| `scripts/` | 构建与排错脚本(sourcemap 归档、调用栈还原) |
+| `scripts/` | 构建与排错脚本(拆块、文案块清单、包体预算、sourcemap 归档、调用栈还原) |
 | `AGENTS.md`(= `CLAUDE.md`)、`.claude/skills/` | 本仓库的写法约定 |
 | `docs/frontend-standards.md` | 公共组件表 |
 
@@ -55,6 +56,15 @@ CI(`.github/workflows/ci.yml`)依次跑 fmt:check、lint、tsc、test、build。
 
 静态资源在构建时预压缩:`.output/public` 里 ≥ 1 KB 的 js / css 等各带一份 `.br` 和 `.gz`(`vite.config.ts` 里 Nitro 的
 `compressPublicAssets`),server 按请求的 `Accept-Encoding` 直接发预压缩文件。SSR 出的 HTML 文档不压缩,要压得在 nginx 上开。
+
+### 拆块与包体预算
+
+浏览器端代码怎么拆块写在 `scripts/client-chunks.ts`:第三方库、首屏共用的应用代码、入口(路由表)各一块,页面按需加载。
+文件名带内容哈希、缓存一年,所以发版后老用户只重下真正变了的块。
+
+`pnpm bundle-budget` 读构建产物,检查 `scripts/bundle-budget.json` 里列的页面(公开首页、登录页、后台列表页)第一次打开要下多少 JS
+(brotli 后),超出预算就失败并列出变大的块。确实需要变大时跑 `pnpm bundle-budget --update` 重记(在实际大小上留 5%),把改动一起提交。
+派生项目的页面和体积不一样,第一次构建后按自己的重记一遍。
 
 ### 还原线上错误的调用栈
 

@@ -36,6 +36,8 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
+      - name: Bundle budget
+        run: pnpm bundle-budget
 
   # 构建生产镜像(Nitro server,distroless),验证 Dockerfile。本仓库公开,Actions 分钟数免费。不推送;gha 做层缓存。
   image:
