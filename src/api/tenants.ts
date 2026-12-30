@@ -108,16 +108,26 @@ export function useTenantMembers(tenantId: string, request?: ListTenantMembersQu
   })
 }
 
-/** 这个账号在这个租户里的成员资料;不是成员 → null。没有按账号查的接口,按用户名搜出来再认 id。 */
+/** 列表接口一页最多给这么多。 */
+const MAX_PAGE_SIZE = 100
+
+/**
+ * 这个账号在这个租户里的成员资料;不是成员 → null。没有按账号查的接口,按用户名搜出来再认 id。
+ * 名字太常见、搜出来的一页装不下时,没看见他不等于他不在:抛错,调用方按「没查成」处理。
+ */
 export async function findTenantMember(
   tenantId: string,
   { id, username }: Pick<AdminUserView, 'id' | 'username'>,
 ): Promise<MemberView | null> {
   const { items } = await listTenantMembersApi({
     path: { id: tenantId },
-    query: { page: 1, q: username, size: 100, with_total: false },
+    query: { page: 1, q: username, size: MAX_PAGE_SIZE, with_total: false },
   })
-  return items.find(member => member.id === id) ?? null
+  const found = items.find(member => member.id === id)
+  if (found === undefined && items.length === MAX_PAGE_SIZE) {
+    throw new Error(`too many matches to tell whether ${username} is a member`)
+  }
+  return found ?? null
 }
 
 /** 设某账号在某租户里的角色;不是成员就加进去(PUT,全量替换角色)。 */

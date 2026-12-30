@@ -7,7 +7,12 @@ import type { MemberView } from '@/generated/api-types'
 import { listTenantMembers, putTenantMember, removeTenantMember } from '@/generated/client'
 import { openTab, projectedList, wait, write } from '@/testing/admin-lists'
 
-import { usePutTenantMember, useRemoveTenantMember, useTenantMembers } from './tenants'
+import {
+  findTenantMember,
+  usePutTenantMember,
+  useRemoveTenantMember,
+  useTenantMembers,
+} from './tenants'
 
 vi.mock('@/generated/client', () => ({
   createTenant: vi.fn(),
@@ -53,6 +58,33 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.clearAllMocks()
+})
+
+describe('looking up whether an account is a member', () => {
+  /** 名字里带 li 的一百来个人,新的在前;要找的 li 是最早的那个。 */
+  const li = member(1, 'li')
+  const others = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      ...eve,
+      id: `other-${index}`,
+      username: 'lily',
+    }))
+
+  it('tells a member, by id, from others with a similar name', async () => {
+    setup([...others(99), li])
+    await expect(findTenantMember('t1', li)).resolves.toStrictEqual(li)
+  })
+
+  it('says no when the search shows everyone it found and the account is not there', async () => {
+    setup(others(99))
+    await expect(findTenantMember('t1', li)).resolves.toBeNull()
+  })
+
+  it('does not say no when the search was cut off', async () => {
+    // 说成「不是成员」的话,弹窗会勾上默认的管理员,一保存就把他原来的角色换掉。
+    setup([...others(100), li])
+    await expect(findTenantMember('t1', li)).rejects.toThrow('too many matches')
+  })
 })
 
 describe('saving the roles of an account in an organization', () => {
