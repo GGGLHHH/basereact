@@ -1,5 +1,5 @@
 import type { DataTableColumn } from '@gedatou/cadenza-ui'
-import { DataTable, DataTableEmpty, Progress } from '@gedatou/cadenza-ui'
+import { DataTable, DataTableEmpty, DataTableLoadingOverlay, Progress } from '@gedatou/cadenza-ui'
 import type { TFunction } from 'i18next'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -242,6 +242,7 @@ export function RoutesTable({ routes }: { routes: RouteStats[] }) {
         maxHeight={TABLE_MAX_H}
       >
         <DataTableEmpty>{t('monitoring.routes.empty')}</DataTableEmpty>
+        <DataTableLoadingOverlay>{t('loading.loading')}</DataTableLoadingOverlay>
       </DataTable>
     </section>
   )
@@ -264,6 +265,7 @@ export function DbTable({ ops }: { ops: DbOperationStats[] }) {
         maxHeight={TABLE_MAX_H}
       >
         <DataTableEmpty>{t('monitoring.db.empty')}</DataTableEmpty>
+        <DataTableLoadingOverlay>{t('loading.loading')}</DataTableLoadingOverlay>
       </DataTable>
     </section>
   )
@@ -309,6 +311,7 @@ export function BackgroundPanels({ instance: i }: { instance: InstanceReport }) 
           getRowId={o => o.source}
         >
           <DataTableEmpty>{t('monitoring.outbox.empty')}</DataTableEmpty>
+          <DataTableLoadingOverlay>{t('loading.loading')}</DataTableLoadingOverlay>
         </DataTable>
       </section>
 
@@ -321,6 +324,7 @@ export function BackgroundPanels({ instance: i }: { instance: InstanceReport }) 
           getRowId={p => p.name}
         >
           <DataTableEmpty>{t('monitoring.projectors.empty')}</DataTableEmpty>
+          <DataTableLoadingOverlay>{t('loading.loading')}</DataTableLoadingOverlay>
         </DataTable>
       </section>
     </div>

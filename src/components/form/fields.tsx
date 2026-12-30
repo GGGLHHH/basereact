@@ -194,7 +194,8 @@ export function SubmitButton({
               !hydrated ||
               ((needsChange ?? guarded) && unchanged)
             }
-            pending={(pending || isSubmitting) && !hasNode(pendingLabel)}
+            // 提交时换字的不转圈,连 false 都不传:传了,库会在看不见的遮罩里放一个一直转的圈。
+            {...(hasNode(pendingLabel) ? {} : { pending: pending || isSubmitting })}
           >
             {(pending || isSubmitting) && hasNode(pendingLabel) ? pendingLabel : children}
           </Button>

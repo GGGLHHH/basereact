@@ -291,6 +291,41 @@ describe('tanStack app form fields', () => {
     expect(submitButton.hasAttribute('disabled')).toBe(true)
   })
 
+  it('mounts no hidden spinner on a submit button that changes its label instead', async () => {
+    let finish: () => void = () => {}
+
+    function DemoForm() {
+      const form = useAppForm({
+        defaultValues: { name: 'ok' },
+        onSubmit: () =>
+          new Promise<void>(resolve => {
+            finish = resolve
+          }),
+      })
+
+      return (
+        <form {...formProps(form)}>
+          <form.AppForm>
+            <form.SubmitButton pendingLabel='Signing in'>Sign in</form.SubmitButton>
+          </form.AppForm>
+        </form>
+      )
+    }
+
+    render(<DemoForm />)
+    const button = screen.getByRole('button', { name: 'Sign in' })
+    expect(button.querySelector('[data-slot="spinner"]')).toBeNull()
+
+    fireEvent.click(button)
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Signing in' }).hasAttribute('disabled')).toBe(true)
+    })
+    expect(button.querySelector('[data-slot="spinner"]')).toBeNull()
+
+    finish()
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBe(button)
+  })
+
   it('submits the form from SubmitButton without an explicit type', async () => {
     const handleSubmit = vi.fn()
 
