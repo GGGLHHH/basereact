@@ -1,6 +1,8 @@
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 
+import { tenantsQueryOptions } from '@/api/tenants'
+import { startForRoute } from '@/lib/route-query'
 import type { PagedSearch } from '@/lib/search-params'
 import { PAGED_SEARCH_DEFAULTS, pagedSearchParsers, parseSearch } from '@/lib/search-params'
 
@@ -18,4 +20,8 @@ export const Route = createFileRoute('/admin/_shell/tenants/')({
   search: {
     middlewares: [stripSearchParams(PAGED_SEARCH_DEFAULTS)],
   },
+  // 列表先发出去,不等(见 lib/route-query.ts)。
+  loaderDeps: ({ search }) => search,
+  loader: ({ context, deps, preload }) =>
+    startForRoute(context.queryClient, tenantsQueryOptions(deps), { preload }),
 })

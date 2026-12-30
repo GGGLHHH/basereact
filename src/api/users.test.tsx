@@ -87,7 +87,7 @@ describe('creating an account', () => {
     expect(page.shown()).toStrictEqual({ names: ['eve', 'bob', 'ada'], total: 3 })
   })
 
-  it('shows up by itself when the list was opened too early to have it', async () => {
+  it('has the account even in a list that is opened for the first time right after', async () => {
     const { list, open, use } = setup([bob, ada])
     vi.mocked(createUser).mockImplementation(async () => {
       list.write(() => [eve, bob, ada])
@@ -98,9 +98,9 @@ describe('creating an account', () => {
     await write(() => create.mutateAsync(request))
     // 直接打开的新建页:列表还没有缓存,跳过去就取,这时投影还没跟上。
     const page = await open(() => useUsers(FIRST_PAGE))
-    expect(page.shown()).toStrictEqual({ names: ['bob', 'ada'], total: 2 })
+    expect(page.shown()).toStrictEqual({ names: ['eve', 'bob', 'ada'], total: 3 })
 
-    await wait(5000)
+    await wait(4 * 60_000)
     expect(page.shown()).toStrictEqual({ names: ['eve', 'bob', 'ada'], total: 3 })
   })
 })

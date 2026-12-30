@@ -1,8 +1,9 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
 
 import type { AuthOutcome } from '@/generated/api-types'
 import { listAuthEvents, statsAuthEvents } from '@/generated/client'
 import { queryKeys } from '@/lib/query-keys'
+import { probeHeaders } from '@/lib/route-query'
 
 // 统计和近期事件各取一次快照,不轮询:之后的事件由 SSE 逐条送来。每次打开页面都重新取(refetchOnMount: 'always'):
 // 离开期间的事件不在上次的快照里,新连上的事件流也不会补发,用缓存就漏了。
@@ -29,31 +30,40 @@ export function useAuthEventsList(size = 80) {
   })
 }
 
-/**
- * 事件表:**服务端**过滤(`q` 联合模糊搜 actor/identifier/ip 子串 + `outcome` 状态)+ offset 分页 + total。
- *  全历史检索,取代前端对近期流(≤200 条)的内存过滤/切片。`q`/`outcome` 为空即不过滤。
- */
-export function useAuthEventsPage(f: {
+interface AuthEventsPage {
   page: number
   size: number
   q: string
   outcome: 'all' | AuthOutcome
-}) {
+}
+
+/** 页面 hook 和路由 loader 共用(见 lib/route-query.ts)。 */
+export function authEventsPageQueryOptions(f: AuthEventsPage) {
   const q = f.q.trim() || undefined
   const outcome = f.outcome === 'all' ? undefined : f.outcome
-  return useQuery({
+  return queryOptions({
     queryKey: queryKeys.authEvents.list({ outcome, page: f.page, q, size: f.size }),
-    queryFn: ({ signal }) =>
-      listAuthEvents({
-        query: {
-          page: f.page,
-          size: f.size,
-          with_total: true,
-          ...(q !== undefined ? { q } : {}),
-          ...(outcome !== undefined ? { outcome } : {}),
+    queryFn: ({ meta, signal }) =>
+      listAuthEvents(
+        {
+          query: {
+            page: f.page,
+            size: f.size,
+            with_total: true,
+            ...(q !== undefined ? { q } : {}),
+            ...(outcome !== undefined ? { outcome } : {}),
+          },
+          signal,
         },
-        signal,
-      }),
-    placeholderData: keepPreviousData,
+        probeHeaders(meta),
+      ),
   })
+}
+
+/**
+ * 事件表:**服务端**过滤(`q` 联合模糊搜 actor/identifier/ip 子串 + `outcome` 状态)+ offset 分页 + total。
+ *  全历史检索,取代前端对近期流(≤200 条)的内存过滤/切片。`q`/`outcome` 为空即不过滤。
+ */
+export function useAuthEventsPage(f: AuthEventsPage) {
+  return useQuery({ ...authEventsPageQueryOptions(f), placeholderData: keepPreviousData })
 }

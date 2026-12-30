@@ -1,4 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { currentTenantId } from '@/api/auth'
 import { savedOver } from '@/api/users'
@@ -14,8 +20,15 @@ import {
   removeMember as removeMemberApi,
   setMemberRoles as setMemberRolesApi,
 } from '@/generated/client'
-import { addToPages, patchRow, refetchAfterWrite, removeFromPages } from '@/lib/paged-cache'
+import {
+  addToPages,
+  catchUp,
+  patchRow,
+  refetchAfterWrite,
+  removeFromPages,
+} from '@/lib/paged-cache'
 import { queryKeys } from '@/lib/query-keys'
+import { probeHeaders } from '@/lib/route-query'
 
 // 本租户成员(租户级 members:read / members:admin)。租户来自 token,请求里不带 tenant_id。
 // 列表读的是搜索投影,写完约 1 秒才跟上:先用返回值补好缓存,页面当场就对,等投影跟上再重取校正(lib/paged-cache.ts)。
@@ -23,14 +36,26 @@ import { queryKeys } from '@/lib/query-keys'
 /** 成员变了要重取的列表。平台管理员可能也看过同一个租户的「租户管理 → 成员」,那边一起。 */
 const MEMBER_LISTS = [queryKeys.members.lists(), queryKeys.tenants.allMembers()]
 
+/** 页面 hook 和路由 loader 共用(见 lib/route-query.ts)。 */
+export function membersQueryOptions(request?: ListMembersQuery) {
+  return queryOptions({
+    queryFn: async ({ client, meta, queryKey, signal }) =>
+      catchUp(
+        client,
+        queryKey,
+        await listMembersApi({ query: request, signal }, probeHeaders(meta)),
+      ),
+    queryKey: queryKeys.members.list(request),
+  })
+}
+
 export function useMembers(request?: ListMembersQuery) {
   return useQuery({
+    ...membersQueryOptions(request),
     // 翻页 / 搜索时保留上一页行,避免整表闪空。只在同一个组织里生效:切换组织时全部查询被
     // resetQueries 清成无数据(lib/session-sync.ts),后台壳又按组织 id 重新挂载页面(-shell-layout.tsx),
     // 新的 observer 没有「上一页」可留,旧组织的行不会被当成占位显示出来。
     placeholderData: keepPreviousData,
-    queryFn: ({ signal }) => listMembersApi({ query: request, signal }),
-    queryKey: queryKeys.members.list(request),
   })
 }
 

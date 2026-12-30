@@ -35,6 +35,7 @@ baserust 全家桶的前端**脚手架**:提供可复用的范式(不是业务�
 - **列表页**:照 `src/routes/admin/_shell/-widgets-page.tsx`。分页在 URL search(`pagedSearchParsers` + `stripSearchParams(PAGED_SEARCH_DEFAULTS)`),
   表格用 `PagedDataTable`,`{...pagedTableState(query)}` 和 `{...pageHandlers(update)}` 展开给它 —— 加载、失败重试、总数、翻页都接好了,
   自己只写列定义和「没有数据」的文案。`update` 是**合并**补丁(`{ ...prev, ...patch }`)。
+  路由的 `loader` 用 `startForRoute` 先把列表发出去、不等它,options 和页面的 hook 共用一份(`xxxQueryOptions`),照 `widgets.tsx`。
 - **二次确认**:`ConfirmDialog`。目标会被清空的,文案用 `useOpenSnapshot` 取快照。
 - **路由文件里不引 zod**:`validateSearch` 随入口块在每个页面首屏加载,用 `src/lib/search-params.ts` 的函数。表单校验照用 zod。
 - **请求**:都经 `src/lib/api-client.ts`(401 自动刷新并重试,刷新不了才跳登录页)。面向用户的错误文案用 `getErrorMessage(error)`。

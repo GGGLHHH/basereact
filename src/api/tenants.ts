@@ -30,8 +30,15 @@ import {
   removeTenantMember as removeTenantMemberApi,
   updateTenant as updateTenantApi,
 } from '@/generated/client'
-import { addToPages, patchRow, refetchAfterWrite, removeFromPages } from '@/lib/paged-cache'
+import {
+  addToPages,
+  catchUp,
+  patchRow,
+  refetchAfterWrite,
+  removeFromPages,
+} from '@/lib/paged-cache'
 import { queryKeys } from '@/lib/query-keys'
+import { probeHeaders } from '@/lib/route-query'
 
 // 平台租户管理(平台级 tenants:admin)。先用返回值补好缓存,页面当场就对,再取一次校正。组织列表和详情读源表,没有滞后;
 // 成员列表读的是搜索投影,写完约 1 秒才跟上,等它跟上再重取(lib/paged-cache.ts)。
@@ -56,19 +63,22 @@ function tenantMembersChanged(queryClient: QueryClient, tenantId: string, userId
   }
 }
 
-export function useTenants(request?: ListTenantsQuery) {
-  return useQuery({
-    placeholderData: keepPreviousData,
+// 列表、详情的 options 由页面 hook 和路由 loader 共用:同一个 key、同一个请求(见 lib/route-query.ts)。
+export function tenantsQueryOptions(request?: ListTenantsQuery) {
+  return queryOptions({
     // 不接 signal:建好组织马上跳去详情,这时刚发出去的重取要让它跑完,返回时直接用。
-    queryFn: () => listTenantsApi({ query: request }),
+    queryFn: ({ meta }) => listTenantsApi({ query: request }, probeHeaders(meta)),
     queryKey: queryKeys.tenants.list(request),
   })
 }
 
-// 详情预取(路由 loader)与页面 hook 共用同一 queryFn / key。
+export function useTenants(request?: ListTenantsQuery) {
+  return useQuery({ ...tenantsQueryOptions(request), placeholderData: keepPreviousData })
+}
+
 export function tenantQueryOptions(id: string) {
   return queryOptions({
-    queryFn: () => getTenantApi({ path: { id } }),
+    queryFn: ({ meta }) => getTenantApi({ path: { id } }, probeHeaders(meta)),
     queryKey: queryKeys.tenants.detail(id),
   })
 }
@@ -107,12 +117,29 @@ export function useUpdateTenant() {
   })
 }
 
+/** 组织详情里成员表一打开看的那一页(= 后端默认排序:账号创建时间倒序)。路由 loader 先取的也是它。 */
+export const FIRST_MEMBERS_PAGE = {
+  order: 'desc',
+  page: 1,
+  size: 20,
+  sort_by: 'created_at',
+} as const satisfies ListTenantMembersQuery
+
+export function tenantMembersQueryOptions(tenantId: string, request?: ListTenantMembersQuery) {
+  return queryOptions({
+    queryFn: async ({ client, meta, queryKey, signal }) => {
+      const path = { id: tenantId }
+      const page = await listTenantMembersApi({ path, query: request, signal }, probeHeaders(meta))
+      return catchUp(client, queryKey, page)
+    },
+    queryKey: queryKeys.tenants.memberList(tenantId, request),
+  })
+}
+
 export function useTenantMembers(tenantId: string, request?: ListTenantMembersQuery) {
   return useQuery({
+    ...tenantMembersQueryOptions(tenantId, request),
     placeholderData: keepPreviousData,
-    queryFn: ({ signal }) =>
-      listTenantMembersApi({ path: { id: tenantId }, query: request, signal }),
-    queryKey: queryKeys.tenants.memberList(tenantId, request),
   })
 }
 

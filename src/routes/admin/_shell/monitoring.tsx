@@ -2,7 +2,9 @@ import { ActivityIcon } from '@gedatou/cadenza-icons'
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import { createFileRoute } from '@tanstack/react-router'
 
+import { monitoringHistoryQueryOptions, monitoringQueryOptions } from '@/api/monitoring'
 import type { Service } from '@/generated/api-types'
+import { startForRoute } from '@/lib/route-query'
 import type { PagedSearch } from '@/lib/search-params'
 import { oneOf, pagedSearchParsers, parseSearch, stringOr } from '@/lib/search-params'
 
@@ -49,6 +51,14 @@ function validateMonitoringSearch(
 export const Route = createFileRoute('/admin/_shell/monitoring')({
   component: MonitoringPage,
   validateSearch: validateMonitoringSearch,
+  // 报告和曲线先发出去,不等(见 lib/route-query.ts)。
+  loaderDeps: ({ search }) => ({ range: search.range }),
+  loader: ({ context: { queryClient }, deps: { range }, preload }) => {
+    startForRoute(queryClient, monitoringQueryOptions, { preload })
+    if (range !== '1h') {
+      startForRoute(queryClient, monitoringHistoryQueryOptions(range), { preload })
+    }
+  },
   staticData: {
     titleKey: 'titles.adminMonitoring',
     menuTitleKey: 'titles.adminMonitoring',

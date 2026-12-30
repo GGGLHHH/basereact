@@ -22,10 +22,13 @@ interface PageRequest {
 const PROJECTED_AFTER_MS = 1000
 
 /**
- * 假后端里读搜索投影的列表(生产上的账号、成员列表):写完过 PROJECTED_AFTER_MS 才变。
+ * 假后端里读搜索投影的列表(生产上的账号、成员列表):写完过 `lag` 毫秒才变。
  * 没接搜索的开发环境写完立刻看得到,在那上面试不出「写完马上重取,取到的还是旧的」。
  */
-export function projectedList<T extends { id: string; username: string }>(initial: readonly T[]) {
+export function projectedList<T extends { id: string; username: string }>(
+  initial: readonly T[],
+  lag = PROJECTED_AFTER_MS,
+) {
   let rows = [...initial]
   return {
     read: ({ page = 1, q, size = 20 }: PageRequest = {}): Page<T> => {
@@ -44,7 +47,7 @@ export function projectedList<T extends { id: string; username: string }>(initia
     write: (change: (rows: readonly T[]) => T[]): void => {
       setTimeout(() => {
         rows = change(rows)
-      }, PROJECTED_AFTER_MS)
+      }, lag)
     },
   }
 }

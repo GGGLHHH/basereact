@@ -16,6 +16,7 @@ import {
 } from '@/generated/client'
 import { requestJson } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
+import { probeHeaders } from '@/lib/route-query'
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from '@/lib/upload-limit'
 
 // 账号列表、账号详情上也显示名字和头像,跟着资料一起变。
@@ -57,9 +58,10 @@ export function useUpdateProfile() {
 
 // 后台管理员按 user_id 查他人资料 —— 走 admin 面(GET /admin/users/{id}/profile,users:admin),
 // 不需要 profiles:read:后台的资料 / 头像管理整条收在 users:admin 之下。
-function userProfileQueryOptions(userId: string) {
+// 页面 hook 和路由 loader 共用(见 lib/route-query.ts)。
+export function userProfileQueryOptions(userId: string) {
   return queryOptions({
-    queryFn: () => getUserProfileApi({ path: { id: userId } }),
+    queryFn: ({ meta }) => getUserProfileApi({ path: { id: userId } }, probeHeaders(meta)),
     queryKey: queryKeys.profile.detail(userId),
   })
 }
@@ -68,6 +70,8 @@ export function useUserProfile(userId: string, options?: { enabled?: boolean }) 
   return useQuery({
     ...userProfileQueryOptions(userId),
     enabled: options?.enabled ?? Boolean(userId),
+    // 进编辑页时路由 loader 刚取过:账号还没有资料(404)就用这个结果,挂上时不再问一遍。
+    retryOnMount: false,
   })
 }
 

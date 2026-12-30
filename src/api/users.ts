@@ -23,8 +23,15 @@ import {
   updateUser as updateUserApi,
 } from '@/generated/client'
 import { defined } from '@/lib/defined'
-import { addToPages, patchRow, refetchAfterWrite, removeFromPages } from '@/lib/paged-cache'
+import {
+  addToPages,
+  catchUp,
+  patchRow,
+  refetchAfterWrite,
+  removeFromPages,
+} from '@/lib/paged-cache'
 import { queryKeys } from '@/lib/query-keys'
+import { probeHeaders } from '@/lib/route-query'
 import type { BaseInfiniteListOptions } from '@/lib/use-infinite-list'
 import { useInfiniteCursorList } from '@/lib/use-infinite-list'
 
@@ -63,26 +70,34 @@ export function accountChanged(
   patch: (user: AdminUserView) => AdminUserView,
 ): void {
   const detail = queryKeys.users.detail(id)
-  patchRow(queryClient, queryKeys.users.lists(), id, patch)
-  queryClient.setQueryData<AdminUserView>(detail, old => old && patch(old))
+  const known = queryClient.getQueryData<AdminUserView>(detail)
+  patchRow(queryClient, queryKeys.users.lists(), id, patch, known)
+  queryClient.setQueryData<AdminUserView>(detail, known && patch(known))
   void queryClient.invalidateQueries({ queryKey: detail, refetchType: 'none' })
   refetchAfterWrite(queryClient, [...ACCOUNT_LISTS, ...MEMBER_LISTS])
 }
 
-export function useUsers(request?: ListUsersQuery, options?: { enabled?: boolean }) {
-  return useQuery({
-    enabled: options?.enabled ?? true,
-    // 翻页/改页长时保留上一页行,避免整表闪空 + loading 覆盖层(新 key 时 isPlaceholderData 而非 isPending)。
-    placeholderData: keepPreviousData,
-    queryFn: ({ signal }) => listUsersApi({ query: request, signal }),
+// 列表、详情的 options 由页面 hook 和路由 loader 共用:同一个 key、同一个请求(见 lib/route-query.ts)。
+export function usersQueryOptions(request?: ListUsersQuery) {
+  return queryOptions({
+    queryFn: async ({ client, meta, queryKey, signal }) =>
+      catchUp(client, queryKey, await listUsersApi({ query: request, signal }, probeHeaders(meta))),
     queryKey: queryKeys.users.list(request),
   })
 }
 
-// 详情预取(路由 loader)与页面 hook 共用同一 queryFn/key,避免漂移。
+export function useUsers(request?: ListUsersQuery, options?: { enabled?: boolean }) {
+  return useQuery({
+    ...usersQueryOptions(request),
+    enabled: options?.enabled ?? true,
+    // 翻页/改页长时保留上一页行,避免整表闪空 + loading 覆盖层(新 key 时 isPlaceholderData 而非 isPending)。
+    placeholderData: keepPreviousData,
+  })
+}
+
 export function userQueryOptions(id: string) {
   return queryOptions({
-    queryFn: () => getUserApi({ path: { id } }),
+    queryFn: ({ meta }) => getUserApi({ path: { id } }, probeHeaders(meta)),
     queryKey: queryKeys.users.detail(id),
   })
 }

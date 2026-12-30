@@ -2,6 +2,8 @@ import { BlocksIcon } from '@gedatou/cadenza-icons'
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import { createFileRoute } from '@tanstack/react-router'
 
+import { widgetsQueryOptions } from '@/api/widgets'
+import { startForRoute } from '@/lib/route-query'
 import type { PagedSearch } from '@/lib/search-params'
 import { pagedSearchParsers, parseSearch } from '@/lib/search-params'
 
@@ -16,6 +18,10 @@ function validateWidgetsSearch(search: PagedSearch & SearchSchemaInput): PagedSe
 export const Route = createFileRoute('/admin/_shell/widgets')({
   component: WidgetsPage,
   validateSearch: validateWidgetsSearch,
+  // 列表先发出去,不等:代码块还在下、页面还没画的时候请求已经在路上了(见 lib/route-query.ts)。
+  loaderDeps: ({ search }) => search,
+  loader: ({ context, deps, preload }) =>
+    startForRoute(context.queryClient, widgetsQueryOptions(deps), { preload }),
   staticData: {
     titleKey: 'titles.adminWidgets',
     menuTitleKey: 'titles.adminWidgets',

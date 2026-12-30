@@ -2,10 +2,13 @@ import { UsersRoundIcon } from '@gedatou/cadenza-icons'
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 
+import { membersQueryOptions } from '@/api/members'
 import { MEMBER_SORT_FIELDS } from '@/business/member/sort'
 import type { ListSort } from '@/components/table/sorting'
 import { SORT_ORDERS } from '@/components/table/sorting'
 import type { MemberSortField } from '@/generated/api-types'
+import { defined } from '@/lib/defined'
+import { startForRoute } from '@/lib/route-query'
 import type { PagedSearch } from '@/lib/search-params'
 import {
   nonBlank,
@@ -50,6 +53,10 @@ export const Route = createFileRoute('/admin/_shell/members')({
   search: {
     middlewares: [stripSearchParams(MEMBERS_SEARCH_DEFAULTS)],
   },
+  // 列表先发出去,不等(见 lib/route-query.ts)。
+  loaderDeps: ({ search }) => search,
+  loader: ({ context, deps, preload }) =>
+    startForRoute(context.queryClient, membersQueryOptions(defined(deps)), { preload }),
   staticData: {
     titleKey: 'titles.adminMembers',
     menuTitleKey: 'titles.adminMembers',

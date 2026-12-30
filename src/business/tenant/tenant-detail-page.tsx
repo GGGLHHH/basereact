@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 
 import {
+  FIRST_MEMBERS_PAGE,
   usePutTenantMember,
   useRemoveTenantMember,
   useTenant,
@@ -166,7 +167,7 @@ function TenantMembersCard({ tenantId }: { tenantId: string }) {
     page: number
     size: number
     sort_by: MemberSortField
-  }>({ order: 'desc', page: 1, size: 20, sort_by: 'created_at' })
+  }>(FIRST_MEMBERS_PAGE)
   const members = useTenantMembers(tenantId, paging)
   const updatePaging = (patch: Partial<typeof paging>) => setPaging(prev => ({ ...prev, ...patch }))
   const put = usePutTenantMember()

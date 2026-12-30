@@ -31,6 +31,8 @@
 | 加载圈 | `Spinner` | `components/` |
 | 图标悬停动画 | `PlayOnHover` / `HostHoverIcon` | `components/` |
 | 错误文案 | `getErrorMessage` | `lib/api-client.ts` |
+| 路由 loader 里取数(悬停预取带探针头) | `startForRoute`(不等)/ `queryForRoute`(等) | `lib/route-query.ts` |
+| 写完之后,缓存里的列表怎么跟上 | `patchRow` / `addToPages` / `removeFromPages` + `refetchAfterWrite`;读投影的列表,取回来的过一遍 `catchUp` | `lib/paged-cache.ts` |
 | 按权限显示 | `usePolicyGranted` | `lib/` |
 
 新增公共组件:文件头用一两句写明什么时候用,在上表加一行(名字写错或组件没了,`src/frontend-standards.test.ts` 会失败),至少一条测试。

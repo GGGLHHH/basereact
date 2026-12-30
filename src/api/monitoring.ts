@@ -1,29 +1,41 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
 
 import type { HistoryRange, Service, Severity } from '@/generated/api-types'
 import { getMonitoring, getMonitoringHistory, listMonitoringLogs } from '@/generated/client'
 import { defined } from '@/lib/defined'
 import { queryKeys } from '@/lib/query-keys'
+import { probeHeaders } from '@/lib/route-query'
 
 /** 页面轮询间隔。后端每 15 秒存一个实时点,KPI / 表格是现算的,5 秒刷新足够"实时"。 */
 const REFRESH_MS = 5000
 
+// 报告、历史的 options 由页面 hook 和路由 loader 共用(见 lib/route-query.ts)。
+export const monitoringQueryOptions = queryOptions({
+  queryKey: queryKeys.monitoring.report(),
+  queryFn: ({ meta, signal }) => getMonitoring({ signal }, probeHeaders(meta)),
+})
+
 /** 实时报告:定时轮询;切到后台标签页时暂停(react-query 默认不在后台轮询)。 */
 export function useMonitoring() {
   return useQuery({
-    queryKey: queryKeys.monitoring.report(),
-    queryFn: ({ signal }) => getMonitoring({ signal }),
+    ...monitoringQueryOptions,
     refetchInterval: REFRESH_MS,
     placeholderData: keepPreviousData,
+  })
+}
+
+export function monitoringHistoryQueryOptions(range: HistoryRange | null) {
+  return queryOptions({
+    queryKey: queryKeys.monitoring.history(range),
+    queryFn: ({ meta, signal }) =>
+      getMonitoringHistory({ query: range === null ? {} : { range }, signal }, probeHeaders(meta)),
   })
 }
 
 /** 历史(24 小时 ~ 1 年)。分钟级数据每分钟落一次盘,1 分钟刷新一次就够。`range` 为空 = 不查(看实时 1 小时)。 */
 export function useMonitoringHistory(range: HistoryRange | null) {
   return useQuery({
-    queryKey: queryKeys.monitoring.history(range),
-    queryFn: ({ signal }) =>
-      getMonitoringHistory({ query: range === null ? {} : { range }, signal }),
+    ...monitoringHistoryQueryOptions(range),
     enabled: range !== null,
     refetchInterval: 60_000,
     placeholderData: keepPreviousData,
