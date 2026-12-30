@@ -5,11 +5,12 @@ import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { ProfileResponse } from '@/generated/api-types'
-import { getMyProfile, putMyProfile, setUserProfile } from '@/generated/client'
+import type { AdminUserView, ProfileResponse } from '@/generated/api-types'
+import { getMyProfile, listUsers, putMyProfile, setUserProfile } from '@/generated/client'
 import { requestJson } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
 import { MAX_UPLOAD_BYTES } from '@/lib/upload-limit'
+import { openTab, projectedList, wait } from '@/testing/admin-lists'
 
 import {
   profileQueryOptions,
@@ -17,11 +18,14 @@ import {
   useUpdateProfile,
   useUpdateUserProfile,
   useUploadAvatar,
+  useUploadUserAvatar,
 } from './profile'
+import { useUsers } from './users'
 
 vi.mock('@/generated/client', () => ({
   getMyProfile: vi.fn(),
   getUserProfile: vi.fn(),
+  listUsers: vi.fn(),
   putMyProfile: vi.fn(),
   setUserProfile: vi.fn(),
 }))
@@ -54,6 +58,7 @@ function wrapper(client: QueryClient) {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.clearAllMocks()
 })
 
@@ -210,5 +215,47 @@ describe('useUploadAvatar', () => {
 
     await expect(result.current.mutateAsync(file)).rejects.toThrow('The limit is 10 MB')
     expect(requestJson).not.toHaveBeenCalled()
+  })
+})
+
+// 传头像慢,这期间又存了名字:头像先发起、后回来,当成旧的不拿来补。列表上的头像得靠重取,而存名字那次的重取早就用掉了。
+describe('a picture that is still uploading when the name is saved', () => {
+  const FIRST_PAGE = { order: 'desc', page: 1, size: 20, sort_by: 'created_at' } as const
+  const account: AdminUserView = {
+    avatar_url: '/old.png',
+    created_at: '2026-01-01T00:00:00Z',
+    display_name: 'Ada',
+    email: null,
+    email_verified: false,
+    id: 'u1',
+    roles: [],
+    username: 'ada',
+  }
+
+  it('shows on the account list in the end, with the new name', async () => {
+    vi.useFakeTimers()
+    const list = projectedList([account])
+    vi.mocked(listUsers).mockImplementation(async ({ query }) => list.read(query))
+    const named = { ...account, display_name: 'Ada L' }
+    vi.mocked(setUserProfile).mockImplementation(async () => {
+      list.write(() => [named])
+      return fakeProfile({ avatar_url: '/old.png', display_name: 'Ada L' })
+    })
+    vi.mocked(requestJson).mockImplementation(async () => {
+      await new Promise(resolve => {
+        setTimeout(resolve, 6000)
+      })
+      list.write(() => [{ ...named, avatar_url: '/new.png' }])
+      return fakeProfile({ avatar_url: '/new.png', display_name: 'Ada L' })
+    })
+    const { open, use } = openTab()
+    const page = await open(() => useUsers(FIRST_PAGE))
+    const upload = use(() => useUploadUserAvatar('u1'))
+    const saveProfile = use(useUpdateUserProfile)
+    upload.mutate(new File(['x'], 'a.png', { type: 'image/png' }))
+    await wait(1000)
+    saveProfile.mutate({ request: { display_name: 'Ada L' }, userId: 'u1' })
+    await wait(60_000)
+    expect(page.rows()).toStrictEqual([{ ...named, avatar_url: '/new.png' }])
   })
 })

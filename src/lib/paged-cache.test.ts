@@ -4,10 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   addToPages,
   catchUp,
+  isLatestAnswer,
   patchRow,
   PROJECTION_LAG_MS,
   refetchAfterWrite,
   removeFromPages,
+  startWrite,
 } from './paged-cache'
 import { queryKeys } from './query-keys'
 import { leaveEndedSession } from './session-sync'
@@ -387,7 +389,7 @@ describe('catchUp', () => {
   it.each<[string, (client: QueryClient) => void]>([
     ['the session has changed', client => void client.resetQueries()],
     ['the session has ended', client => client.clear()],
-    ['a minute has passed', () => vi.advanceTimersByTime(60_000)],
+    ['ten seconds have passed', () => vi.advanceTimersByTime(10_000)],
   ])('stops once %s', (_name, happen) => {
     const { client } = cached()
     removeFromPages(client, LISTS, 'b')
@@ -419,6 +421,17 @@ describe('catchUp', () => {
     // 原来不在这一页:看不出来。
     removeFromPages(client, LISTS, 'z')
     await expect(answerWith([{ id: 'a' }])).resolves.toBe(true)
+  })
+
+  it('does not take a page for fresh that shows what a change was taken back to', async () => {
+    // 改过去又改回来:投影一步都没动时也是这个样子,中间那一步可能还在路上。
+    const { client, isStale } = cached()
+    change(client, { id: 'a', name: 'Ada' }, { name: 'Ada 2' })
+    change(client, { id: 'a', name: 'Ada 2' }, { name: 'Ada' })
+    const queryKey = [...LISTS, { page: 1 }]
+    client.setQueryData(queryKey, catchUp(client, queryKey, listed([{ id: 'a', name: 'Ada' }])))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(isStale({ page: 1 })).toBe(true)
   })
 
   it('takes only the page that is behind for outdated, not the searches that share its key', async () => {
@@ -610,6 +623,20 @@ describe('refetchAfterWrite', () => {
     }
   })
 
+  it('asks for a list that is behind although another one is being waited for', async () => {
+    const { client } = cached()
+    removeFromPages(client, LISTS, 'a')
+    refetchAfterWrite(client, [LISTS])
+    // 到点时没有人开着,那一轮就过去了;接着写了别的列表。
+    await vi.advanceTimersByTimeAsync(3000)
+    refetchAfterWrite(client, [['others', 'list']])
+    const { askedAt, stop } = openProjected(client, { page: 1 }, () => page(['a'], 1))
+    await vi.advanceTimersByTimeAsync(PROJECTION_LAG_MS)
+    // 打开时一次;等着的那一轮到点时,这一页也问上。
+    expect(askedAt).toStrictEqual([0, 2500])
+    stop()
+  })
+
   it('asks again for a list that is behind although nobody was waiting for it', async () => {
     const { client } = cached([{ page: 1 }, page(['a'], 1)])
     const { askedAt, stop } = openProjected(client, { page: 1 }, () => page(['a'], 1))
@@ -618,5 +645,146 @@ describe('refetchAfterWrite', () => {
     await vi.advanceTimersByTimeAsync(PROJECTION_LAG_MS)
     expect(askedAt).toStrictEqual([0, 2500])
     stop()
+  })
+})
+
+describe('isLatestAnswer', () => {
+  it('turns down the answer to an earlier write once a later one has its answer', () => {
+    const client = new QueryClient()
+    const [first, second, third] = [startWrite(), startWrite(), startWrite()]
+    expect(isLatestAnswer(client, ['row', 'a'], second)).toBe(true)
+    expect(isLatestAnswer(client, ['row', 'a'], first)).toBe(false)
+    expect(isLatestAnswer(client, ['row', 'a'], third)).toBe(true)
+  })
+
+  it('compares only writes to the same row in the same tab', () => {
+    const client = new QueryClient()
+    const [first, second] = [startWrite(), startWrite()]
+    expect(isLatestAnswer(client, ['row', 'a'], second)).toBe(true)
+    expect(isLatestAnswer(client, ['row', 'b'], first)).toBe(true)
+    expect(isLatestAnswer(new QueryClient(), ['row', 'a'], first)).toBe(true)
+  })
+})
+
+/**
+ * 随机地:自己写、别人写、开关列表,投影时快时慢。不管中间显示过什么,都安静下来之后:页面上的就是后端最后给的那一份,没有哪一处
+ * 还是补出来的;那一份里自己写的都到了,没到的话就没当它新鲜。
+ */
+describe('whatever happens', () => {
+  interface Account {
+    id: string
+    name: string
+  }
+
+  const NEWEST_FIRST = { order: 'desc', page: 1, size: 20, sort_by: 'created_at' }
+
+  /** 同一个种子每次一样(MINSTD)。返回 0 到 below - 1。 */
+  function randomFrom(seed: number) {
+    let state = seed
+    return (below: number) => {
+      state = (state * 48_271) % 2_147_483_647
+      return Math.floor((state / 2_147_483_647) * below)
+    }
+  }
+
+  /** 后端:写了马上生效,过 `lag` 毫秒列表才看得到。 */
+  function backend(lag: number) {
+    let rows: Account[] = [
+      { id: 'b', name: 'b' },
+      { id: 'a', name: 'a' },
+    ]
+    let listed = rows
+    let ownOnTheWay = 0
+    const last = { answer: page([], 0, 20), hasEveryOwnWrite: true }
+    return {
+      last,
+      read: () => {
+        last.answer = { ...page([], listed.length, 20), items: listed }
+        last.hasEveryOwnWrite = ownOnTheWay === 0
+        return last.answer as Parameters<typeof catchUp<Account>>[2]
+      },
+      rows: () => rows,
+      write: (isOwn: boolean, after: Account[]) => {
+        rows = [...after].sort((one, other) => (one.id < other.id ? 1 : -1))
+        const now = rows
+        ownOnTheWay += isOwn ? 1 : 0
+        setTimeout(() => {
+          listed = now
+          ownOnTheWay -= isOwn ? 1 : 0
+        }, lag)
+      },
+    }
+  }
+
+  async function run(seed: number) {
+    const random = randomFrom(seed)
+    const pick = <T>(choices: readonly [T, ...T[]]): T =>
+      choices[random(choices.length)] ?? choices[0]
+    const client = new QueryClient()
+    const lag = pick([200, 1000, 4000, 9000, 15_000])
+    const server = backend(lag)
+    const queryKey = [...LISTS, NEWEST_FIRST]
+    const open = () =>
+      new QueryObserver(client, {
+        queryFn: () => catchUp(client, queryKey, server.read()),
+        queryKey,
+        staleTime: Infinity,
+      }).subscribe(() => {})
+
+    let close = random(2) === 0 ? open() : undefined
+    for (let step = 0; step < 12; step++) {
+      const rows = server.rows()
+      const some = rows[random(Math.max(rows.length, 1))]
+      const isOwn = random(3) > 0
+      const action = pick(['add', 'rename', 'undo', 'delete', 'open or close'])
+      if (action === 'open or close') {
+        close?.()
+        close = close === undefined ? open() : undefined
+      } else if (action === 'add') {
+        const added: Account = { id: `c${step + 10}`, name: 'new' }
+        server.write(isOwn, [...rows, added])
+        if (isOwn) {
+          addToPages(client, LISTS, added)
+        }
+      } else if (some !== undefined && action === 'delete') {
+        server.write(
+          isOwn,
+          rows.filter(row => row !== some),
+        )
+        if (isOwn) {
+          removeFromPages(client, LISTS, some.id)
+        }
+      } else if (some !== undefined) {
+        // undo:改回最早的名字,和自己写之前可能一模一样。
+        const renamed = { ...some, name: action === 'undo' ? some.id : `name ${step}` }
+        server.write(
+          isOwn,
+          rows.map(row => (row === some ? renamed : row)),
+        )
+        if (isOwn) {
+          patchRow<Account>(client, LISTS, some.id, () => renamed, some)
+        }
+      }
+      if (isOwn && action !== 'open or close') {
+        refetchAfterWrite(client, [LISTS])
+      }
+      // oxlint-disable-next-line no-await-in-loop -- 一步步推进假时钟,必须按顺序
+      await vi.advanceTimersByTimeAsync(pick([0, 300, 2000, 6000, 12_000]))
+    }
+    close ??= open()
+    await vi.advanceTimersByTimeAsync(5 * 60_000)
+    const state = client.getQueryState(queryKey)
+    close()
+    client.clear()
+    return { isStale: state?.isInvalidated, lag, last: server.last, shown: state?.data }
+  }
+
+  it('ends with what the server says', async () => {
+    for (let seed = 1; seed <= 400; seed++) {
+      // oxlint-disable-next-line no-await-in-loop -- 共用一个假时钟,只能一个接一个
+      const { isStale, lag, last, shown } = await run(seed)
+      expect(shown, `seed ${seed}, ${lag} ms behind`).toStrictEqual(last.answer)
+      expect(last.hasEveryOwnWrite || isStale, `seed ${seed}: too old to be fresh`).toBe(true)
+    }
   })
 })

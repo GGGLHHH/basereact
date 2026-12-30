@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import i18next from 'i18next'
 
-import { accountChanged } from '@/api/users'
+import { accountChanged, accountOutdated, accountRow } from '@/api/users'
 import {
   setUserAvatar as buildSetUserAvatarPath,
   uploadMyAvatar as buildUploadMyAvatarPath,
@@ -15,6 +15,7 @@ import {
   setUserProfile as setUserProfileApi,
 } from '@/generated/client'
 import { requestJson } from '@/lib/api-client'
+import { isLatestAnswer, startWrite } from '@/lib/paged-cache'
 import { queryKeys } from '@/lib/query-keys'
 import { probeHeaders } from '@/lib/route-query'
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from '@/lib/upload-limit'
@@ -23,9 +24,19 @@ import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from '@/lib/upload-limit'
  * 资料存好了,用返回的这份补缓存。同一份资料有两个 key:detail 是账号编辑页看的,me 是自己的(侧栏、个人页)。改的是自己,
  * 两份一起换 —— 编辑页的表单拿旧的当初值,再一存(全量替换)就把刚改的盖回去;改别人不碰 me,侧栏不会变成别人的头像。
  * 账号列表、账号详情上也有名字和头像,跟着变。
+ *
+ * `write` 见 startWrite。传头像慢,这期间又存了名字的话,先发起的那份后回来:不拿它补,都重取。
  */
-function profileChanged(queryClient: QueryClient, profile: ProfileResponse): void {
+function profileChanged(queryClient: QueryClient, profile: ProfileResponse, write: number): void {
   const { avatar_url = null, display_name = null, user_id: userId } = profile
+  if (!isLatestAnswer(queryClient, ['profile', userId], write)) {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.profile.detail(userId) })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.profile.me() })
+    accountOutdated(queryClient, userId)
+    return
+  }
+  // 先发起、还没回来的「存账号」带着旧名字、旧头像,回来时别盖掉这份。
+  isLatestAnswer(queryClient, accountRow(userId), write)
   queryClient.setQueryData(queryKeys.profile.detail(userId), profile)
   queryClient.setQueryData<ProfileResponse>(queryKeys.profile.me(), mine =>
     mine?.user_id === userId ? profile : mine,
@@ -34,9 +45,9 @@ function profileChanged(queryClient: QueryClient, profile: ProfileResponse): voi
 }
 
 /** 自己改自己的:侧栏那份还没取过也种上。结果回来之前别的标签页换了账号的话,那份已经是别人的,不动。 */
-function myProfileChanged(queryClient: QueryClient, profile: ProfileResponse): void {
+function myProfileChanged(queryClient: QueryClient, profile: ProfileResponse, write: number): void {
   queryClient.setQueryData<ProfileResponse>(queryKeys.profile.me(), mine => mine ?? profile)
-  profileChanged(queryClient, profile)
+  profileChanged(queryClient, profile, write)
 }
 
 // 自己的资料(GET /frontend/profiles/me)。含富化的 avatar_url(相对 preview 路径)。
@@ -60,7 +71,10 @@ export function useUpdateProfile() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (request: PutProfileRequest) => putMyProfileApi({ body: request }),
-    onSuccess: profile => myProfileChanged(queryClient, profile),
+    onMutate: startWrite,
+    onSuccess: (profile, _request, write) => {
+      myProfileChanged(queryClient, profile, write)
+    },
   })
 }
 
@@ -89,7 +103,10 @@ export function useUpdateUserProfile() {
   return useMutation({
     mutationFn: ({ userId, request }: { userId: string; request: PutProfileRequest }) =>
       setUserProfileApi({ body: request, path: { id: userId } }),
-    onSuccess: profile => profileChanged(queryClient, profile),
+    onMutate: startWrite,
+    onSuccess: (profile, _variables, write) => {
+      profileChanged(queryClient, profile, write)
+    },
   })
 }
 
@@ -115,7 +132,10 @@ export function useUploadUserAvatar(userId: string) {
         method: 'POST',
       })
     },
-    onSuccess: profile => profileChanged(queryClient, profile),
+    onMutate: startWrite,
+    onSuccess: (profile, _file, write) => {
+      profileChanged(queryClient, profile, write)
+    },
   })
 }
 
@@ -132,6 +152,9 @@ export function useUploadAvatar() {
         method: 'POST',
       })
     },
-    onSuccess: profile => myProfileChanged(queryClient, profile),
+    onMutate: startWrite,
+    onSuccess: (profile, _file, write) => {
+      myProfileChanged(queryClient, profile, write)
+    },
   })
 }

@@ -53,6 +53,12 @@ queryFn: async ({ client, meta, queryKey, signal }) =>
 
 The patch helpers remember what they wrote. When an answer still shows a row as it was before, `catchUp` puts the written version back, does not let the page count as fresh, and has it asked again (5, 10, 20 seconds later, then no more). A value that is neither the old nor the written one is somebody else's change and is shown as it is.
 
+**The server has the last word.** "Not there yet" and "there, but somebody has changed it back" look the same, so the written version wins for ten seconds only. After that the answer is shown as it is, still not fresh and still asked again. Every page that was filled in is asked once more after those ten seconds. "whatever happens" in `paged-cache.test.ts` checks this with random histories.
+
+**The answer to an earlier write never replaces a later one.** The account editor saves the account and the roles separately, yet each answer carries the whole account: the older one may come back last and put the old roles back. Take a number with `onMutate: startWrite`, and patch only when `isLatestAnswer(queryClient, row, write)` says so; otherwise just refetch. Do not queue the writes instead. A request does not say which organization or account it acts for, the session does, and the session may change while a write waits its turn: a removal clicked in one organization would land in the next one.
+
+**The same rows under two keys are patched together.** The members of the current organization are both `members.lists()` and `tenants.members(id)`: go through `memberListsOf`. Patch only one, and the other still remembers an earlier write (removed there, added back here) and hides the member again.
+
 That takes a patch on that very list. A list you pass to `refetchAfterWrite` without having patched it (the account was renamed, the member lists show the name) cannot be checked: its answers do not count as fresh for a minute, so the next visit asks again.
 
 ## When the answer comes back in another session

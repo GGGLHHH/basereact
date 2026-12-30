@@ -62,8 +62,8 @@ const eve = account(5, 'eve')
 /** 账号页的默认条件:新的在前。 */
 const FIRST_PAGE = { order: 'desc', page: 1, size: 20, sort_by: 'created_at' } as const
 
-function setup(rows: AdminUserView[]) {
-  const list = projectedList(rows)
+function setup(rows: AdminUserView[], lag?: number) {
+  const list = projectedList(rows, lag)
   vi.mocked(listUsers).mockImplementation(async ({ query }) => list.read(query))
   return { list, ...openTab() }
 }
@@ -229,6 +229,132 @@ describe('changing an account', () => {
     expect(getUser).not.toHaveBeenCalled()
     expect(client.getQueryState(queryKeys.users.detail(ada.id))?.isInvalidated).toBe(true)
     expect(client.getQueryState(queryKeys.users.detail(bob.id))?.isInvalidated).toBe(false)
+  })
+})
+
+// 编辑页上账号、角色、资料各存各的,返回的却都带着整个账号(资料带着名字和头像)。先发起的慢、后回来,不能盖掉后发起的。
+describe('answers that come back the other way round', () => {
+  const later = async <T,>(ms: number, answer: T): Promise<T> => {
+    await new Promise(resolve => {
+      setTimeout(resolve, ms)
+    })
+    return answer
+  }
+  const renamed: AdminUserView = { ...ada, username: 'ada2' }
+  const promoted: AdminUserView = { ...renamed, roles: ['platform_admin'] }
+
+  /** 开着列表和详情。 */
+  async function openBoth() {
+    const tab = setup([ada])
+    vi.mocked(getUser).mockResolvedValue(ada)
+    const page = await tab.open(() => useUsers(FIRST_PAGE))
+    const detail = tab.mount(() => useUser(ada.id))
+    await wait(0)
+    return { ...tab, detail, page }
+  }
+
+  it('ends with both of two sections saved one right after the other', async () => {
+    const { detail, list, page, use } = await openBoth()
+    vi.mocked(updateUser).mockImplementation(() => {
+      list.write(() => [renamed])
+      return later(300, renamed)
+    })
+    vi.mocked(setUserRoles).mockImplementation(() => {
+      list.write(() => [promoted])
+      return later(50, promoted)
+    })
+    const update = use(useUpdateUser)
+    const setRoles = use(useSetUserRoles)
+    update.mutate({ id: ada.id, request: { email: null, username: 'ada2' } })
+    setRoles.mutate({ id: ada.id, roles: ['platform_admin'] })
+    // 点了就发,不等前一个:等的时候会话可能换了。
+    await wait(0)
+    expect(setUserRoles).toHaveBeenCalledTimes(1)
+    vi.mocked(getUser).mockResolvedValue(promoted)
+    await wait(500)
+    expect(page.rows()).toStrictEqual([promoted])
+    expect(detail.result.current.data).toStrictEqual(promoted)
+    await wait(60_000)
+    expect(page.rows()).toStrictEqual([promoted])
+  })
+
+  it('asks for the detail when the older save was carried out last', async () => {
+    const { detail, page, use } = await openBoth()
+    // 后端先处理了后发起的:它返回的还是旧用户名;先发起的那份后回来,反而是全的。分不出来,就以后端为准。
+    vi.mocked(updateUser).mockImplementation(() => later(300, promoted))
+    vi.mocked(setUserRoles).mockImplementation(() => later(50, { ...ada, roles: promoted.roles }))
+    const update = use(useUpdateUser)
+    const setRoles = use(useSetUserRoles)
+    update.mutate({ id: ada.id, request: { email: null, username: 'ada2' } })
+    setRoles.mutate({ id: ada.id, roles: ['platform_admin'] })
+    await wait(100)
+    expect(page.rows()).toStrictEqual([{ ...ada, roles: ['platform_admin'] }])
+    vi.mocked(getUser).mockResolvedValue(promoted)
+    await wait(500)
+    expect(detail.result.current.data).toStrictEqual(promoted)
+  })
+
+  it('ends with the last of two saves of the same roles', async () => {
+    const { detail, list, page, use } = await openBoth()
+    const demoted: AdminUserView = { ...ada, roles: ['user'] }
+    const first: AdminUserView = { ...ada, roles: ['platform_admin'] }
+    vi.mocked(setUserRoles)
+      .mockImplementationOnce(() => {
+        list.write(() => [first])
+        return later(300, first)
+      })
+      .mockImplementationOnce(() => {
+        list.write(() => [demoted])
+        return later(50, demoted)
+      })
+    const setRoles = use(useSetUserRoles)
+    setRoles.mutate({ id: ada.id, roles: ['platform_admin'] })
+    setRoles.mutate({ id: ada.id, roles: ['user'] })
+    vi.mocked(getUser).mockResolvedValue(demoted)
+    await wait(500)
+    expect(page.rows()).toStrictEqual([demoted])
+    expect(detail.result.current.data).toStrictEqual(demoted)
+    await wait(60_000)
+    expect(page.rows()).toStrictEqual([demoted])
+  })
+
+  it('keeps the new display name when an older save of the account comes back', async () => {
+    const { list, page, use } = await openBoth()
+    vi.mocked(updateUser).mockImplementation(() => {
+      list.write(() => [renamed])
+      return later(300, renamed)
+    })
+    const profile = { avatar_url: '/new.png', display_name: 'New Name', user_id: ada.id }
+    vi.mocked(setUserProfile).mockImplementation(() => {
+      list.write(([row = ada]) => [{ ...row, avatar_url: '/new.png', display_name: 'New Name' }])
+      return later(50, profile)
+    })
+    const update = use(useUpdateUser)
+    const updateProfile = use(useUpdateUserProfile)
+    update.mutate({ id: ada.id, request: { email: null, username: 'ada2' } })
+    updateProfile.mutate({ request: { display_name: 'New Name' }, userId: ada.id })
+    await wait(500)
+    expect(page.rows()[0]?.display_name).toBe('New Name')
+    await wait(60_000)
+    expect(page.rows()[0]).toMatchObject({ display_name: 'New Name', username: 'ada2' })
+  })
+
+  it('does not bring back an account that was deleted meanwhile', async () => {
+    // 投影还没跟上时,全靠记着「他删掉了」才不显示他:旧的保存回来,别把这条记录抹掉。
+    const { list, open, use } = setup([bob, ada], 4000)
+    const page = await open(() => useUsers(FIRST_PAGE))
+    vi.mocked(updateUser).mockImplementation(() => later(300, renamed))
+    vi.mocked(deleteUser).mockImplementation(async () => {
+      list.write(() => [bob])
+    })
+    const update = use(useUpdateUser)
+    const remove = use(useDeleteUser)
+    update.mutate({ id: ada.id, request: { email: null, username: 'ada2' } })
+    await write(() => remove.mutateAsync(ada.id))
+    await wait(3000)
+    expect(page.shown()).toStrictEqual({ names: ['bob'], total: 1 })
+    await wait(60_000)
+    expect(page.shown()).toStrictEqual({ names: ['bob'], total: 1 })
   })
 })
 

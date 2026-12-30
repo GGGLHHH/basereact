@@ -257,6 +257,25 @@ describe('saving the roles of an account in an organization', () => {
     expect(page.rows()).toMatchObject([{ roles: ['admin'], username: 'ada' }])
   })
 
+  it('ends with the roles saved last although the older answer comes last', async () => {
+    const { open, use } = setup([ada])
+    const page = await open(() => useTenantMembers('t1', FIRST_PAGE))
+    const admin: MemberView = { ...ada, roles: ['admin'] }
+    vi.mocked(putTenantMember)
+      .mockImplementationOnce(async () => {
+        await new Promise(resolve => {
+          setTimeout(resolve, 300)
+        })
+        return admin
+      })
+      .mockResolvedValueOnce(ada)
+    const put = use(usePutTenantMember)
+    put.mutate({ roles: ['admin'], tenantId: 't1', userId: ada.id })
+    put.mutate({ roles: ['user'], tenantId: 't1', userId: ada.id })
+    await wait(400)
+    expect(page.rows()).toStrictEqual([ada])
+  })
+
   it('keeps the display name and the picture the answer left out', async () => {
     const { open, use } = setup([ada])
     const page = await open(() => useTenantMembers('t1', FIRST_PAGE))

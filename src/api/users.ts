@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query'
+import type { QueryClient, QueryKey } from '@tanstack/react-query'
 import {
   keepPreviousData,
   queryOptions,
@@ -26,9 +26,11 @@ import { defined } from '@/lib/defined'
 import {
   addToPages,
   catchUp,
+  isLatestAnswer,
   patchRow,
   refetchAfterWrite,
   removeFromPages,
+  startWrite,
 } from '@/lib/paged-cache'
 import { queryKeys } from '@/lib/query-keys'
 import { probeHeaders } from '@/lib/route-query'
@@ -75,6 +77,26 @@ export function accountChanged(
   queryClient.setQueryData<AdminUserView>(detail, known && patch(known))
   void queryClient.invalidateQueries({ queryKey: detail, refetchType: 'none' })
   refetchAfterWrite(queryClient, [...ACCOUNT_LISTS, ...MEMBER_LISTS])
+}
+
+/** 一个账号的几种写(账号字段、角色、资料、删除)谁先谁后,记在这一行上(见 startWrite)。 */
+export function accountRow(id: string): QueryKey {
+  return ['account', id]
+}
+
+/** 账号变了,手上的结果却是旧的(后发起的写已经先回来了),不拿它补:详情现取一份,列表照常等投影跟上。 */
+export function accountOutdated(queryClient: QueryClient, id: string): void {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.users.detail(id) })
+  refetchAfterWrite(queryClient, [...ACCOUNT_LISTS, ...MEMBER_LISTS])
+}
+
+/** 账号存好了,用返回的整个账号补缓存。编辑页上账号和角色各存各的,返回的却都是整个账号:先发起的可能后回来。 */
+function accountSaved(queryClient: QueryClient, user: AdminUserView, write: number): void {
+  if (isLatestAnswer(queryClient, accountRow(user.id), write)) {
+    accountChanged(queryClient, user.id, savedOver(user))
+  } else {
+    accountOutdated(queryClient, user.id)
+  }
 }
 
 // 列表、详情的 options 由页面 hook 和路由 loader 共用:同一个 key、同一个请求(见 lib/route-query.ts)。
@@ -125,8 +147,9 @@ export function useUpdateUser() {
   return useMutation({
     mutationFn: ({ id, request }: { id: string; request: UpdateUserRequest }) =>
       updateUserApi({ body: request, path: { id } }),
-    onSuccess: (user, { id }) => {
-      accountChanged(queryClient, id, savedOver(user))
+    onMutate: startWrite,
+    onSuccess: (user, _variables, write) => {
+      accountSaved(queryClient, user, write)
       creatorNamesChanged(queryClient)
     },
   })
@@ -159,7 +182,10 @@ export function useDeleteUser() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => deleteUserApi({ path: { id } }),
-    onSuccess: (_data, id) => {
+    onMutate: startWrite,
+    onSuccess: (_data, id, write) => {
+      // 先发起、还没回来的保存,回来时别又把他补上去。
+      isLatestAnswer(queryClient, accountRow(id), write)
       removeFromPages(queryClient, queryKeys.users.lists(), id)
       forgetUser(queryClient, id)
       refetchAfterWrite(queryClient, [...ACCOUNT_LISTS, ...MEMBER_LISTS])
@@ -174,7 +200,10 @@ export function useSetUserRoles() {
   return useMutation({
     mutationFn: ({ id, roles }: { id: string; roles: string[] }) =>
       setUserRolesApi({ body: { roles }, path: { id } }),
-    onSuccess: (user, { id }) => accountChanged(queryClient, id, savedOver(user)),
+    onMutate: startWrite,
+    onSuccess: (user, _variables, write) => {
+      accountSaved(queryClient, user, write)
+    },
   })
 }
 

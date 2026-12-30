@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 
+import { memberListsOf, memberRow } from '@/api/members'
 import { savedOver } from '@/api/users'
 import type {
   AdminUserView,
@@ -33,9 +34,11 @@ import {
 import {
   addToPages,
   catchUp,
+  isLatestAnswer,
   patchRow,
   refetchAfterWrite,
   removeFromPages,
+  startWrite,
 } from '@/lib/paged-cache'
 import { queryKeys } from '@/lib/query-keys'
 import { probeHeaders } from '@/lib/route-query'
@@ -179,11 +182,15 @@ export function usePutTenantMember() {
   return useMutation({
     mutationFn: ({ roles, tenantId, userId }: PutTenantMemberInput) =>
       putTenantMemberApi({ body: { roles }, path: { id: tenantId, user_id: userId } }),
-    onSuccess: (member, { isNew = false, tenantId }) => {
-      const members = queryKeys.tenants.members(tenantId)
-      if (!patchRow(queryClient, members, member.id, savedOver(member)) && isNew) {
-        const newestBy = 'added_at' satisfies MemberSortField
-        addToPages(queryClient, members, member, { newestBy })
+    onMutate: startWrite,
+    onSuccess: (member, { isNew = false, tenantId }, write) => {
+      // 同一个人后发起的写已经先回来了:这份是旧的,只等重取。
+      const isLatest = isLatestAnswer(queryClient, memberRow(tenantId, member.id), write)
+      for (const members of isLatest ? memberListsOf(queryClient, tenantId) : []) {
+        if (!patchRow(queryClient, members, member.id, savedOver(member)) && isNew) {
+          const newestBy = 'added_at' satisfies MemberSortField
+          addToPages(queryClient, members, member, { newestBy })
+        }
       }
       tenantMembersChanged(queryClient, tenantId, member.id)
     },
@@ -195,8 +202,12 @@ export function useRemoveTenantMember() {
   return useMutation({
     mutationFn: ({ tenantId, userId }: { tenantId: string; userId: string }) =>
       removeTenantMemberApi({ path: { id: tenantId, user_id: userId } }),
-    onSuccess: (_data, { tenantId, userId }) => {
-      removeFromPages(queryClient, queryKeys.tenants.members(tenantId), userId)
+    onMutate: startWrite,
+    onSuccess: (_data, { tenantId, userId }, write) => {
+      const isLatest = isLatestAnswer(queryClient, memberRow(tenantId, userId), write)
+      for (const members of isLatest ? memberListsOf(queryClient, tenantId) : []) {
+        removeFromPages(queryClient, members, userId)
+      }
       tenantMembersChanged(queryClient, tenantId, userId)
     },
   })

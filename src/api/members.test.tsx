@@ -39,8 +39,8 @@ const eve = member(5, 'eve')
 const FIRST_PAGE = { order: 'desc', page: 1, size: 20, sort_by: 'created_at' } as const
 
 /** 后台里总知道自己在哪个组织(进壳就取了权限集)。 */
-function setup(rows: MemberView[]) {
-  const list = projectedList(rows)
+function setup(rows: MemberView[], lag?: number) {
+  const list = projectedList(rows, lag)
   vi.mocked(listMembers).mockImplementation(async ({ query }) => list.read(query))
   const tab = openTab()
   const enter = (id: string) =>
@@ -198,6 +198,75 @@ describe('a write that comes back after the organization was switched', () => {
       expect(page.rows()).toStrictEqual([elsewhere])
     },
   )
+})
+
+// 请求里没有组织和身份,都由会话(cookie)定:写要在点的那一刻发出去,不能等前一个回来 —— 等的时候会话可能换了。
+describe('two writes about the same member', () => {
+  const slow = async () => {
+    await new Promise(resolve => {
+      setTimeout(resolve, 6000)
+    })
+    return { ...ada, roles: ['admin'] } satisfies MemberView
+  }
+
+  it('are both sent at once, in the organization they were made in', async () => {
+    const { enter, use } = setup([ada])
+    let session = 'org-a'
+    const sent: string[] = []
+    vi.mocked(setMemberRoles).mockImplementation(() => {
+      sent.push(`roles in ${session}`)
+      return slow()
+    })
+    vi.mocked(removeMember).mockImplementation(async () => {
+      sent.push(`removal in ${session}`)
+    })
+    const setRoles = use(useSetMemberRoles)
+    const remove = use(useRemoveMember)
+    setRoles.mutate({ roles: ['admin'], userId: ada.id })
+    remove.mutate(ada.id)
+    await wait(1000)
+    session = 'org-b'
+    enter('org-b')
+    await wait(20_000)
+    expect(sent).toStrictEqual(['roles in org-a', 'removal in org-a'])
+  })
+
+  it('end with the roles saved last although the older answer comes last', async () => {
+    const { list, open, use } = setup([ada])
+    const page = await open(() => useMembers(FIRST_PAGE))
+    const admin: MemberView = { ...ada, roles: ['admin'] }
+    vi.mocked(setMemberRoles)
+      .mockImplementationOnce(slow)
+      .mockImplementationOnce(async () => {
+        list.write(() => [ada])
+        return ada
+      })
+    const setRoles = use(useSetMemberRoles)
+    setRoles.mutate({ roles: ['admin'], userId: ada.id })
+    setRoles.mutate({ roles: ['user'], userId: ada.id })
+    await wait(6100)
+    expect(page.rows()).not.toStrictEqual([admin])
+    await wait(60_000)
+    expect(page.rows()).toStrictEqual([ada])
+  })
+
+  it('do not have the member back when the older answer comes last', async () => {
+    // 投影一直没跟上:全靠记着「移出了」才不显示他。
+    const { list, open, use } = setup([eve, ada], 8500)
+    const page = await open(() => useMembers(FIRST_PAGE))
+    vi.mocked(setMemberRoles).mockImplementation(slow)
+    vi.mocked(removeMember).mockImplementation(async () => {
+      list.write(() => [eve])
+    })
+    const setRoles = use(useSetMemberRoles)
+    const remove = use(useRemoveMember)
+    setRoles.mutate({ roles: ['admin'], userId: ada.id })
+    remove.mutate(ada.id)
+    await wait(8000)
+    expect(page.shown()).toStrictEqual({ names: ['eve'], total: 1 })
+    await wait(60_000)
+    expect(page.shown()).toStrictEqual({ names: ['eve'], total: 1 })
+  })
 })
 
 describe('removing a member', () => {

@@ -17,7 +17,13 @@ export const PROJECTION_LAG_MS = 2500
 /** 到点了还没跟上(发件箱积压、投递的进程重启)就再等,一次比一次久:2.5、5、10、20 秒,之后不再自己去问。 */
 const MAX_ROUNDS = 4
 
-/** 自己写过的一行认多久:比上面等到头长一点。 */
+/**
+ * 写完这么久以内,取回来的还是写之前的样子,就当投影没跟上,补成写好的。再久就不补了:分不清是投影还没跟上,还是跟上之后别人又
+ * 改了回去 —— 照后端给的显示,同时接着问。比第二次问晚、比第三次问早:补过的页后面总还有一次问,最后一定是后端说了算。
+ */
+const TRUSTED_MS = 10_000
+
+/** 自己写过的一行记多久:比上面等到头长一点。记着的那段时间里,看着没跟上的都不算新鲜。 */
 const REMEMBERED_MS = 60_000
 
 interface Row {
@@ -114,14 +120,14 @@ interface OwnWrite<T extends Row> {
   values?: Record<string, unknown[]> | undefined
   /** 删掉的:原来在哪几页上(key 的 hash)。那几页取回来没有它了,就是跟上了。 */
   wasOn?: string[]
-  /** 过了这时候就不认了。 */
-  until: number
+  /** 什么时候写的。 */
+  at: number
 }
 
 // 和别的查询放在一个缓存里:换会话、登出清缓存时跟着清掉,不会补到别的组织的列表上。
 function ownWrites<T extends Row>(queryClient: QueryClient): OwnWrite<T>[] {
   const writes = queryClient.getQueryData<OwnWrite<T>[]>(queryKeys.ownWrites()) ?? []
-  return writes.filter(({ until }) => until > Date.now())
+  return writes.filter(({ at }) => Date.now() - at < REMEMBERED_MS)
 }
 
 type RowRef = Pick<OwnWrite<Row>, 'id' | 'lists'>
@@ -130,13 +136,10 @@ function isSameRow(a: RowRef, b: RowRef): boolean {
   return a.id === b.id && hashKey(a.lists) === hashKey(b.lists)
 }
 
-function remember<T extends Row>(
-  queryClient: QueryClient,
-  write: Omit<OwnWrite<T>, 'until'>,
-): void {
+function remember<T extends Row>(queryClient: QueryClient, write: Omit<OwnWrite<T>, 'at'>): void {
   queryClient.setQueryData<OwnWrite<T>[]>(queryKeys.ownWrites(), [
     ...ownWrites<T>(queryClient).filter(other => !isSameRow(other, write)),
-    { ...write, until: Date.now() + REMEMBERED_MS },
+    { ...write, at: Date.now() },
   ])
 }
 
@@ -282,10 +285,12 @@ function isSessionOver(queryClient: QueryClient): boolean {
 function askLater(queryClient: QueryClient, lists: readonly QueryKey[], round: number): void {
   const timer = setTimeout(
     () => {
-      waiting.set(queryClient, { lists, round: round + 1 })
+      // 等的时候可能又添了别的列表(askAgain)。
+      const { lists: asked = lists } = waiting.get(queryClient) ?? {}
+      waiting.set(queryClient, { lists: asked, round: round + 1 })
       if (!isSessionOver(queryClient)) {
         void queryClient.invalidateQueries({
-          predicate: ({ queryKey }) => lists.some(list => partialMatchKey(queryKey, list)),
+          predicate: ({ queryKey }) => asked.some(list => partialMatchKey(queryKey, list)),
         })
       }
     },
@@ -344,19 +349,26 @@ function redo<T extends Row>(
   }
 }
 
-/** 不用补的一页上看不看得出投影已经有了自己写的:改过、加上的在这一页上,删掉的已经不在原来那一页了。 */
+/**
+ * 不用补的一页上看不看得出投影已经有了自己写的:改过、加上的在这一页上,删掉的已经不在原来那一页了。
+ * 改过去又改回来的看不出:投影一步都没动时也是这样。
+ */
 function hasArrived(
   page: ListPage<Row>,
-  { id, row, wasOn = [] }: OwnWrite<Row>,
+  { id, row, values = {}, wasOn = [] }: OwnWrite<Row>,
   queryKey: QueryKey,
 ): boolean {
-  return row === undefined
-    ? wasOn.includes(hashKey(queryKey))
-    : page.items.some(listed => listed.id === id)
+  if (row === undefined) {
+    return wasOn.includes(hashKey(queryKey))
+  }
+  const isBackAgain = Object.values(values).some(known =>
+    known.slice(0, -1).some(earlier => isSame(earlier, known.at(-1))),
+  )
+  return !isBackAgain && page.items.some(listed => listed.id === id)
 }
 
 /**
- * 读投影的列表,取回来的每一页都过一遍这里:还停在自己写之前的,补成写好的样子,过一会儿再问一次。
+ * 读投影的列表,取回来的每一页都过一遍这里:还停在自己写之前的,补成写好的样子(写完太久的不补,见 TRUSTED_MS),过一会儿再问一次。
  * 不补的话,刚加的人不见了、删掉的又回来了,而且算新鲜,几分钟内不会再取。
  */
 export function catchUp<T extends Row>(
@@ -367,11 +379,13 @@ export function catchUp<T extends Row>(
   const request = requestOf(queryKey)
   const writes = ownWrites<T>(queryClient).filter(({ lists }) => partialMatchKey(queryKey, lists))
   const arrived: OwnWrite<T>[] = []
+  let isBehind = false
   let page = fetched
   for (const write of writes) {
     const redone = redo(page, write, request)
     if (redone !== undefined) {
-      page = redone
+      isBehind = true
+      page = Date.now() - write.at < TRUSTED_MS ? redone : page
     } else if (hasArrived(page, write, queryKey)) {
       arrived.push(write)
     }
@@ -381,21 +395,53 @@ export function catchUp<T extends Row>(
     forget(queryClient, arrived)
   }
   if (arrived.length < writes.length) {
-    // 补出来的、看不出跟没跟上的,都不算新鲜。等它落进缓存再标旧。
+    // 看着没跟上的、看不出跟没跟上的,都不算新鲜。等它落进缓存再标旧。
     setTimeout(() => {
       void queryClient.invalidateQueries({ exact: true, queryKey, refetchType: 'none' })
     }, 0)
   }
-  if (page !== fetched) {
+  if (isBehind) {
     askAgain(queryClient, queryKey)
   }
   return page
 }
 
-/** 还没跟上:没有别的在等,就再等一轮。 */
+/** 还没跟上:没有别的在等,就再等一轮;有在等的,到点时把这一页也问上。 */
 function askAgain(queryClient: QueryClient, queryKey: QueryKey): void {
-  const { lists = [queryKey], round = 0, timer } = waiting.get(queryClient) ?? {}
-  if (timer === undefined && round < MAX_ROUNDS) {
-    askLater(queryClient, lists, round)
+  const { lists = [], round = 0, timer } = waiting.get(queryClient) ?? {}
+  const isAsked = lists.some(list => partialMatchKey(queryKey, list))
+  const asked = isAsked ? lists : [...lists, queryKey]
+  if (timer !== undefined) {
+    waiting.set(queryClient, { lists: asked, round, timer })
+  } else if (round < MAX_ROUNDS) {
+    askLater(queryClient, asked, round)
   }
+}
+
+// 同一行连着写几次,结果可能倒着回来:先发起的那份带的是旧样子,不能盖掉后发起的。所以发起时取个号(mutation 的 onMutate),结果回来
+// 时比一比。不要改成排队(等前一个回来再发):等的时候会话可能换了 —— 请求里没有组织和身份,都由会话定,一条在这个组织里点的移出会发到
+// 刚切过去的那个组织。
+
+/** 发起过几次写。 */
+let writesStarted = 0
+
+/** 每一行:有了结果的写里,最后发起的是第几个(每个 QueryClient 一份)。 */
+const answered = new WeakMap<QueryClient, Map<string, number>>()
+
+/** 要写了,取一个号。 */
+export function startWrite(): number {
+  writesStarted += 1
+  return writesStarted
+}
+
+/** 第 `write` 个发起的写有了结果。false = 同一行后发起的写已经先回来了,这份是旧的:别拿它补缓存,重取就好。 */
+export function isLatestAnswer(queryClient: QueryClient, row: QueryKey, write: number): boolean {
+  const rows = answered.get(queryClient) ?? new Map<string, number>()
+  answered.set(queryClient, rows)
+  const key = hashKey(row)
+  if ((rows.get(key) ?? 0) > write) {
+    return false
+  }
+  rows.set(key, write)
+  return true
 }
