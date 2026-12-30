@@ -21,6 +21,8 @@ export const Route = createFileRoute('/admin/_shell/auth-log')({
   // 统计和近期事件不在这里取:它们要和事件流同时开始,早取的话中间的事件两边都没有。
   loaderDeps: ({ search }) => search,
   loader: ({ cause, context, deps, preload }) => {
+    // 图表的代码和页面的一起下,不等页面的到了才发现要它们(见 components/lazy-part.tsx)。
+    void Promise.allSettled([import('./-auth-log/activity-plot'), import('./-auth-log/reason-pie')])
     if (cause !== 'stay') {
       const options = authEventsPageQueryOptions({ ...deps, outcome: 'all', q: '' })
       startForRoute(context.queryClient, options, { preload })

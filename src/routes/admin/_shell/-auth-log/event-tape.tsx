@@ -1,4 +1,5 @@
 import { ScrollArea } from '@gedatou/cadenza-ui'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { hms } from '@/business/auth-log/format'
@@ -37,6 +38,9 @@ function TapeRow({ e, fresh }: { e: AuthEvent; fresh: boolean }) {
     </div>
   )
 }
+
+// 来一条新事件,只有它自己和刚才那条「最新」要重画。
+const StableTapeRow = memo(TapeRow)
 
 export function EventTape({
   connected,
@@ -93,7 +97,7 @@ export function EventTape({
 
       <ScrollArea className='min-h-0 flex-1'>
         {rows.map(e => (
-          <TapeRow key={e.id} e={e} fresh={e.id === freshId} />
+          <StableTapeRow key={e.id} e={e} fresh={e.id === freshId} />
         ))}
       </ScrollArea>
 

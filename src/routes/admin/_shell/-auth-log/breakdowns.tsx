@@ -1,14 +1,16 @@
 import { useTranslation } from 'react-i18next'
-import { Pie, PieChart } from 'recharts'
 
 import { EVENT_META, REASON_LABEL_KEY, TONE_VAR } from '@/business/auth-log/palette'
 import type { AuthEventType, Count, FailureReason, IpStat } from '@/business/auth-log/types'
+import { lazyPart } from '@/components/lazy-part'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { ChartConfig } from '@/components/ui/chart'
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { cn } from '@/lib/utils'
 
 import { RollNumber } from './roll-number'
+
+// 失败提示靠下放:正中间叠着总数。
+const ReasonPie = lazyPart(() => import('./reason-pie'), { className: 'size-33 justify-end' })
 
 // 失败原因 → 色(红/琥珀/紫分级,区分切片)。
 const REASON_COLOR: Record<FailureReason, string> = {
@@ -40,30 +42,12 @@ function FailureReasons({ data }: { data: Count<FailureReason>[] }) {
   const config: ChartConfig = Object.fromEntries(
     data.map(d => [d.key, { label: t(REASON_LABEL_KEY[d.key]), color: REASON_COLOR[d.key] }]),
   )
-  // 逐片着色改挂在数据项上(recharts 3 废弃了 <Cell>):sector 会把数据项自带的展示
-  // 属性铺开,与原来 Cell 的 fill 等价;整片一样的描边则提到 <Pie> 的展示属性上。
   const slices = data.map(d => ({ ...d, fill: REASON_COLOR[d.key] }))
   return (
     <Panel title={t('authLog.breakdown.reasons')}>
       <div className='flex items-center gap-4'>
         <div className='relative shrink-0'>
-          <ChartContainer config={config} className='aspect-square! size-33'>
-            <PieChart>
-              <ChartTooltip
-                content={<ChartTooltipContent nameKey='key' hideLabel className='font-mono' />}
-              />
-              <Pie
-                data={slices}
-                dataKey='count'
-                nameKey='key'
-                innerRadius={44}
-                outerRadius={62}
-                stroke='var(--card)'
-                strokeWidth={2}
-                paddingAngle={2}
-              />
-            </PieChart>
-          </ChartContainer>
+          <ReasonPie config={config} slices={slices} />
           <div className='pointer-events-none absolute inset-0 flex flex-col items-center justify-center'>
             <RollNumber value={total} fontSize={20} color='var(--auth-fail)' />
             <span className='mt-0.5 text-[0.6rem] tracking-wide text-muted-foreground uppercase'>
