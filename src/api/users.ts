@@ -34,7 +34,6 @@ import { useInfiniteCursorList } from '@/lib/use-infinite-list'
 // (补丁用的是 mutation 返回的服务器真值,非猜测),再 invalidate 但 **refetchType:'none'**:
 // 只标记 stale、**不立即重取**——否则默认会重取活跃查询,把刚种的乐观值覆盖(编辑页的
 // detail 就是活跃的)。stale 标记让下次 mount/focus(refetchOnMount)时再取校正。
-const USERS_LIST_KEY = [...queryKeys.users.all, 'list']
 
 /** 就地替换/打补丁某用户在所有已缓存 users.list 分页里的行。 */
 export function patchUserInLists(
@@ -42,14 +41,14 @@ export function patchUserInLists(
   id: string,
   patch: (user: AdminUserView) => AdminUserView,
 ): void {
-  queryClient.setQueriesData<Page_AdminUserView>({ queryKey: USERS_LIST_KEY }, old =>
+  queryClient.setQueriesData<Page_AdminUserView>({ queryKey: queryKeys.users.lists() }, old =>
     old ? { ...old, items: old.items.map(u => (u.id === id ? patch(u) : u)) } : old,
   )
 }
 
 /** 从所有已缓存 users.list 分页里移除某用户(删除乐观反映)。 */
 function removeUserFromLists(queryClient: QueryClient, id: string): void {
-  queryClient.setQueriesData<Page_AdminUserView>({ queryKey: USERS_LIST_KEY }, old =>
+  queryClient.setQueriesData<Page_AdminUserView>({ queryKey: queryKeys.users.lists() }, old =>
     old ? { ...old, items: old.items.filter(u => u.id !== id) } : old,
   )
 }

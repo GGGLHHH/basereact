@@ -33,10 +33,9 @@ import { queryKeys } from '@/lib/query-keys'
 // 平台租户管理(平台级 tenants:admin)。缓存同步同 optimistic-cache-updates:
 // 改名 / 停用用返回值补丁列表行 + detail,再静默失效;新建、加成员发生在弹窗里、列表仍挂着,
 // 用默认 refetch 让新行立刻出现(落在哪一页只有服务端知道)。
-const TENANTS_LIST_KEY = [...queryKeys.tenants.all, 'list']
 
 function patchTenantInLists(queryClient: QueryClient, tenant: TenantView): void {
-  queryClient.setQueriesData<Page_TenantView>({ queryKey: TENANTS_LIST_KEY }, old =>
+  queryClient.setQueriesData<Page_TenantView>({ queryKey: queryKeys.tenants.lists() }, old =>
     old ? { ...old, items: old.items.map(t => (t.id === tenant.id ? tenant : t)) } : old,
   )
 }
@@ -92,7 +91,7 @@ export function useCreateTenant() {
     mutationFn: (request: CreateTenantRequest) => createTenantApi({ body: request }),
     onSuccess: tenant => {
       queryClient.setQueryData(queryKeys.tenants.detail(tenant.id), tenant)
-      void queryClient.invalidateQueries({ queryKey: TENANTS_LIST_KEY })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tenants.lists() })
     },
   })
 }
@@ -106,7 +105,10 @@ export function useUpdateTenant() {
     onSuccess: tenant => {
       patchTenantInLists(queryClient, tenant)
       queryClient.setQueryData(queryKeys.tenants.detail(tenant.id), tenant)
-      void queryClient.invalidateQueries({ queryKey: TENANTS_LIST_KEY, refetchType: 'none' })
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.tenants.lists(),
+        refetchType: 'none',
+      })
       markTenantScopedCachesStale(queryClient)
     },
   })

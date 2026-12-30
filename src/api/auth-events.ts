@@ -2,19 +2,14 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import type { AuthOutcome } from '@/generated/api-types'
 import { listAuthEvents, statsAuthEvents } from '@/generated/client'
+import { queryKeys } from '@/lib/query-keys'
 
 // 各取一次快照,不轮询:之后的事件由 SSE 逐条送来。
-
-export const authEventKeys = {
-  all: ['auth-events'] as const,
-  lists: () => [...authEventKeys.all, 'list'] as const,
-  stats: () => [...authEventKeys.all, 'stats'] as const,
-}
 
 /** dashboard 聚合(KPI/时序/分布)基线快照,取一次。之后的鲜度由 SSE 流叠加(useLiveStats)。 */
 export function useAuthEventsStats() {
   return useQuery({
-    queryKey: authEventKeys.stats(),
+    queryKey: queryKeys.authEvents.stats(),
     queryFn: () => statsAuthEvents({}),
   })
 }
@@ -22,7 +17,7 @@ export function useAuthEventsStats() {
 /** 近期事件基线快照(**事件流初始种子**,喂 tape/KPI 叠加),取一次。keyset 首页,size 条。 */
 export function useAuthEventsList(size = 80) {
   return useQuery({
-    queryKey: [...authEventKeys.lists(), size],
+    queryKey: queryKeys.authEvents.recent(size),
     queryFn: () => listAuthEvents({ query: { size } }),
     placeholderData: keepPreviousData,
   })
@@ -41,7 +36,7 @@ export function useAuthEventsPage(f: {
   const q = f.q.trim() || undefined
   const outcome = f.outcome === 'all' ? undefined : f.outcome
   return useQuery({
-    queryKey: [...authEventKeys.lists(), 'page', f.page, f.size, q ?? '', outcome ?? ''],
+    queryKey: queryKeys.authEvents.list({ outcome, page: f.page, q, size: f.size }),
     queryFn: () =>
       listAuthEvents({
         query: {

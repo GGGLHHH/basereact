@@ -20,18 +20,17 @@ import { queryKeys } from '@/lib/query-keys'
 // 缓存同步按 optimistic-cache-updates:改角色 / 移除用服务端返回值就地补丁 + 静默失效;
 // 加人用**默认** refetch —— 加人弹窗关掉后列表仍挂在页面上,新行排在哪一页只有服务端知道,
 // 静默失效要等下次进页才看得到,不符合「加完就在列表里」的预期。
-const MEMBERS_LIST_KEY = [...queryKeys.members.all, 'list']
 
 /** 就地替换某成员在所有已缓存成员列表分页里的行。 */
 function patchMemberInLists(queryClient: QueryClient, member: MemberView): void {
-  queryClient.setQueriesData<Page_MemberView>({ queryKey: MEMBERS_LIST_KEY }, old =>
+  queryClient.setQueriesData<Page_MemberView>({ queryKey: queryKeys.members.lists() }, old =>
     old ? { ...old, items: old.items.map(m => (m.id === member.id ? member : m)) } : old,
   )
 }
 
 /** 从所有已缓存成员列表分页里移除某成员。 */
 function removeMemberFromLists(queryClient: QueryClient, userId: string): void {
-  queryClient.setQueriesData<Page_MemberView>({ queryKey: MEMBERS_LIST_KEY }, old =>
+  queryClient.setQueriesData<Page_MemberView>({ queryKey: queryKeys.members.lists() }, old =>
     old ? { ...old, items: old.items.filter(m => m.id !== userId) } : old,
   )
 }
@@ -39,7 +38,7 @@ function removeMemberFromLists(queryClient: QueryClient, userId: string): void {
 // 平台管理员可能正开着同一个租户的「租户管理 → 成员」:那边的缓存也标脏(不重取)。
 function markPlatformMemberListsStale(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({
-    queryKey: [...queryKeys.tenants.all, 'members'],
+    queryKey: queryKeys.tenants.allMembers(),
     refetchType: 'none',
   })
 }
