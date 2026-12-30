@@ -4,10 +4,10 @@ import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MemberView } from '@/generated/api-types'
-import { listMembers, removeMember } from '@/generated/client'
+import { addMember, listMembers, removeMember, setMemberRoles } from '@/generated/client'
 import { openTab, projectedList, wait, write } from '@/testing/admin-lists'
 
-import { useMembers, useRemoveMember } from './members'
+import { useAddMember, useMembers, useRemoveMember, useSetMemberRoles } from './members'
 
 vi.mock('@/generated/client', () => ({
   addMember: vi.fn(),
@@ -51,6 +51,61 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.clearAllMocks()
+})
+
+describe('adding a member', () => {
+  it('shows them at once, and still does after the list was asked again', async () => {
+    const { list, open, use } = setup([eve, ada])
+    const page = await open(() => useMembers(FIRST_PAGE))
+    vi.mocked(addMember).mockImplementation(async () => {
+      list.write(() => [eve, bob, ada])
+      return bob
+    })
+
+    const add = use(useAddMember)
+    await write(() => add.mutateAsync({ roles: ['user'], username: 'bob' }))
+    // 账号不是最新的:放在按创建时间该在的位置,重取之后不挪动。
+    expect(page.shown()).toStrictEqual({ names: ['eve', 'bob', 'ada'], total: 3 })
+
+    await wait(4 * 60_000)
+    expect(page.shown()).toStrictEqual({ names: ['eve', 'bob', 'ada'], total: 3 })
+  })
+
+  it('puts them first when the list is sorted by the time of joining', async () => {
+    const { list, open, use } = setup([eve, ada])
+    const page = await open(() => useMembers({ ...FIRST_PAGE, sort_by: 'added_at' }))
+    vi.mocked(addMember).mockImplementation(async () => {
+      list.write(() => [bob, eve, ada])
+      return bob
+    })
+
+    const add = use(useAddMember)
+    await write(() => add.mutateAsync({ roles: ['user'], username: 'bob' }))
+    expect(page.shown()).toStrictEqual({ names: ['bob', 'eve', 'ada'], total: 3 })
+
+    await wait(4 * 60_000)
+    expect(page.shown()).toStrictEqual({ names: ['bob', 'eve', 'ada'], total: 3 })
+  })
+})
+
+describe('changing roles', () => {
+  it('does not go back to the old roles when the list is opened again right away', async () => {
+    const { list, open, use } = setup([ada])
+    const before = await open(() => useMembers(FIRST_PAGE))
+    vi.mocked(setMemberRoles).mockImplementation(async () => {
+      list.write(() => [{ ...ada, roles: ['admin'] }])
+      return { ...ada, roles: ['admin'] }
+    })
+    const setRoles = use(useSetMemberRoles)
+    await write(() => setRoles.mutateAsync({ roles: ['admin'], userId: ada.id }))
+    expect(before.rows()).toMatchObject([{ roles: ['admin'] }])
+    before.close()
+
+    const again = await open(() => useMembers(FIRST_PAGE))
+    expect(again.rows()).toMatchObject([{ roles: ['admin'] }])
+    await wait(4 * 60_000)
+    expect(again.rows()).toMatchObject([{ roles: ['admin'] }])
+  })
 })
 
 describe('removing a member', () => {

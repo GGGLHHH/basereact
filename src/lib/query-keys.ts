@@ -70,6 +70,8 @@ export const queryKeys = {
     recent: (size: number) => [...queryKeys.authEvents.all, 'recent', size] as const,
     list: (request?: unknown) => [...queryKeys.authEvents.all, 'list', request ?? {}] as const,
   },
+  // 自己刚写的、列表可能还没跟上的(lib/paged-cache.ts)。不是哪个接口的数据,放在缓存里是为了跟着会话一起清掉。
+  ownWrites: () => ['own-writes'] as const,
   monitoring: {
     all: ['monitoring'] as const,
     report: () => [...queryKeys.monitoring.all, 'report'] as const,

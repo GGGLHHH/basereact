@@ -150,6 +150,8 @@ export async function leaveEndedSession(
   },
   to?: SessionExit,
 ): Promise<void> {
+  // 刚写完在等投影跟上的(lib/paged-cache.ts)不等了:到点时人可能还在去登录页的路上,再问就是 401 和「会话已过期」。
+  queryClient.removeQueries({ queryKey: queryKeys.ownWrites() })
   await queryClient.cancelQueries()
   markAnonymous(queryClient)
   const pathname = router.state.location.pathname

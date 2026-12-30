@@ -11,7 +11,6 @@ import type {
   AdminUserView,
   CreateUserRequest,
   ListUsersQuery,
-  Page_AdminUserView,
   UpdateUserRequest,
 } from '@/generated/api-types'
 import {
@@ -24,27 +23,29 @@ import {
   updateUser as updateUserApi,
 } from '@/generated/client'
 import { defined } from '@/lib/defined'
-import { refetchAfterWrite, removeFromPages } from '@/lib/paged-cache'
+import { addToPages, patchRow, refetchAfterWrite, removeFromPages } from '@/lib/paged-cache'
 import { queryKeys } from '@/lib/query-keys'
 import type { BaseInfiniteListOptions } from '@/lib/use-infinite-list'
 import { useInfiniteCursorList } from '@/lib/use-infinite-list'
 
-// 列表查询按 {page,size} 分片缓存,key 前缀 [users.all,'list'] 命中所有已缓存分页
-// (不含 detail / options-infinite)。乐观更新:mutation 影响 AdminUserView(含富化的
-// display_name/avatar,故 profile/头像也算)时,先就地打补丁列表行 + detail 让 UI 即刻反映
-// (补丁用的是 mutation 返回的服务器真值,非猜测),再 invalidate 但 **refetchType:'none'**:
-// 只标记 stale、**不立即重取**——否则默认会重取活跃查询,把刚种的乐观值覆盖(编辑页的
-// detail 就是活跃的)。stale 标记让下次 mount/focus(refetchOnMount)时再取校正。
+// 写完先用返回的服务器真值补缓存(列表里的行 + 详情),页面当场就对,再取一次校正:
+// - 列表、选人的下拉读的是搜索投影,写完约 1 秒才跟上,等它跟上再重取(lib/paged-cache.ts)。
+// - 详情读源表,没有滞后:只标旧、**不立即重取**(refetchType: 'none')—— 编辑页正挂着它,重取只会把刚补的再取一遍。
 
-/** 就地替换/打补丁某用户在所有已缓存 users.list 分页里的行。 */
-export function patchUserInLists(
+/** 账号变了要重取的列表。 */
+const ACCOUNT_LISTS = [queryKeys.users.lists(), queryKeys.users.options()]
+
+/** 改好了一个账号(账号字段、角色,还有资料里的显示名和头像):列表里的行和详情当场跟上。 */
+export function accountChanged(
   queryClient: QueryClient,
   id: string,
   patch: (user: AdminUserView) => AdminUserView,
 ): void {
-  queryClient.setQueriesData<Page_AdminUserView>({ queryKey: queryKeys.users.lists() }, old =>
-    old ? { ...old, items: old.items.map(u => (u.id === id ? patch(u) : u)) } : old,
-  )
+  const detail = queryKeys.users.detail(id)
+  patchRow(queryClient, queryKeys.users.lists(), id, patch)
+  queryClient.setQueryData<AdminUserView>(detail, old => old && patch(old))
+  void queryClient.invalidateQueries({ queryKey: detail, refetchType: 'none' })
+  refetchAfterWrite(queryClient, ACCOUNT_LISTS)
 }
 
 export function useUsers(request?: ListUsersQuery, options?: { enabled?: boolean }) {
@@ -76,8 +77,9 @@ export function useCreateUser() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (request: CreateUserRequest) => createUserApi({ body: request }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.users.all, refetchType: 'none' })
+    onSuccess: user => {
+      addToPages(queryClient, queryKeys.users.lists(), user)
+      refetchAfterWrite(queryClient, ACCOUNT_LISTS)
     },
   })
 }
@@ -87,11 +89,7 @@ export function useUpdateUser() {
   return useMutation({
     mutationFn: ({ id, request }: { id: string; request: UpdateUserRequest }) =>
       updateUserApi({ body: request, path: { id } }),
-    onSuccess: (user, { id }) => {
-      patchUserInLists(queryClient, id, () => user) // 乐观:列表行即刻替换
-      queryClient.setQueryData(queryKeys.users.detail(id), user)
-      void queryClient.invalidateQueries({ queryKey: queryKeys.users.all, refetchType: 'none' }) // 失活:下次重取
-    },
+    onSuccess: (user, { id }) => accountChanged(queryClient, id, () => user),
   })
 }
 
@@ -103,7 +101,7 @@ export function useDeleteUser() {
       removeFromPages(queryClient, queryKeys.users.lists(), id)
       // 删掉详情缓存:否则删除后浏览器后退,detail loader 会从缓存重放已删用户(幽灵)。
       queryClient.removeQueries({ queryKey: queryKeys.users.detail(id) })
-      refetchAfterWrite(queryClient, [queryKeys.users.lists(), queryKeys.users.options()])
+      refetchAfterWrite(queryClient, ACCOUNT_LISTS)
     },
   })
 }
@@ -114,11 +112,7 @@ export function useSetUserRoles() {
   return useMutation({
     mutationFn: ({ id, roles }: { id: string; roles: string[] }) =>
       setUserRolesApi({ body: { roles }, path: { id } }),
-    onSuccess: (user, { id }) => {
-      patchUserInLists(queryClient, id, () => user) // 乐观:列表行即刻替换(新角色)
-      queryClient.setQueryData(queryKeys.users.detail(id), user)
-      void queryClient.invalidateQueries({ queryKey: queryKeys.users.all, refetchType: 'none' }) // 失活:下次重取
-    },
+    onSuccess: (user, { id }) => accountChanged(queryClient, id, () => user),
   })
 }
 

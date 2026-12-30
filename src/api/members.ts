@@ -1,11 +1,10 @@
-import type { QueryClient } from '@tanstack/react-query'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import type {
   AddMemberRequest,
   ListMembersQuery,
+  MemberSortField,
   MemberView,
-  Page_MemberView,
   TenantRoleName,
 } from '@/generated/api-types'
 import {
@@ -14,28 +13,14 @@ import {
   removeMember as removeMemberApi,
   setMemberRoles as setMemberRolesApi,
 } from '@/generated/client'
-import { refetchAfterWrite, removeFromPages } from '@/lib/paged-cache'
+import { addToPages, patchRow, refetchAfterWrite, removeFromPages } from '@/lib/paged-cache'
 import { queryKeys } from '@/lib/query-keys'
 
 // 本租户成员(租户级 members:read / members:admin)。租户来自 token,请求里不带 tenant_id。
-// 缓存同步按 optimistic-cache-updates:改角色用服务端返回值就地补丁 + 静默失效;移出的从缓存里拿掉,等搜索投影跟上再重取补位;
-// 加人用**默认** refetch —— 加人弹窗关掉后列表仍挂在页面上,新行排在哪一页只有服务端知道,
-// 静默失效要等下次进页才看得到,不符合「加完就在列表里」的预期。
+// 列表读的是搜索投影,写完约 1 秒才跟上:先用返回值补好缓存,页面当场就对,等投影跟上再重取校正(lib/paged-cache.ts)。
 
-/** 就地替换某成员在所有已缓存成员列表分页里的行。 */
-function patchMemberInLists(queryClient: QueryClient, member: MemberView): void {
-  queryClient.setQueriesData<Page_MemberView>({ queryKey: queryKeys.members.lists() }, old =>
-    old ? { ...old, items: old.items.map(m => (m.id === member.id ? member : m)) } : old,
-  )
-}
-
-// 平台管理员可能正开着同一个租户的「租户管理 → 成员」:那边的缓存也标脏(不重取)。
-function markPlatformMemberListsStale(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({
-    queryKey: queryKeys.tenants.allMembers(),
-    refetchType: 'none',
-  })
-}
+/** 成员变了要重取的列表。平台管理员可能也看过同一个租户的「租户管理 → 成员」,那边一起。 */
+const MEMBER_LISTS = [queryKeys.members.lists(), queryKeys.tenants.allMembers()]
 
 export function useMembers(request?: ListMembersQuery) {
   return useQuery({
@@ -53,9 +38,10 @@ export function useAddMember() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (request: AddMemberRequest) => addMemberApi({ body: request }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.members.all })
-      markPlatformMemberListsStale(queryClient)
+    onSuccess: member => {
+      const newestBy = 'added_at' satisfies MemberSortField
+      addToPages(queryClient, queryKeys.members.lists(), member, { newestBy })
+      refetchAfterWrite(queryClient, MEMBER_LISTS)
     },
   })
 }
@@ -67,9 +53,8 @@ export function useSetMemberRoles() {
     mutationFn: ({ userId, roles }: { userId: string; roles: TenantRoleName[] }) =>
       setMemberRolesApi({ body: { roles }, path: { user_id: userId } }),
     onSuccess: member => {
-      patchMemberInLists(queryClient, member)
-      void queryClient.invalidateQueries({ queryKey: queryKeys.members.all, refetchType: 'none' })
-      markPlatformMemberListsStale(queryClient)
+      patchRow<MemberView>(queryClient, queryKeys.members.lists(), member.id, () => member)
+      refetchAfterWrite(queryClient, MEMBER_LISTS)
     },
   })
 }
@@ -81,7 +66,7 @@ export function useRemoveMember() {
     mutationFn: (userId: string) => removeMemberApi({ path: { user_id: userId } }),
     onSuccess: (_data, userId) => {
       removeFromPages(queryClient, queryKeys.members.lists(), userId)
-      refetchAfterWrite(queryClient, [queryKeys.members.lists(), queryKeys.tenants.allMembers()])
+      refetchAfterWrite(queryClient, MEMBER_LISTS)
     },
   })
 }

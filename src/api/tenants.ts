@@ -12,8 +12,8 @@ import type {
   CreateTenantRequest,
   ListTenantMembersQuery,
   ListTenantsQuery,
+  MemberSortField,
   MemberView,
-  Page_MemberView,
   Page_TenantView,
   TenantRoleName,
   TenantView,
@@ -28,12 +28,11 @@ import {
   removeTenantMember as removeTenantMemberApi,
   updateTenant as updateTenantApi,
 } from '@/generated/client'
-import { refetchAfterWrite, removeFromPages } from '@/lib/paged-cache'
+import { addToPages, patchRow, refetchAfterWrite, removeFromPages } from '@/lib/paged-cache'
 import { queryKeys } from '@/lib/query-keys'
 
-// 平台租户管理(平台级 tenants:admin)。缓存同步同 optimistic-cache-updates:
-// 改名 / 停用用返回值补丁列表行 + detail,再静默失效;新建、加成员发生在弹窗里、列表仍挂着,
-// 用默认 refetch 让新行立刻出现(落在哪一页只有服务端知道)。
+// 平台租户管理(平台级 tenants:admin)。先用返回值补好缓存,页面当场就对,再取一次校正。组织列表和详情读源表,没有滞后;
+// 成员列表读的是搜索投影,写完约 1 秒才跟上,等它跟上再重取(lib/paged-cache.ts)。
 
 function patchTenantInLists(queryClient: QueryClient, tenant: TenantView): void {
   queryClient.setQueriesData<Page_TenantView>({ queryKey: queryKeys.tenants.lists() }, old =>
@@ -41,17 +40,14 @@ function patchTenantInLists(queryClient: QueryClient, tenant: TenantView): void 
   )
 }
 
-function patchTenantMember(queryClient: QueryClient, tenantId: string, member: MemberView): void {
-  queryClient.setQueriesData<Page_MemberView>(
-    { queryKey: queryKeys.tenants.members(tenantId) },
-    old => (old ? { ...old, items: old.items.map(m => (m.id === member.id ? member : m)) } : old),
-  )
+/** 某个组织的成员变了:重取它的成员表,还有本租户的「成员」页 —— 不确定是不是同一个组织,一起。 */
+function tenantMembersChanged(queryClient: QueryClient, tenantId: string): void {
+  refetchAfterWrite(queryClient, [queryKeys.tenants.members(tenantId), queryKeys.members.lists()])
+  markMyTenantsStale(queryClient)
 }
 
-// 平台管理员自己也可能是这个租户的成员:本租户「成员」页、租户切换器里的名字都可能受影响。
-// 只标脏不重取 —— 不确定是不是同一个租户,让它们下次访问时自己校正。
-function markTenantScopedCachesStale(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({ queryKey: queryKeys.members.all, refetchType: 'none' })
+// 平台管理员自己也可能是这个组织的成员:组织切换器里的名字可能受影响。
+function markMyTenantsStale(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: queryKeys.auth.tenants(), refetchType: 'none' })
 }
 
@@ -99,7 +95,7 @@ export function useUpdateTenant() {
         queryKey: queryKeys.tenants.lists(),
         refetchType: 'none',
       })
-      markTenantScopedCachesStale(queryClient)
+      markMyTenantsStale(queryClient)
     },
   })
 }
@@ -138,10 +134,13 @@ export function usePutTenantMember() {
       roles: TenantRoleName[]
     }) => putTenantMemberApi({ body: { roles }, path: { id: tenantId, user_id: userId } }),
     onSuccess: (member, { tenantId }) => {
-      patchTenantMember(queryClient, tenantId, member)
-      // 可能是新加的人:默认 refetch,让他立刻出现在仍挂着的成员表里。
-      void queryClient.invalidateQueries({ queryKey: queryKeys.tenants.members(tenantId) })
-      markTenantScopedCachesStale(queryClient)
+      const members = queryKeys.tenants.members(tenantId)
+      // 哪一页都没有他:当新加的放进去。
+      if (!patchRow<MemberView>(queryClient, members, member.id, () => member)) {
+        const newestBy = 'added_at' satisfies MemberSortField
+        addToPages(queryClient, members, member, { newestBy })
+      }
+      tenantMembersChanged(queryClient, tenantId)
     },
   })
 }
@@ -152,10 +151,8 @@ export function useRemoveTenantMember() {
     mutationFn: ({ tenantId, userId }: { tenantId: string; userId: string }) =>
       removeTenantMemberApi({ path: { id: tenantId, user_id: userId } }),
     onSuccess: (_data, { tenantId, userId }) => {
-      const members = queryKeys.tenants.members(tenantId)
-      removeFromPages(queryClient, members, userId)
-      refetchAfterWrite(queryClient, [members])
-      markTenantScopedCachesStale(queryClient)
+      removeFromPages(queryClient, queryKeys.tenants.members(tenantId), userId)
+      tenantMembersChanged(queryClient, tenantId)
     },
   })
 }

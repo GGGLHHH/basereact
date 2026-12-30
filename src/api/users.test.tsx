@@ -4,10 +4,19 @@ import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AdminUserView } from '@/generated/api-types'
-import { deleteUser, listUsers } from '@/generated/client'
+import {
+  createUser,
+  deleteUser,
+  listUsers,
+  setUserProfile,
+  setUserRoles,
+  updateUser,
+} from '@/generated/client'
+import { queryKeys } from '@/lib/query-keys'
 import { openTab, projectedList, wait, write } from '@/testing/admin-lists'
 
-import { useDeleteUser, useUsers } from './users'
+import { useUpdateUserProfile } from './profile'
+import { useCreateUser, useDeleteUser, useSetUserRoles, useUpdateUser, useUsers } from './users'
 
 vi.mock('@/generated/client', () => ({
   createUser: vi.fn(),
@@ -15,6 +24,7 @@ vi.mock('@/generated/client', () => ({
   getUser: vi.fn(),
   listUsers: vi.fn(),
   resetUserPassword: vi.fn(),
+  setUserProfile: vi.fn(),
   setUserRoles: vi.fn(),
   updateUser: vi.fn(),
 }))
@@ -54,6 +64,120 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.clearAllMocks()
+})
+
+describe('creating an account', () => {
+  const request = { email: null, password: 'secret', roles: [], username: 'eve' }
+
+  it('has the account first in the list one comes back to, and keeps it there', async () => {
+    const { list, open, use } = setup([bob, ada])
+    const before = await open(() => useUsers(FIRST_PAGE))
+    before.close()
+    vi.mocked(createUser).mockImplementation(async () => {
+      list.write(() => [eve, bob, ada])
+      return eve
+    })
+
+    const create = use(useCreateUser)
+    await write(() => create.mutateAsync(request))
+    const page = await open(() => useUsers(FIRST_PAGE))
+    expect(page.shown()).toStrictEqual({ names: ['eve', 'bob', 'ada'], total: 3 })
+
+    await wait(4 * 60_000)
+    expect(page.shown()).toStrictEqual({ names: ['eve', 'bob', 'ada'], total: 3 })
+  })
+
+  it('shows up by itself when the list was opened too early to have it', async () => {
+    const { list, open, use } = setup([bob, ada])
+    vi.mocked(createUser).mockImplementation(async () => {
+      list.write(() => [eve, bob, ada])
+      return eve
+    })
+
+    const create = use(useCreateUser)
+    await write(() => create.mutateAsync(request))
+    // 直接打开的新建页:列表还没有缓存,跳过去就取,这时投影还没跟上。
+    const page = await open(() => useUsers(FIRST_PAGE))
+    expect(page.shown()).toStrictEqual({ names: ['bob', 'ada'], total: 2 })
+
+    await wait(5000)
+    expect(page.shown()).toStrictEqual({ names: ['eve', 'bob', 'ada'], total: 3 })
+  })
+})
+
+describe('changing an account', () => {
+  const changes: [string, AdminUserView, () => () => Promise<unknown>][] = [
+    [
+      'a new name',
+      { ...ada, username: 'ada2' },
+      () => {
+        const update = useUpdateUser()
+        return () => update.mutateAsync({ id: ada.id, request: { email: null, username: 'ada2' } })
+      },
+    ],
+    [
+      'new roles',
+      { ...ada, roles: ['platform_admin'] },
+      () => {
+        const setRoles = useSetUserRoles()
+        return () => setRoles.mutateAsync({ id: ada.id, roles: ['r1'] })
+      },
+    ],
+    [
+      'a new display name',
+      { ...ada, display_name: 'Ada L.' },
+      () => {
+        const save = useUpdateUserProfile()
+        const request = { avatar_content_id: null, display_name: 'Ada L.', phone: null }
+        return () => save.mutateAsync({ request, userId: ada.id })
+      },
+    ],
+  ]
+  it.each(changes)(
+    'does not undo %s in the list one goes back to',
+    async (_name, changed, useChange) => {
+      const { list, open, use } = setup([ada])
+      const before = await open(() => useUsers(FIRST_PAGE))
+      before.close()
+      for (const api of [updateUser, setUserRoles]) {
+        vi.mocked(api).mockImplementation(async () => {
+          list.write(() => [changed])
+          return changed
+        })
+      }
+      vi.mocked(setUserProfile).mockImplementation(async () => {
+        list.write(() => [changed])
+        const { avatar_url = null, created_at, display_name = null, id: user_id } = changed
+        return { avatar_url, created_at, display_name, updated_at: created_at, user_id }
+      })
+
+      const change = use(useChange)
+      await write(change)
+      // 编辑完点「返回」。
+      const page = await open(() => useUsers(FIRST_PAGE))
+      expect(page.rows()).toStrictEqual([changed])
+
+      await wait(4 * 60_000)
+      expect(page.rows()).toStrictEqual([changed])
+    },
+  )
+
+  it('updates its detail and leaves the details of other accounts alone', async () => {
+    const { client, use } = setup([bob, ada])
+    client.setQueryData(queryKeys.users.detail(ada.id), ada)
+    client.setQueryData(queryKeys.users.detail(bob.id), bob)
+    const renamed = { ...ada, username: 'ada2' }
+    vi.mocked(updateUser).mockResolvedValue(renamed)
+
+    const update = use(useUpdateUser)
+    await write(() =>
+      update.mutateAsync({ id: ada.id, request: { email: null, username: 'ada2' } }),
+    )
+    await wait(4 * 60_000)
+    expect(client.getQueryData(queryKeys.users.detail(ada.id))).toStrictEqual(renamed)
+    expect(client.getQueryState(queryKeys.users.detail(ada.id))?.isInvalidated).toBe(true)
+    expect(client.getQueryState(queryKeys.users.detail(bob.id))?.isInvalidated).toBe(false)
+  })
 })
 
 describe('deleting an account', () => {

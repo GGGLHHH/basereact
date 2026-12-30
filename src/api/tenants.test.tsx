@@ -4,10 +4,10 @@ import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MemberView } from '@/generated/api-types'
-import { listTenantMembers, removeTenantMember } from '@/generated/client'
+import { listTenantMembers, putTenantMember, removeTenantMember } from '@/generated/client'
 import { openTab, projectedList, wait, write } from '@/testing/admin-lists'
 
-import { useRemoveTenantMember, useTenantMembers } from './tenants'
+import { usePutTenantMember, useRemoveTenantMember, useTenantMembers } from './tenants'
 
 vi.mock('@/generated/client', () => ({
   createTenant: vi.fn(),
@@ -53,6 +53,41 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.clearAllMocks()
+})
+
+describe('saving the roles of an account in an organization', () => {
+  it('keeps the new roles of a member', async () => {
+    const { list, open, use } = setup([ada])
+    const page = await open(() => useTenantMembers('t1', FIRST_PAGE))
+    vi.mocked(putTenantMember).mockImplementation(async () => {
+      list.write(() => [{ ...ada, roles: ['admin'] }])
+      return { ...ada, roles: ['admin'] }
+    })
+
+    const put = use(usePutTenantMember)
+    await write(() => put.mutateAsync({ roles: ['admin'], tenantId: 't1', userId: ada.id }))
+    expect(page.rows()).toMatchObject([{ roles: ['admin'], username: 'ada' }])
+
+    // 提示已经成功了,不能又变回原来的角色。
+    await wait(4 * 60_000)
+    expect(page.rows()).toMatchObject([{ roles: ['admin'], username: 'ada' }])
+  })
+
+  it('shows a new member at once, and still does after the list was asked again', async () => {
+    const { list, open, use } = setup([ada])
+    const page = await open(() => useTenantMembers('t1', FIRST_PAGE))
+    vi.mocked(putTenantMember).mockImplementation(async () => {
+      list.write(() => [eve, ada])
+      return eve
+    })
+
+    const put = use(usePutTenantMember)
+    await write(() => put.mutateAsync({ roles: ['user'], tenantId: 't1', userId: eve.id }))
+    expect(page.shown()).toStrictEqual({ names: ['eve', 'ada'], total: 2 })
+
+    await wait(4 * 60_000)
+    expect(page.shown()).toStrictEqual({ names: ['eve', 'ada'], total: 2 })
+  })
 })
 
 describe('removing a member of an organization', () => {

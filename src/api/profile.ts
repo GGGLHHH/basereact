@@ -1,12 +1,13 @@
+import type { QueryClient } from '@tanstack/react-query'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import i18next from 'i18next'
 
-import { patchUserInLists } from '@/api/users'
+import { accountChanged } from '@/api/users'
 import {
   setUserAvatar as buildSetUserAvatarPath,
   uploadMyAvatar as buildUploadMyAvatarPath,
 } from '@/generated/api'
-import type { AdminUserView, ProfileResponse, PutProfileRequest } from '@/generated/api-types'
+import type { ProfileResponse, PutProfileRequest } from '@/generated/api-types'
 import {
   getMyProfile as getMyProfileApi,
   getUserProfile as getUserProfileApi,
@@ -17,27 +18,13 @@ import { requestJson } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from '@/lib/upload-limit'
 
-// 资料/头像改动会改到 AdminUserView 的富化列(display_name/avatar_url),故也要让用户
-// 列表乐观反映 + 失活:补 detail(userId) 的同时补列表行、再 invalidate(users.all)。
-function syncUserListFromProfile(
-  queryClient: ReturnType<typeof useQueryClient>,
+// 账号列表、账号详情上也显示名字和头像,跟着资料一起变。
+function profileChanged(
+  queryClient: QueryClient,
   userId: string,
-  profile: ProfileResponse,
+  { avatar_url = null, display_name = null }: ProfileResponse,
 ): void {
-  const avatarUrl = profile.avatar_url ?? null
-  const displayName = profile.display_name ?? null
-  // 列表行 + detail(AdminUserView)都乐观补丁:资料/头像改了 display_name/avatar,
-  // 列表与详情即刻反映(用服务器返回真值)。
-  patchUserInLists(queryClient, userId, u => ({
-    ...u,
-    avatar_url: avatarUrl,
-    display_name: displayName,
-  }))
-  queryClient.setQueryData<AdminUserView>(queryKeys.users.detail(userId), old =>
-    old ? { ...old, avatar_url: avatarUrl, display_name: displayName } : old,
-  )
-  // 失活但不立即重取(留住乐观值),下次 mount/focus 再取校正。
-  void queryClient.invalidateQueries({ queryKey: queryKeys.users.all, refetchType: 'none' })
+  accountChanged(queryClient, userId, user => ({ ...user, avatar_url, display_name }))
 }
 
 // 自己的资料(GET /frontend/profiles/me)。含富化的 avatar_url(相对 preview 路径)。
@@ -63,7 +50,7 @@ export function useUpdateProfile() {
     mutationFn: (request: PutProfileRequest) => putMyProfileApi({ body: request }),
     onSuccess: profile => {
       queryClient.setQueryData(queryKeys.profile.me(), profile)
-      syncUserListFromProfile(queryClient, profile.user_id, profile)
+      profileChanged(queryClient, profile.user_id, profile)
     },
   })
 }
@@ -93,7 +80,7 @@ export function useUpdateUserProfile() {
       setUserProfileApi({ body: request, path: { id: userId } }),
     onSuccess: (profile, { userId }) => {
       queryClient.setQueryData(queryKeys.profile.detail(userId), profile)
-      syncUserListFromProfile(queryClient, userId, profile)
+      profileChanged(queryClient, userId, profile)
     },
   })
 }
@@ -122,7 +109,7 @@ export function useUploadUserAvatar(userId: string) {
     },
     onSuccess: profile => {
       queryClient.setQueryData(queryKeys.profile.detail(userId), profile)
-      syncUserListFromProfile(queryClient, userId, profile)
+      profileChanged(queryClient, userId, profile)
     },
   })
 }
@@ -142,7 +129,7 @@ export function useUploadAvatar() {
     },
     onSuccess: profile => {
       queryClient.setQueryData(queryKeys.profile.me(), profile)
-      syncUserListFromProfile(queryClient, profile.user_id, profile)
+      profileChanged(queryClient, profile.user_id, profile)
     },
   })
 }
