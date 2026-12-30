@@ -14,11 +14,14 @@ export function useAuthEventsStats() {
   })
 }
 
-/** 近期事件基线快照(**事件流初始种子**,喂 tape/KPI 叠加),取一次。keyset 首页,size 条。 */
+/**
+ * 近期事件基线快照(**事件流初始种子**,喂 tape/KPI 叠加),取一次。
+ * 明说要 cursor 首页:不给的话后端按数字分页,取完 `size` 条还要把全表数一遍,而这里用不到总数。
+ */
 export function useAuthEventsList(size = 80) {
   return useQuery({
     queryKey: queryKeys.authEvents.recent(size),
-    queryFn: () => listAuthEvents({ query: { size } }),
+    queryFn: () => listAuthEvents({ query: { cursor: '', size } }),
     placeholderData: keepPreviousData,
   })
 }
