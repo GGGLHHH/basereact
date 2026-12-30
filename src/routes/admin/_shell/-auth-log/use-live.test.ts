@@ -4,7 +4,7 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AuthEvent } from '@/business/auth-log/types'
-import type { MyPermissionsResponse } from '@/generated/api-types'
+import type { AuthEventRow, MyPermissionsResponse } from '@/generated/api-types'
 import { getMyPermissions } from '@/generated/client'
 
 import type { MappedStats } from './data'
@@ -125,6 +125,80 @@ describe('useAuthEventStream', () => {
     act(() => hook.result.current.togglePaused())
     act(() => latest().onopen?.())
     expect(onResumed).toHaveBeenCalledOnce()
+  })
+})
+
+describe('events coming in', () => {
+  /** 一帧(假时钟里 requestAnimationFrame 也是 16 毫秒一次)。 */
+  const FRAME_MS = 16
+
+  function send(...ids: string[]) {
+    for (const id of ids) {
+      const row: AuthEventRow = {
+        channel: 'admin',
+        event_type: 'auth.login_failed',
+        id,
+        occurred_at: '2026-12-09T08:40:00Z',
+        outcome: 'failure',
+      }
+      latest().dispatchEvent(new MessageEvent('auth_event', { data: JSON.stringify(row) }))
+    }
+  }
+
+  function open() {
+    let renders = 0
+    const hook = renderHook(() => {
+      renders += 1
+      return useAuthEventStream({ onResumed: () => {} })
+    })
+    act(() => latest().onopen?.())
+    const shown = () => hook.result.current.events.map(event => event.id)
+    return { hook, renders: () => renders, shown }
+  }
+
+  it('are shown newest first within a frame, in one go', () => {
+    const { hook, renders, shown } = open()
+    const before = renders()
+    // 各是各的消息,不在同一轮里(同一轮的 React 本来就合并)。
+    for (const id of ['1', '2', '3']) {
+      act(() => send(id))
+    }
+    act(() => {
+      vi.advanceTimersByTime(FRAME_MS)
+    })
+    expect(shown()).toStrictEqual(['3', '2', '1'])
+    expect(hook.result.current.freshId).toBe('3')
+    expect(renders() - before).toBe(1)
+
+    act(() => send('4'))
+    act(() => {
+      vi.advanceTimersByTime(FRAME_MS)
+    })
+    expect(shown()).toStrictEqual(['4', '3', '2', '1'])
+  })
+
+  it('are not lost when the stream is paused before the frame', () => {
+    const { hook, shown } = open()
+    act(() => send('1'))
+    act(() => hook.result.current.togglePaused())
+    expect(shown()).toStrictEqual(['1'])
+  })
+
+  it('are capped at the newest ones while no frame comes, as in a hidden tab', () => {
+    const { shown } = open()
+    const newestFirst = Array.from({ length: 300 }, (_, index) => String(300 - index))
+    act(() => send(...[...newestFirst].reverse()))
+    act(() => {
+      vi.advanceTimersByTime(FRAME_MS)
+    })
+    expect(shown()).toStrictEqual(newestFirst.slice(0, 120))
+  })
+
+  it('leave nothing scheduled after the page was left', () => {
+    const { hook } = open()
+    act(() => send('1'))
+    hook.unmount()
+    expect(vi.getTimerCount()).toBe(0)
   })
 })
 
