@@ -7,22 +7,34 @@ import type { AdminUserView } from '@/generated/api-types'
 import {
   createUser,
   deleteUser,
+  getUser,
   listUsers,
+  listWidgets,
   setUserProfile,
   setUserRoles,
   updateUser,
 } from '@/generated/client'
+import { PROJECTION_LAG_MS } from '@/lib/paged-cache'
 import { queryKeys } from '@/lib/query-keys'
 import { openTab, projectedList, wait, write } from '@/testing/admin-lists'
 
 import { useUpdateUserProfile } from './profile'
-import { useCreateUser, useDeleteUser, useSetUserRoles, useUpdateUser, useUsers } from './users'
+import {
+  useCreateUser,
+  useDeleteUser,
+  useSetUserRoles,
+  useUpdateUser,
+  useUser,
+  useUsers,
+} from './users'
+import { useWidgets } from './widgets'
 
 vi.mock('@/generated/client', () => ({
   createUser: vi.fn(),
   deleteUser: vi.fn(),
   getUser: vi.fn(),
   listUsers: vi.fn(),
+  listWidgets: vi.fn(),
   resetUserPassword: vi.fn(),
   setUserProfile: vi.fn(),
   setUserRoles: vi.fn(),
@@ -102,6 +114,20 @@ describe('creating an account', () => {
 
     await wait(4 * 60_000)
     expect(page.shown()).toStrictEqual({ names: ['eve', 'bob', 'ada'], total: 3 })
+  })
+
+  it('has the pickers ask again once they can have the account', async () => {
+    const { client, use } = setup([ada])
+    const options = queryKeys.users.optionsInfiniteList({})
+    client.setQueryData(options, { pageParams: [], pages: [] })
+    vi.mocked(createUser).mockResolvedValue(eve)
+
+    const create = use(useCreateUser)
+    await write(() => create.mutateAsync(request))
+    await wait(PROJECTION_LAG_MS - 1)
+    expect(client.getQueryState(options)?.isInvalidated).toBe(false)
+    await wait(1)
+    expect(client.getQueryState(options)?.isInvalidated).toBe(true)
   })
 })
 
@@ -186,9 +212,10 @@ describe('changing an account', () => {
   })
 
   it('updates its detail and leaves the details of other accounts alone', async () => {
-    const { client, use } = setup([bob, ada])
+    const { client, mount, use } = setup([bob, ada])
     client.setQueryData(queryKeys.users.detail(ada.id), ada)
     client.setQueryData(queryKeys.users.detail(bob.id), bob)
+    const detail = mount(() => useUser(ada.id).data)
     const renamed = { ...ada, username: 'ada2' }
     vi.mocked(updateUser).mockResolvedValue(renamed)
 
@@ -197,7 +224,9 @@ describe('changing an account', () => {
       update.mutateAsync({ id: ada.id, request: { email: null, username: 'ada2' } }),
     )
     await wait(4 * 60_000)
-    expect(client.getQueryData(queryKeys.users.detail(ada.id))).toStrictEqual(renamed)
+    expect(detail.result.current).toStrictEqual(renamed)
+    // 正开着的编辑页已经是返回来的样子,不再取一次;下次打开才取。
+    expect(getUser).not.toHaveBeenCalled()
     expect(client.getQueryState(queryKeys.users.detail(ada.id))?.isInvalidated).toBe(true)
     expect(client.getQueryState(queryKeys.users.detail(bob.id))?.isInvalidated).toBe(false)
   })
@@ -234,6 +263,51 @@ describe('deleting an account', () => {
 
     await wait(4 * 60_000)
     expect(page.shown()).toStrictEqual({ names: ['bob', 'ada'], total: 2 })
+  })
+
+  it('leaves the detail page as it is until one has gone, then forgets it', async () => {
+    const { client, mount, use } = setup([ada])
+    vi.mocked(getUser).mockResolvedValue(ada)
+    const detail = mount(() => useUser(ada.id).data)
+    await wait(0)
+    vi.mocked(getUser).mockRejectedValue(new Error('gone'))
+
+    const remove = use(useDeleteUser)
+    await write(() => remove.mutateAsync(ada.id))
+    // 跳回列表之前页面不空一下,也不再去取一次注定 404 的详情。
+    detail.rerender()
+    await wait(0)
+    expect(detail.result.current).toStrictEqual(ada)
+    expect(getUser).toHaveBeenCalledTimes(1)
+
+    // 走了之后不留:浏览器后退回来,不能把删掉的账号从缓存里又放出来。
+    detail.unmount()
+    expect(client.getQueryState(queryKeys.users.detail(ada.id))).toBeUndefined()
+  })
+
+  it('waits for the last part of the page that shows the detail, then stops watching', async () => {
+    const { client, mount, use } = setup([ada])
+    const key = queryKeys.users.detail(ada.id)
+    client.setQueryData(key, ada)
+    // 标题和正文各用一份。
+    const [title, body] = [mount(() => useUser(ada.id).data), mount(() => useUser(ada.id).data)]
+    const remove = use(useDeleteUser)
+    await write(() => remove.mutateAsync(ada.id))
+
+    title.unmount()
+    expect(client.getQueryData(key)).toStrictEqual(ada)
+    body.unmount()
+    expect(client.getQueryState(key)).toBeUndefined()
+    // 不撤的话,每删一个账号就多一个,以后缓存一有变化都要跑一遍。
+    expect(client.getQueryCache().hasListeners()).toBe(false)
+  })
+
+  it('forgets a detail nobody is looking at right away', async () => {
+    const { client, use } = setup([ada])
+    client.setQueryData(queryKeys.users.detail(ada.id), ada)
+    const remove = use(useDeleteUser)
+    await write(() => remove.mutateAsync(ada.id))
+    expect(client.getQueryState(queryKeys.users.detail(ada.id))).toBeUndefined()
   })
 
   it('does not bring the account back on a list that is opened right after', async () => {
@@ -290,6 +364,25 @@ describe('other lists that show accounts', () => {
     await write(() => remove.mutateAsync(ada.id))
     await wait(5000)
     expect(deleted.stale()).toStrictEqual(Object.keys(lists))
+  })
+
+  it('wait for the next visit when nobody is looking at them', async () => {
+    const { mount, use } = setup([ada])
+    const page_info = { mode: 'offset', page: 1, size: 20, total: 0, total_pages: 0 } as const
+    vi.mocked(listWidgets).mockResolvedValue({ items: [], page_info })
+    const list = mount(() => useWidgets({ page: 1 }))
+    await wait(0)
+    list.unmount()
+
+    vi.mocked(updateUser).mockResolvedValue({ ...ada, username: 'ada2' })
+    const update = use(useUpdateUser)
+    await write(() =>
+      update.mutateAsync({ id: ada.id, request: { email: null, username: 'ada2' } }),
+    )
+    expect(listWidgets).toHaveBeenCalledTimes(1)
+    mount(() => useWidgets({ page: 1 }))
+    await wait(0)
+    expect(listWidgets).toHaveBeenCalledTimes(2)
   })
 
   it('do not when nothing they show has changed', async () => {

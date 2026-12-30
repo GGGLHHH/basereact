@@ -132,14 +132,36 @@ export function useUpdateUser() {
   })
 }
 
+/**
+ * 丢掉删掉的账号的详情缓存:留着的话,删除后浏览器后退,详情页的 loader 会从缓存把他又放出来。
+ *
+ * 详情正开着(就是在详情页里删的)就等它离开再丢。当场丢,页面在跳回列表之前会空一下,还会再取一次注定 404 的详情。
+ */
+function forgetUser(queryClient: QueryClient, id: string): void {
+  const cache = queryClient.getQueryCache()
+  const detail = cache.find({ exact: true, queryKey: queryKeys.users.detail(id) })
+  if (detail === undefined) {
+    return
+  }
+  if (detail.getObserversCount() === 0) {
+    cache.remove(detail)
+    return
+  }
+  const stop = cache.subscribe(({ query, type }) => {
+    if (query === detail && type === 'observerRemoved' && detail.getObserversCount() === 0) {
+      stop()
+      cache.remove(detail)
+    }
+  })
+}
+
 export function useDeleteUser() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => deleteUserApi({ path: { id } }),
     onSuccess: (_data, id) => {
       removeFromPages(queryClient, queryKeys.users.lists(), id)
-      // 删掉详情缓存:否则删除后浏览器后退,detail loader 会从缓存重放已删用户(幽灵)。
-      queryClient.removeQueries({ queryKey: queryKeys.users.detail(id) })
+      forgetUser(queryClient, id)
       refetchAfterWrite(queryClient, [...ACCOUNT_LISTS, ...MEMBER_LISTS])
       creatorNamesChanged(queryClient)
     },
