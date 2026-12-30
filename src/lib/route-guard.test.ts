@@ -20,7 +20,11 @@ const mocks = vi.hoisted(() => ({
   getMyPermissions: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   loadRouteChunk: vi.fn<(route: unknown) => Promise<void> | undefined>(),
   matchRoutes: vi.fn<(...args: unknown[]) => unknown>(),
+  openedWithAdminSession: vi.fn<() => boolean>(),
+  state: {} as { resolvedLocation?: { pathname: string } | undefined },
 }))
+
+vi.mock('@/lib/admin-session', () => ({ openedWithAdminSession: mocks.openedWithAdminSession }))
 
 // route-guard 经 @/api/auth 引 myPermissionsQueryOptions,auth.ts 的其余
 // generated 导入也走这个 mock,缺一个命名导出就是 import 期报错——全部补上。
@@ -47,6 +51,7 @@ vi.mock('@/lib/global-router', () => ({
       matchRoutes: mocks.matchRoutes,
       // 路由表:测试里拿 id 本身当路由。
       routesById: new Proxy({}, { get: (_target, id) => id }),
+      state: mocks.state,
     },
   },
 }))
@@ -328,6 +333,8 @@ describe('warmUpAdmin', () => {
   }
 
   beforeEach(() => {
+    mocks.openedWithAdminSession.mockReturnValue(true)
+    mocks.state.resolvedLocation = undefined
     mocks.matchRoutes.mockReturnValue([
       { routeId: '/admin/_shell', staticData: {} },
       { routeId: '/admin/_shell/widgets', staticData: { accessPolicyKeys: ['adminListWidgets'] } },
@@ -374,6 +381,28 @@ describe('warmUpAdmin', () => {
     })
     expect(mocks.getMyPermissions).not.toHaveBeenCalled()
     expect(mocks.loadRouteChunk).not.toHaveBeenCalled()
+  })
+
+  it('does nothing when the page was opened without a session', async () => {
+    mocks.openedWithAdminSession.mockReturnValue(false)
+    mocks.adminGetMe.mockRejectedValue(new ApiErrorClass('unauthorized', { status: 401 }))
+    expect(redirectTarget(await caught(enter(freshClient())))).toBe('/admin/login')
+    await new Promise(resolve => {
+      setTimeout(resolve, 5)
+    })
+    expect(mocks.adminGetMe).toHaveBeenCalledTimes(1)
+    expect(mocks.getMyPermissions).not.toHaveBeenCalled()
+    expect(mocks.loadRouteChunk).not.toHaveBeenCalled()
+  })
+
+  it('gets ahead after a sign-in on that same page', async () => {
+    // 标记说的是整页打开那一刻;后来登录了,它也不会变。
+    mocks.openedWithAdminSession.mockReturnValue(false)
+    mocks.state.resolvedLocation = { pathname: '/admin/login' }
+    mocks.getMyPermissions.mockResolvedValue(allowed)
+    warmUpAdmin(freshClient(), adminWidgets)
+    expect(mocks.getMyPermissions).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(mocks.loadRouteChunk).toHaveBeenCalledTimes(2))
   })
 
   it('does nothing once the permissions are known, however old', async () => {

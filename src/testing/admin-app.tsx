@@ -4,6 +4,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import i18next from 'i18next'
 import { expect, vi } from 'vitest'
 
+import { ADMIN_SESSION_ATTRIBUTE } from '@/lib/admin-session'
 import { requestJson } from '@/lib/api-client'
 import { globalRouter } from '@/lib/global-router'
 import { SessionSync } from '@/lib/session-sync'
@@ -56,6 +57,7 @@ export async function setUpAdmin(backend: Backend): Promise<void> {
   }
   // api-client 记着「会话没了,已经跳过一次」,登录成功才清掉:每个用例都从登录之后开始。
   await requestJson('admin/auth/login', { method: 'POST' })
+  document.documentElement.setAttribute(ADMIN_SESSION_ATTRIBUTE, '')
 }
 
 export function tearDownAdmin(): void {

@@ -11,6 +11,7 @@ import { defineConfig, loadEnv } from 'vite'
 import { openapiCodegen } from 'vite-plugin-openapi-codegen'
 
 import { CLIENT_CHUNK_GROUPS } from './scripts/client-chunks.ts'
+import { localeChunks } from './scripts/locale-chunks.ts'
 import { privateSourcemaps } from './scripts/private-sourcemaps.ts'
 
 // 端口不写死:读仓库根的 .env(没有该文件也行,?? 后的兜底即原来的值)。见 .env.example。
@@ -69,6 +70,7 @@ const config = defineConfig(({ command, mode }) => {
       }),
       viteReact(),
       privateSourcemaps(root),
+      localeChunks(),
     ],
     server: {
       port: Number(env['FRONTEND_DEV_PORT'] ?? 7621),

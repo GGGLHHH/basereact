@@ -9,8 +9,11 @@ import { Toaster } from '@/components/feedback/toaster'
 import { SpringButtonsContext } from '@/components/light-button-upgrade'
 import { ThemeProvider } from '@/components/theme-provider'
 import { migrateStoredLocale } from '@/i18n/config'
+import { ADMIN_SESSION_ATTRIBUTE, openedWithAdminSession } from '@/lib/admin-session'
 import { installErrorReporting } from '@/lib/error-reporting'
 import { SessionSync } from '@/lib/session-sync'
+
+import { ChunkPreloads } from './-chunk-preloads'
 
 // 首屏用不上、但每个页面都可能要的两块,用到时才取。import() 写在这里而不是组件自己的文件里:它会把目标块的
 // 文件名写进所在的块,那些文件在首屏共用块里,跟着改名的话老用户的缓存就白留了(见 scripts/client-chunks.ts)。
@@ -43,9 +46,15 @@ export function RootDocument({ children }: { children: React.ReactNode }) {
     // 界面语言和浏览器语言不一致时(用户自己选的)Chrome 会自动翻译;
     // 翻译会替换文字节点,之后 React 对这些节点的更新全部丢失(分页显示「本页 0 · 共 0 条」
     // 一直停在首帧)。
-    <html lang={i18n.language} translate='no' suppressHydrationWarning>
+    <html
+      {...(openedWithAdminSession() ? { [ADMIN_SESSION_ATTRIBUTE]: '' } : {})}
+      lang={i18n.language}
+      translate='no'
+      suppressHydrationWarning
+    >
       <head>
         <meta name='google' content='notranslate' />
+        <ChunkPreloads />
         <HeadContent />
       </head>
       <body>
