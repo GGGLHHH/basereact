@@ -1,4 +1,4 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
 
 import type { ListWidgetsQuery } from '@/generated/api-types'
 import { listWidgets as listWidgetsApi } from '@/generated/client'
@@ -14,5 +14,10 @@ export function widgetsQueryOptions(request?: ListWidgetsQuery) {
 }
 
 export function useWidgets(request?: ListWidgetsQuery, options?: { enabled?: boolean }) {
-  return useQuery({ ...widgetsQueryOptions(request), enabled: options?.enabled ?? true })
+  return useQuery({
+    ...widgetsQueryOptions(request),
+    enabled: options?.enabled ?? true,
+    // 翻页时保留上一页的行,整张表不闪空、总数不闪成 0。
+    placeholderData: keepPreviousData,
+  })
 }
