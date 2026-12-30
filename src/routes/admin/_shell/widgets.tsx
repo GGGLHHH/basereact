@@ -1,4 +1,3 @@
-import { BlocksIcon } from '@gedatou/cadenza-icons'
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import { createFileRoute } from '@tanstack/react-router'
 
@@ -25,7 +24,7 @@ export const Route = createFileRoute('/admin/_shell/widgets')({
   staticData: {
     titleKey: 'titles.adminWidgets',
     menuTitleKey: 'titles.adminWidgets',
-    icon: BlocksIcon,
+    icon: 'blocks',
     groupKey: 'menuGroups.admin',
     // 准入随 adminListWidgets(租户级 widgets:read + 后台准入):缺权限时菜单不出现、直连进壳内 403。
     accessPolicyKeys: ['adminListWidgets'],

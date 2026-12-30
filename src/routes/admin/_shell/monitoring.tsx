@@ -1,4 +1,3 @@
-import { ActivityIcon } from '@gedatou/cadenza-icons'
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import { createFileRoute } from '@tanstack/react-router'
 
@@ -62,7 +61,7 @@ export const Route = createFileRoute('/admin/_shell/monitoring')({
   staticData: {
     titleKey: 'titles.adminMonitoring',
     menuTitleKey: 'titles.adminMonitoring',
-    icon: ActivityIcon,
+    icon: 'activity',
     groupKey: 'menuGroups.admin',
     order: 4,
     // 页面数据就是这个操作,准入随它(ops:read,系统所有者独占):缺权限时菜单不出现、直连进壳内 403。

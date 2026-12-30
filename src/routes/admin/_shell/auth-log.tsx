@@ -1,4 +1,3 @@
-import { FingerprintIcon } from '@gedatou/cadenza-icons'
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import { createFileRoute } from '@tanstack/react-router'
 
@@ -30,7 +29,7 @@ export const Route = createFileRoute('/admin/_shell/auth-log')({
   staticData: {
     titleKey: 'titles.adminAuthLog',
     menuTitleKey: 'titles.adminAuthLog',
-    icon: FingerprintIcon,
+    icon: 'fingerprint',
     groupKey: 'menuGroups.admin',
     order: 3,
     // 安全审计页,准入随 audit:read(超管与系统所有者才有,与后端 auth-events 端点一致);无元数据会 fail-closed。

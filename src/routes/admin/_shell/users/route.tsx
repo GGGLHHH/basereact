@@ -1,4 +1,3 @@
-import { UsersIcon } from '@gedatou/cadenza-icons'
 import { createFileRoute } from '@tanstack/react-router'
 
 // 平台「账号管理」区(多租户后账号是全局的,只给平台权限 users:admin;本租户的人在「成员」页
@@ -13,7 +12,7 @@ export const Route = createFileRoute('/admin/_shell/users')({
   staticData: {
     titleKey: 'titles.adminUsers',
     menuTitleKey: 'titles.adminUsers',
-    icon: UsersIcon,
+    icon: 'users',
     groupKey: 'menuGroups.admin',
     accessPolicyKeys: ['listUsers'],
   },

@@ -1,4 +1,3 @@
-import { LayersIcon } from '@gedatou/cadenza-icons'
 import { createFileRoute } from '@tanstack/react-router'
 
 // 平台「租户管理」区:/admin/tenants。纯布局(无 component → 默认 <Outlet/>),列表 / 详情
@@ -8,7 +7,7 @@ export const Route = createFileRoute('/admin/_shell/tenants')({
   staticData: {
     titleKey: 'titles.adminTenants',
     menuTitleKey: 'titles.adminTenants',
-    icon: LayersIcon,
+    icon: 'layers',
     groupKey: 'menuGroups.admin',
     accessPolicyKeys: ['listTenants'],
   },

@@ -1,4 +1,3 @@
-import { LayersIcon } from '@gedatou/cadenza-icons'
 import { createFileRoute } from '@tanstack/react-router'
 
 import { NestedLayout } from './-nested-layout'
@@ -11,7 +10,7 @@ export const Route = createFileRoute('/admin/_shell/nested')({
   staticData: {
     titleKey: 'titles.nested',
     menuTitleKey: 'titles.nested',
-    icon: LayersIcon,
+    icon: 'layers',
     isGroup: true,
     // 独立分组名与条目名区分开(否则 section "NESTED" 里又套一个 "Nested")。
     groupKey: 'menuGroups.demo',

@@ -1,4 +1,3 @@
-import { UsersRoundIcon } from '@gedatou/cadenza-icons'
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 
@@ -60,7 +59,7 @@ export const Route = createFileRoute('/admin/_shell/members')({
   staticData: {
     titleKey: 'titles.adminMembers',
     menuTitleKey: 'titles.adminMembers',
-    icon: UsersRoundIcon,
+    icon: 'usersRound',
     groupKey: 'menuGroups.admin',
     accessPolicyKeys: ['listMembers'],
   },

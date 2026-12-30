@@ -1,4 +1,3 @@
-import { BlocksIcon, HouseIcon } from '@gedatou/cadenza-icons'
 import { QueryClient } from '@tanstack/react-query'
 import type { StaticDataRouteOption } from '@tanstack/react-router'
 import { createMemoryHistory, createRouter, isRedirect } from '@tanstack/react-router'
@@ -31,7 +30,7 @@ const routesById = {
   '/admin/_shell': route('/admin'),
   '/admin/_shell/widgets': route('/admin/widgets', {
     groupKey: 'menuGroups.admin',
-    icon: BlocksIcon,
+    icon: 'blocks',
     menuTitleKey: 'titles.adminWidgets',
     order: 2,
     titleKey: 'titles.adminWidgets',
@@ -209,7 +208,7 @@ describe('buildAdminMenu with the real route tree', () => {
       'menuGroups.demo',
     ])
     expect(groups[0]!.entries[0]).toMatchObject({
-      icon: HouseIcon,
+      icon: 'house',
       labelKey: 'titles.adminHome',
       url: '/admin/home',
     })
@@ -281,7 +280,7 @@ describe('buildAdminMenu', () => {
 
   it('keeps icon and translation key on entries', () => {
     const widgets = groups[0]!.entries.find(entry => entry.url === '/admin/widgets')
-    expect(widgets?.icon).toBe(BlocksIcon)
+    expect(widgets?.icon).toBe('blocks')
     expect(widgets?.labelKey).toBe('titles.adminWidgets')
   })
 })

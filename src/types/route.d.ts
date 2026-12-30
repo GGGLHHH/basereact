@@ -1,5 +1,4 @@
-import type { ComponentType } from 'react'
-
+import type { MenuIconName } from '@/components/menu-icons'
 import type { AccessPolicyKey } from '@/generated/access-policies'
 import type route from '@/i18n/locales/en-US/route.json'
 
@@ -29,8 +28,8 @@ declare module '@tanstack/react-router' {
     title?: string
     subtitle?: string
     menuTitle?: string
-    /** 菜单图标:@gedatou/cadenza-icons 的动画图标组件,整行悬停时播放。 */
-    icon?: ComponentType<{ animateOnView?: boolean; className?: string }>
+    /** 菜单图标的名字,组件登记在 components/menu-icons.ts(不直接放组件的原因也在那里);整行悬停时播放。 */
+    icon?: MenuIconName
     groupKey?: RouteGroupKey
     order?: number
     hideInMenu?: boolean

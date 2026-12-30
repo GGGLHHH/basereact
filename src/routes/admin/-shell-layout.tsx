@@ -26,6 +26,7 @@ import { myPermissionsQueryOptions } from '@/api/auth'
 import { AppSidebar } from '@/components/app-sidebar'
 import { PlayOnHover } from '@/components/icon-motion'
 import { FlyoutMenuNode } from '@/components/menu-flyout'
+import { MENU_ICONS } from '@/components/menu-icons'
 import { Spinner } from '@/components/spinner'
 import {
   Breadcrumb,
@@ -131,7 +132,7 @@ function CurrentPageBreadcrumb() {
       <BreadcrumbList>
         {crumbs.map((crumb, index) => {
           const isLast = index === crumbs.length - 1
-          const Icon = crumb.icon
+          const Icon = crumb.icon === undefined ? undefined : MENU_ICONS[crumb.icon]
           const label = (
             <>
               {Icon ? <Icon animateOnView={isLast} className={CRUMB_ICON_CLASS} /> : null}
