@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, renderHook } from '@testing-library/react'
+import { act, render, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { vi } from 'vitest'
 
@@ -65,7 +65,9 @@ export async function write(mutation: () => Promise<unknown>): Promise<void> {
 /** 一个标签页:有自己的查询缓存,取来的数据和线上一样 5 分钟内算新鲜。 */
 export function openTab() {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: 5 * 60_000 } },
+    defaultOptions: {
+      queries: { refetchOnWindowFocus: false, retry: false, staleTime: 5 * 60_000 },
+    },
   })
   function wrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -74,6 +76,7 @@ export function openTab() {
   return {
     client,
     mount,
+    show: (ui: ReactNode) => render(ui, { wrapper }),
     /** 打开一个列表页,看它显示的是什么。 */
     open: async <T extends { username: string }>(useList: () => { data: Page<T> | undefined }) => {
       const { result, unmount } = mount(useList)
