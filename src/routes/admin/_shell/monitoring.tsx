@@ -53,6 +53,8 @@ export const Route = createFileRoute('/admin/_shell/monitoring')({
   // 报告和曲线先发出去,不等(见 lib/route-query.ts)。
   loaderDeps: ({ search }) => ({ range: search.range }),
   loader: ({ context: { queryClient }, deps: { range }, preload }) => {
+    // 图表的代码和页面的一起下,不等页面的到了才发现要它(见 components/lazy-part.tsx)。
+    void Promise.allSettled([import('./-monitoring/trend-plot')])
     startForRoute(queryClient, monitoringQueryOptions, { preload })
     if (range !== '1h') {
       startForRoute(queryClient, monitoringHistoryQueryOptions(range), { preload })
