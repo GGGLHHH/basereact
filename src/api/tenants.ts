@@ -28,6 +28,7 @@ import {
   removeTenantMember as removeTenantMemberApi,
   updateTenant as updateTenantApi,
 } from '@/generated/client'
+import { refetchAfterWrite, removeFromPages } from '@/lib/paged-cache'
 import { queryKeys } from '@/lib/query-keys'
 
 // 平台租户管理(平台级 tenants:admin)。缓存同步同 optimistic-cache-updates:
@@ -44,17 +45,6 @@ function patchTenantMember(queryClient: QueryClient, tenantId: string, member: M
   queryClient.setQueriesData<Page_MemberView>(
     { queryKey: queryKeys.tenants.members(tenantId) },
     old => (old ? { ...old, items: old.items.map(m => (m.id === member.id ? member : m)) } : old),
-  )
-}
-
-function removeTenantMemberFromLists(
-  queryClient: QueryClient,
-  tenantId: string,
-  userId: string,
-): void {
-  queryClient.setQueriesData<Page_MemberView>(
-    { queryKey: queryKeys.tenants.members(tenantId) },
-    old => (old ? { ...old, items: old.items.filter(m => m.id !== userId) } : old),
   )
 }
 
@@ -162,11 +152,9 @@ export function useRemoveTenantMember() {
     mutationFn: ({ tenantId, userId }: { tenantId: string; userId: string }) =>
       removeTenantMemberApi({ path: { id: tenantId, user_id: userId } }),
     onSuccess: (_data, { tenantId, userId }) => {
-      removeTenantMemberFromLists(queryClient, tenantId, userId)
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.tenants.members(tenantId),
-        refetchType: 'none',
-      })
+      const members = queryKeys.tenants.members(tenantId)
+      removeFromPages(queryClient, members, userId)
+      refetchAfterWrite(queryClient, [members])
       markTenantScopedCachesStale(queryClient)
     },
   })

@@ -14,10 +14,11 @@ import {
   removeMember as removeMemberApi,
   setMemberRoles as setMemberRolesApi,
 } from '@/generated/client'
+import { refetchAfterWrite, removeFromPages } from '@/lib/paged-cache'
 import { queryKeys } from '@/lib/query-keys'
 
 // 本租户成员(租户级 members:read / members:admin)。租户来自 token,请求里不带 tenant_id。
-// 缓存同步按 optimistic-cache-updates:改角色 / 移除用服务端返回值就地补丁 + 静默失效;
+// 缓存同步按 optimistic-cache-updates:改角色用服务端返回值就地补丁 + 静默失效;移出的从缓存里拿掉,等搜索投影跟上再重取补位;
 // 加人用**默认** refetch —— 加人弹窗关掉后列表仍挂在页面上,新行排在哪一页只有服务端知道,
 // 静默失效要等下次进页才看得到,不符合「加完就在列表里」的预期。
 
@@ -25,13 +26,6 @@ import { queryKeys } from '@/lib/query-keys'
 function patchMemberInLists(queryClient: QueryClient, member: MemberView): void {
   queryClient.setQueriesData<Page_MemberView>({ queryKey: queryKeys.members.lists() }, old =>
     old ? { ...old, items: old.items.map(m => (m.id === member.id ? member : m)) } : old,
-  )
-}
-
-/** 从所有已缓存成员列表分页里移除某成员。 */
-function removeMemberFromLists(queryClient: QueryClient, userId: string): void {
-  queryClient.setQueriesData<Page_MemberView>({ queryKey: queryKeys.members.lists() }, old =>
-    old ? { ...old, items: old.items.filter(m => m.id !== userId) } : old,
   )
 }
 
@@ -86,9 +80,8 @@ export function useRemoveMember() {
   return useMutation({
     mutationFn: (userId: string) => removeMemberApi({ path: { user_id: userId } }),
     onSuccess: (_data, userId) => {
-      removeMemberFromLists(queryClient, userId)
-      void queryClient.invalidateQueries({ queryKey: queryKeys.members.all, refetchType: 'none' })
-      markPlatformMemberListsStale(queryClient)
+      removeFromPages(queryClient, queryKeys.members.lists(), userId)
+      refetchAfterWrite(queryClient, [queryKeys.members.lists(), queryKeys.tenants.allMembers()])
     },
   })
 }

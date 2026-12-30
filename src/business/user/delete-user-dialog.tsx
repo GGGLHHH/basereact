@@ -10,7 +10,7 @@ interface DeleteUserDialogProps {
   user: Pick<AdminUserView, 'id' | 'username'> | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** 删除成功后回调:列表页留在原地(靠失效刷新),详情页跳回列表。 */
+  /** 删除成功后回调:详情页跳回列表;列表页留在原地,不用给。 */
   onDeleted?: () => void
 }
 

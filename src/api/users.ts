@@ -24,6 +24,7 @@ import {
   updateUser as updateUserApi,
 } from '@/generated/client'
 import { defined } from '@/lib/defined'
+import { refetchAfterWrite, removeFromPages } from '@/lib/paged-cache'
 import { queryKeys } from '@/lib/query-keys'
 import type { BaseInfiniteListOptions } from '@/lib/use-infinite-list'
 import { useInfiniteCursorList } from '@/lib/use-infinite-list'
@@ -43,13 +44,6 @@ export function patchUserInLists(
 ): void {
   queryClient.setQueriesData<Page_AdminUserView>({ queryKey: queryKeys.users.lists() }, old =>
     old ? { ...old, items: old.items.map(u => (u.id === id ? patch(u) : u)) } : old,
-  )
-}
-
-/** 从所有已缓存 users.list 分页里移除某用户(删除乐观反映)。 */
-function removeUserFromLists(queryClient: QueryClient, id: string): void {
-  queryClient.setQueriesData<Page_AdminUserView>({ queryKey: queryKeys.users.lists() }, old =>
-    old ? { ...old, items: old.items.filter(u => u.id !== id) } : old,
   )
 }
 
@@ -106,10 +100,10 @@ export function useDeleteUser() {
   return useMutation({
     mutationFn: (id: string) => deleteUserApi({ path: { id } }),
     onSuccess: (_data, id) => {
-      removeUserFromLists(queryClient, id) // 乐观:列表行即刻消失
+      removeFromPages(queryClient, queryKeys.users.lists(), id)
       // 删掉详情缓存:否则删除后浏览器后退,detail loader 会从缓存重放已删用户(幽灵)。
       queryClient.removeQueries({ queryKey: queryKeys.users.detail(id) })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.users.all, refetchType: 'none' }) // 失活:下次重取
+      refetchAfterWrite(queryClient, [queryKeys.users.lists(), queryKeys.users.options()])
     },
   })
 }

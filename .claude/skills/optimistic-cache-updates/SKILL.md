@@ -44,7 +44,7 @@ Skip the invalidate entirely and the cache silently drifts: server-derived field
 | Operation | Patch | Invalidate `{refetchType:'none'}` |
 |---|---|---|
 | update / set-roles (returns entity) | replace detail + list row | ✓ |
-| delete | remove list row + `removeQueries(detail)` | ✓ |
+| delete | `removeFromPages` (row gone, total − 1) + `removeQueries(detail)` | `refetchAfterWrite` instead: the rows behind it have to move up |
 | create | — (can't place it in the right sorted/paged slot) | ✓ (next-access refetch places it) |
 | mutation on a **source** entity whose fields are denormalized into another list | patch the derived columns in that list + detail | ✓ on that list |
 

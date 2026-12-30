@@ -58,7 +58,7 @@ export function UsersPage() {
   )
   const roleCount = role?.length ?? 0
 
-  // 待删目标即弹窗开合信号;删除成功由列表失效自动刷新(DeleteUserDialog 内 invalidate)。
+  // 待删目标即弹窗开合信号;删掉的行当场消失,后面的行随后补上来(useDeleteUser 负责)。
   const [deleteTarget, setDeleteTarget] = useState<AdminUserView | null>(null)
   // 持平台角色的账号按分级才能管(所有者 / 超管要 platform:superadmins,平台管理员要 platform:roles):其余操作者看不到它们的编辑 / 删除。
   const permissions = useMyPermissions()
