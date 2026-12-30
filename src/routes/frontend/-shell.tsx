@@ -1,10 +1,10 @@
-import { Button } from '@gedatou/cadenza-ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Outlet } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { meSoftQueryOptions, useLogout } from '@/api/auth'
+import { LightButton } from '@/components/light-button'
 import { getErrorMessage } from '@/lib/api-client'
 import { PUBLIC_SITE } from '@/site'
 
@@ -31,7 +31,7 @@ export function FrontendShell() {
               {/* 前台不提供切换组织:跟随当前组织(后台切换或登录时决定)。以后按域名 / 配置确定组织时,
                       后端须校验「域名推出的组织 == token 里的组织」。见 spec §4.8。 */}
               <span className='text-muted-foreground'>{me.username}</span>
-              <Button
+              <LightButton
                 variant='outline'
                 size='sm'
                 disabled={logout.isPending}
@@ -44,7 +44,7 @@ export function FrontendShell() {
                 }
               >
                 {t('frontend.logout')}
-              </Button>
+              </LightButton>
             </>
           ) : (
             <Link to='/frontend/login' className='[&.active]:font-semibold'>

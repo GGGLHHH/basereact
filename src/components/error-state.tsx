@@ -1,8 +1,8 @@
-import { Button, LinkButton } from '@gedatou/cadenza-ui'
 import type { LinkProps } from '@tanstack/react-router'
-import { Link, useRouter } from '@tanstack/react-router'
+import { useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { LightButton, LightLinkButton } from '@/components/light-button'
 import { cn } from '@/lib/utils'
 
 interface ErrorStateProps {
@@ -14,6 +14,7 @@ interface ErrorStateProps {
   title: string
 }
 
+// 根路由和路由器的出错兜底都用它,所以在每个页面的首屏里:按钮用 LightButton,别引会带来动画库、弹层库的组件。
 export function ErrorState({ className, code, description, homeTo = '/', title }: ErrorStateProps) {
   const { t } = useTranslation()
   const router = useRouter()
@@ -23,10 +24,10 @@ export function ErrorState({ className, code, description, homeTo = '/', title }
       <h1 className='text-xl font-semibold'>{title}</h1>
       <p className='text-sm text-muted-foreground'>{description}</p>
       <div className='mt-3 flex gap-2'>
-        <Button variant='outline' onClick={() => router.history.back()}>
+        <LightButton variant='outline' onClick={() => router.history.back()}>
           {t('action.goBack')}
-        </Button>
-        <LinkButton render={<Link to={homeTo} />}>{t('action.home')}</LinkButton>
+        </LightButton>
+        <LightLinkButton to={homeTo}>{t('action.home')}</LightLinkButton>
       </div>
     </div>
   )
