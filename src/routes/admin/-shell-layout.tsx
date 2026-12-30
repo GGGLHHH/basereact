@@ -32,6 +32,7 @@ import { Separator } from '@/components/ui/separator'
 import type { AdminMenuEntry } from '@/lib/route-menu'
 import { findMenuEntry } from '@/lib/route-menu'
 import { ADMIN_SCROLL_ID } from '@/lib/scroll-ids'
+import { useIsSessionChanging } from '@/lib/session-sync'
 import { useAdminMenu } from '@/lib/use-admin-menu'
 import { cn } from '@/lib/utils'
 
@@ -197,10 +198,13 @@ export function AdminShell() {
   const { t } = useTranslation('common')
   const { me } = routeApi.useRouteContext()
   const tenantScopeKey = useTenantScopeKey()
+  const isSessionChanging = useIsSessionChanging()
   // 页面区按「账号 + 组织」区分:别的标签页换了账号但组织没变时,组织 key 不变,只靠它也得重新挂载,
   // 上一个账号打开着的弹窗 / 表单草稿不能留到新账号身上。me 来自守卫(beforeLoad)写进的路由 context:
   // 会话变更后 refreshSession 先 resetQueries 再 router.invalidate(),守卫重跑、取回新账号,context 随之更新。
-  const sessionScopeKey = tenantScopeKey === undefined ? undefined : `${me.id}:${tenantScopeKey}`
+  // 权限先回来也要等守卫判完:这一页在新会话里不一定还能看。
+  const sessionScopeKey =
+    tenantScopeKey === undefined || isSessionChanging ? undefined : `${me.id}:${tenantScopeKey}`
 
   return (
     // 整壳锁在一屏高(h-svh):页面内容在下面的 ScrollArea 里滚,用组件库的滚动条,不出浏览器原生滚动条。
