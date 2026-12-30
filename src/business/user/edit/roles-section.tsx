@@ -82,6 +82,8 @@ function RolesEditor({ user, catalog }: { user: AdminUserView; catalog: RoleView
   return (
     <div className='flex flex-col gap-3'>
       <RoleInfiniteSelect
+        // 目录上面刚取过,是同一份:直接拿来当候选,打开时不再问一遍。
+        options={catalog}
         selectionMode='multiple'
         onValueChange={(_items, ids) => setSelectedIds(ids)}
         value={selectedIds}
