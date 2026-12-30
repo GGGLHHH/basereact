@@ -59,6 +59,7 @@ function tenantMembersChanged(queryClient: QueryClient, tenantId: string, userId
 export function useTenants(request?: ListTenantsQuery) {
   return useQuery({
     placeholderData: keepPreviousData,
+    // 不接 signal:建好组织马上跳去详情,这时刚发出去的重取要让它跑完,返回时直接用。
     queryFn: () => listTenantsApi({ query: request }),
     queryKey: queryKeys.tenants.list(request),
   })
@@ -109,7 +110,8 @@ export function useUpdateTenant() {
 export function useTenantMembers(tenantId: string, request?: ListTenantMembersQuery) {
   return useQuery({
     placeholderData: keepPreviousData,
-    queryFn: () => listTenantMembersApi({ path: { id: tenantId }, query: request }),
+    queryFn: ({ signal }) =>
+      listTenantMembersApi({ path: { id: tenantId }, query: request, signal }),
     queryKey: queryKeys.tenants.memberList(tenantId, request),
   })
 }

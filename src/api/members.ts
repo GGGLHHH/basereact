@@ -29,7 +29,7 @@ export function useMembers(request?: ListMembersQuery) {
     // resetQueries 清成无数据(lib/session-sync.ts),后台壳又按组织 id 重新挂载页面(-shell-layout.tsx),
     // 新的 observer 没有「上一页」可留,旧组织的行不会被当成占位显示出来。
     placeholderData: keepPreviousData,
-    queryFn: () => listMembersApi({ query: request }),
+    queryFn: ({ signal }) => listMembersApi({ query: request, signal }),
     queryKey: queryKeys.members.list(request),
   })
 }

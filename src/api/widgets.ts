@@ -7,7 +7,7 @@ import { queryKeys } from '@/lib/query-keys'
 export function useWidgets(request?: ListWidgetsQuery, options?: { enabled?: boolean }) {
   return useQuery({
     enabled: options?.enabled ?? true,
-    queryFn: () => listWidgetsApi({ query: request }),
+    queryFn: ({ signal }) => listWidgetsApi({ query: request, signal }),
     queryKey: queryKeys.widgets.list(request),
   })
 }

@@ -41,6 +41,8 @@ baserust 全家桶的前端**脚手架**:提供可复用的范式(不是业务�
   前台、后台**各一个会话**(后端各一对 cookie):api-client 按所在页面给每个请求带 `x-auth-surface`(`src/lib/surface.ts`),后台页面调前台接口也用后台会话;
   会话变更的广播(`broadcastSessionChanged(reason, surface)`)只让同一边的标签页跟着刷新。
   EventSource 走不了它,断线要自己探会话再重连,照 `-auth-log/use-live.ts`。
+  列表、搜索的 `queryFn` 把 `signal` 传给接口:换了条件、离开了页面,旧请求就停掉。守卫和 loader 会等的(me、权限、详情)不传 ——
+  订阅它的组件一卸载就取消,等着的那边会落到错误页。
 - **会话结束**(登出、改密码、注销):走 `src/api/auth.ts` 里现成的 hook。顺序必须是先导航再清缓存(`leaveEndedSession`),反过来会打出一串 401。
 - **准入**:菜单、守卫、按钮都按后端 operation 名判断(路由 `staticData.accessPolicyKeys`、`usePolicyGranted`),不按角色名。真正的拦截在后端。
 - **多语言**:文案全部走 i18next,`en-US` 是基准(key 类型从它推导),两种语言的 key 必须一致(`src/i18n/locales.test.ts`)。

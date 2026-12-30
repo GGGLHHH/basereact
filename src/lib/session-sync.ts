@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
+import { noop, QueryObserver } from '@tanstack/react-query'
 import type { LinkProps } from '@tanstack/react-router'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
@@ -104,6 +105,26 @@ function onSessionChanged(
 }
 
 /**
+ * 屏幕上正在用的查询,替页面先占住,返回放手的函数。
+ *
+ * 换了会话,后台壳要等新的权限回来才把页面重新挂上(见 -shell-layout.tsx 的 key),中间页面是卸掉的。它的列表这时
+ * 已经按新会话发出去了,没人订阅就会被中止(列表都接了 signal),挂回来又得从头取一遍。
+ */
+function holdQueriesOnScreen(queryClient: QueryClient): () => void {
+  const releases = queryClient
+    .getQueryCache()
+    .findAll({ type: 'active' })
+    .map(({ options, queryKey }) =>
+      new QueryObserver(queryClient, { ...options, enabled: false, queryKey }).subscribe(noop),
+    )
+  return () => {
+    for (const release of releases) {
+      release()
+    }
+  }
+}
+
+/**
  * 会话仍在、但换了身份(切换组织 / 别处登录):让当前页面按新会话重新取数。
  *
  * 用 resetQueries 而不是 clear():clear() 把查询从缓存里删掉,已挂载的 useQuery 仍绑在被删的
@@ -118,8 +139,13 @@ export async function refreshSession(
   queryClient: QueryClient,
   router: { invalidate: () => Promise<unknown> },
 ): Promise<void> {
-  await queryClient.resetQueries()
-  await router.invalidate()
+  const release = holdQueriesOnScreen(queryClient)
+  try {
+    await queryClient.resetQueries()
+    await router.invalidate()
+  } finally {
+    release()
+  }
 }
 
 /** 会话结束后能去的页面,都是匿名可达的(公开站的两个见 src/site.ts)。 */

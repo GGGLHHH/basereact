@@ -23,8 +23,8 @@ export function useInfiniteRoleOptions(options: BaseInfiniteListOptions = {}) {
   return useInfiniteCursorList<RoleView>({
     ...options,
     queryKey: queryKeys.roles.optionsInfiniteList(),
-    queryFn: ({ limit, cursor }) =>
-      listRolesApi({ query: { cursor: cursor ?? '', size: limit } }).then(res => ({
+    queryFn: ({ limit, cursor, signal }) =>
+      listRolesApi({ query: { cursor: cursor ?? '', size: limit }, signal }).then(res => ({
         items: res.items,
         nextCursor:
           res.page_info.mode === 'cursor' ? (res.page_info.next_cursor ?? undefined) : undefined,

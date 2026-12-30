@@ -11,7 +11,7 @@ import { queryKeys } from '@/lib/query-keys'
 export function useAuthEventsStats() {
   return useQuery({
     queryKey: queryKeys.authEvents.stats(),
-    queryFn: () => statsAuthEvents({}),
+    queryFn: ({ signal }) => statsAuthEvents({ signal }),
     refetchOnMount: 'always',
   })
 }
@@ -23,7 +23,7 @@ export function useAuthEventsStats() {
 export function useAuthEventsList(size = 80) {
   return useQuery({
     queryKey: queryKeys.authEvents.recent(size),
-    queryFn: () => listAuthEvents({ query: { cursor: '', size } }),
+    queryFn: ({ signal }) => listAuthEvents({ query: { cursor: '', size }, signal }),
     placeholderData: keepPreviousData,
     refetchOnMount: 'always',
   })
@@ -43,7 +43,7 @@ export function useAuthEventsPage(f: {
   const outcome = f.outcome === 'all' ? undefined : f.outcome
   return useQuery({
     queryKey: queryKeys.authEvents.list({ outcome, page: f.page, q, size: f.size }),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       listAuthEvents({
         query: {
           page: f.page,
@@ -52,6 +52,7 @@ export function useAuthEventsPage(f: {
           ...(q !== undefined ? { q } : {}),
           ...(outcome !== undefined ? { outcome } : {}),
         },
+        signal,
       }),
     placeholderData: keepPreviousData,
   })

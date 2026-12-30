@@ -19,6 +19,8 @@ interface InfiniteCursorPage<TItem> {
 interface InfiniteCursorPaginationParams {
   cursor?: string
   limit: number
+  /** Aborts when nobody waits for the page any more. Pass it on to the request. */
+  signal: AbortSignal
 }
 
 /**
@@ -39,7 +41,7 @@ export interface UseInfiniteCursorListOptions<
 > extends BaseInfiniteListOptions {
   /** The query key must include meaningful `baseParams` differences. */
   queryKey: QueryKey
-  /** Single-page fetcher. The hook merges `limit`, `cursor`, and `baseParams`. */
+  /** Single-page fetcher. The hook merges `limit`, `cursor`, `signal`, and `baseParams`. */
   queryFn: (
     params: TExtraParams & InfiniteCursorPaginationParams,
   ) => Promise<InfiniteCursorPage<TItem>>
@@ -89,11 +91,12 @@ export function useInfiniteCursorList<TItem, TExtraParams extends object = objec
     ...defined({ enabled, gcTime, staleTime }),
     queryKey,
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       queryFn({
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 没传 baseParams 时 TExtraParams 是缺省的 object
         ...((baseParams ?? {}) as TExtraParams),
         limit: pageSize,
+        signal,
         ...(pageParam !== undefined && pageParam !== '' ? { cursor: pageParam } : {}),
       }),
     getNextPageParam: lastPage => lastPage.nextCursor ?? undefined,

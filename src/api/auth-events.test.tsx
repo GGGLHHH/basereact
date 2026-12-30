@@ -28,7 +28,10 @@ describe('the snapshots behind the live events', () => {
     openTab().mount(() => useAuthEventsList(80))
     await wait(0)
     // 不给 cursor 就是数字分页:后端取完 80 条,还要把全表数一遍。
-    expect(listAuthEvents).toHaveBeenCalledExactlyOnceWith({ query: { cursor: '', size: 80 } })
+    expect(listAuthEvents).toHaveBeenCalledExactlyOnceWith({
+      query: { cursor: '', size: 80 },
+      signal: expect.any(AbortSignal) as AbortSignal,
+    })
   })
 
   it('takes new ones every time the page is opened', async () => {

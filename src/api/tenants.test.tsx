@@ -4,10 +4,13 @@ import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useMyTenants } from '@/api/auth'
-import type { MemberView, MyTenantView, TenantView } from '@/generated/api-types'
+import type { MemberView, MyTenantView, Page_TenantView, TenantView } from '@/generated/api-types'
 import {
+  createTenant,
+  getTenant,
   listMyTenants,
   listTenantMembers,
+  listTenants,
   putTenantMember,
   removeTenantMember,
   updateTenant,
@@ -17,9 +20,12 @@ import { openTab, projectedList, wait, write } from '@/testing/admin-lists'
 
 import {
   findTenantMember,
+  useCreateTenant,
   usePutTenantMember,
   useRemoveTenantMember,
+  useTenant,
   useTenantMembers,
+  useTenants,
   useUpdateTenant,
 } from './tenants'
 
@@ -70,6 +76,137 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+function org(number: number, name: string): TenantView {
+  return {
+    created_at: `2026-01-0${number}T00:00:00Z`,
+    id: `01a20000-0000-7000-8000-00000000000${number}`,
+    name,
+    slug: name,
+    status: 'active',
+    updated_at: `2026-01-0${number}T00:00:00Z`,
+  }
+}
+
+function orgs(...items: TenantView[]): Page_TenantView {
+  const page_info = {
+    mode: 'offset',
+    page: 1,
+    size: 20,
+    total: items.length,
+    total_pages: 1,
+  } as const
+  return { items, page_info }
+}
+
+describe('creating an organization', () => {
+  it('has it ready in the list one comes back to', async () => {
+    const { mount, use } = setup([])
+    const answers: ((page: Page_TenantView) => void)[] = []
+    vi.mocked(listTenants).mockImplementation(
+      () =>
+        new Promise(resolve => {
+          answers.push(resolve)
+        }),
+    )
+    const list = mount(() => useTenants({ page: 1, size: 20 }))
+    answers[0]?.(orgs(org(1, 'acme')))
+    await wait(0)
+    vi.mocked(createTenant).mockResolvedValue(org(2, 'labs'))
+
+    const create = use(useCreateTenant)
+    await write(() => create.mutateAsync({ name: 'labs', slug: 'labs' }))
+    // 建好就跳去详情:列表离开了屏幕,刚发出去的重取照样跑完。
+    list.unmount()
+    answers[1]?.(orgs(org(1, 'acme'), org(2, 'labs')))
+    await wait(0)
+
+    const again = mount(() => useTenants({ page: 1, size: 20 }))
+    expect(again.result.current.data?.items.map(({ name }) => name)).toStrictEqual(['acme', 'labs'])
+    expect(answers).toHaveLength(2)
+  })
+
+  it('opens its detail without asking for it, and leaves other lists alone', async () => {
+    const { mount, use } = setup([])
+    vi.mocked(listMyTenants).mockResolvedValue([])
+    mount(() => useMyTenants())
+    await wait(0)
+    const labs = org(2, 'labs')
+    vi.mocked(createTenant).mockResolvedValue(labs)
+
+    const create = use(useCreateTenant)
+    await write(() => create.mutateAsync({ name: 'labs', slug: 'labs' }))
+    expect(mount(() => useTenant(labs.id)).result.current.data).toStrictEqual(labs)
+    expect(getTenant).not.toHaveBeenCalled()
+    // 新建的组织还没有成员,也不包括建它的人。
+    expect(listMyTenants).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('changing an organization', () => {
+  const [acme, labs] = [org(1, 'acme'), org(2, 'labs')]
+  const FIRST = { page: 1, size: 20 }
+  const LONGER = { page: 1, size: 50 }
+
+  it.each<[string, Partial<TenantView>]>([
+    ['the new name', { name: 'Acme 2' }],
+    ['that it is suspended', { status: 'suspended' }],
+    ['that it is active again', { status: 'active' }],
+  ])('shows %s at once wherever it is listed, and in its detail', async (_name, change) => {
+    const { client, mount, use } = setup([])
+    const before: TenantView = {
+      ...acme,
+      status: change.status === 'active' ? 'suspended' : 'active',
+    }
+    vi.mocked(listTenants).mockResolvedValue(orgs(labs, before))
+    vi.mocked(getTenant).mockResolvedValue(before)
+    const list = mount(() => useTenants(FIRST))
+    const detail = mount(() => useTenant(acme.id))
+    await wait(0)
+    client.setQueryData(queryKeys.tenants.list(LONGER), orgs(before))
+    const after = { ...before, ...change }
+    vi.mocked(updateTenant).mockResolvedValue(after)
+
+    const update = use(useUpdateTenant)
+    const { name, status } = after
+    await write(() => update.mutateAsync({ id: acme.id, request: { name, status } }))
+    expect(list.result.current.data?.items).toStrictEqual([labs, after])
+    expect(client.getQueryData(queryKeys.tenants.list(LONGER))).toStrictEqual(orgs(after))
+    expect(detail.result.current.data).toStrictEqual(after)
+    // 正在看的不为此再取一次。
+    expect(listTenants).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(listTenants).mock.calls[0]?.[0]).toStrictEqual({ query: FIRST })
+    expect(getTenant).toHaveBeenCalledTimes(1)
+
+    // 列表下次打开取一次校正。
+    list.unmount()
+    mount(() => useTenants(FIRST))
+    await wait(0)
+    expect(listTenants).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves a list that has nothing to show yet to its request', async () => {
+    const { mount, use } = setup([])
+    let answer: (page: Page_TenantView) => void = () => {}
+    vi.mocked(listTenants).mockReturnValue(
+      new Promise(resolve => {
+        answer = resolve
+      }),
+    )
+    const list = mount(() => useTenants(FIRST))
+    vi.mocked(updateTenant).mockResolvedValue({ ...acme, name: 'Acme 2' })
+
+    const update = use(useUpdateTenant)
+    const request = { name: 'Acme 2', status: 'active' } as const
+    await write(() => update.mutateAsync({ id: acme.id, request }))
+    answer(orgs(labs, { ...acme, name: 'Acme 2' }))
+    await wait(0)
+    expect(list.result.current.data?.items.map(({ name }) => name)).toStrictEqual([
+      'labs',
+      'Acme 2',
+    ])
+  })
+})
+
 describe('looking up whether an account is a member', () => {
   /** 名字里带 li 的一百来个人,新的在前;要找的 li 是最早的那个。 */
   const li = member(1, 'li')
@@ -83,6 +220,11 @@ describe('looking up whether an account is a member', () => {
   it('tells a member, by id, from others with a similar name', async () => {
     setup([...others(99), li])
     await expect(findTenantMember('t1', li)).resolves.toStrictEqual(li)
+    // 只为认出一个人:不用后端数总数(整表扫一遍)。
+    expect(listTenantMembers).toHaveBeenCalledWith({
+      path: { id: 't1' },
+      query: { page: 1, q: 'li', size: 100, with_total: false },
+    })
   })
 
   it('says no when the search shows everyone it found and the account is not there', async () => {
@@ -147,6 +289,18 @@ describe('saving the roles of an account in an organization', () => {
 
     await wait(4 * 60_000)
     expect(page.shown()).toStrictEqual({ names: ['eve', 'ada'], total: 2 })
+  })
+
+  it('puts a new member first when the list is sorted by the time of joining', async () => {
+    const { open, use } = setup([eve])
+    const page = await open(() => useTenantMembers('t1', { ...FIRST_PAGE, sort_by: 'added_at' }))
+    vi.mocked(putTenantMember).mockResolvedValue(ada)
+
+    const put = use(usePutTenantMember)
+    await write(() =>
+      put.mutateAsync({ isNew: true, roles: ['user'], tenantId: 't1', userId: ada.id }),
+    )
+    expect(page.shown()).toStrictEqual({ names: ['ada', 'eve'], total: 2 })
   })
 
   it('counts nobody twice who was a member already, on a page not open', async () => {

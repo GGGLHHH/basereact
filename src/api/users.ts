@@ -74,7 +74,7 @@ export function useUsers(request?: ListUsersQuery, options?: { enabled?: boolean
     enabled: options?.enabled ?? true,
     // 翻页/改页长时保留上一页行,避免整表闪空 + loading 覆盖层(新 key 时 isPlaceholderData 而非 isPending)。
     placeholderData: keepPreviousData,
-    queryFn: () => listUsersApi({ query: request }),
+    queryFn: ({ signal }) => listUsersApi({ query: request, signal }),
     queryKey: queryKeys.users.list(request),
   })
 }
@@ -172,13 +172,14 @@ export function useInfiniteUserOptions(options: UseInfiniteUserOptionsOptions = 
   return useInfiniteCursorList<AdminUserView, { username?: string | undefined }>({
     ...rest,
     queryKey: queryKeys.users.optionsInfiniteList({ username }),
-    queryFn: ({ limit, cursor, username: usernameParam }) =>
+    queryFn: ({ limit, cursor, signal, username: usernameParam }) =>
       listUsersApi({
         query: {
           size: limit,
           cursor: cursor ?? '',
           ...defined({ username: usernameParam }),
         },
+        signal,
       }).then(res => ({
         items: res.items,
         nextCursor:

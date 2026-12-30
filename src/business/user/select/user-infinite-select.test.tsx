@@ -151,7 +151,10 @@ describe('userInfiniteSelect', () => {
 
     expect(listUsersMock).toHaveBeenCalledTimes(1)
     // First keyset page: empty cursor seeds it (backend maps '' to after=None).
-    expect(listUsersMock).toHaveBeenCalledWith({ query: { size: 20, cursor: '' } })
+    expect(listUsersMock).toHaveBeenCalledWith({
+      query: { size: 20, cursor: '' },
+      signal: expect.any(AbortSignal) as AbortSignal,
+    })
     expect(await screen.findByText('User 0')).toBeTruthy()
   })
 
@@ -222,6 +225,7 @@ describe('userInfiniteSelect', () => {
 
     expect(listUsersMock).toHaveBeenLastCalledWith({
       query: { size: 20, cursor: '', username: 'ali' },
+      signal: expect.any(AbortSignal) as AbortSignal,
     })
   })
 })
