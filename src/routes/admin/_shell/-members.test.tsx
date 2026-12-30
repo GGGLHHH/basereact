@@ -140,6 +140,14 @@ describe('membersPage', () => {
     await waitFor(() => expect(h.remove).toHaveBeenCalledWith('u1'))
   })
 
+  it('opens a form dialog on the click itself, whether or not the code of the form is here', () => {
+    h.granted = new Set(['listMembers', 'addMember', 'setMemberRoles', 'removeMember'])
+    render(<MembersPage />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Add member/ }))
+    expect(screen.getByRole('dialog', { name: 'Add member' })).toBeTruthy()
+  })
+
   it('edits roles through the roles dialog', async () => {
     h.granted = new Set(['listMembers', 'addMember', 'setMemberRoles', 'removeMember'])
     render(<MembersPage />)

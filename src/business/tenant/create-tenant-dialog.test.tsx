@@ -41,10 +41,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+async function renderDialog(onOpenChange: (open: boolean) => void = () => {}) {
+  render(<CreateTenantDialog open onOpenChange={onOpenChange} />)
+  // 弹窗先开,表单在单独的文件里、后一步到(见 components/lazy-part.tsx)。
+  await screen.findByLabelText(/Name/)
+}
+
 describe('createTenantDialog', () => {
   it('creates a tenant with a trimmed name and slug', async () => {
     const onOpenChange = vi.fn<(open: boolean) => void>()
-    render(<CreateTenantDialog open onOpenChange={onOpenChange} />)
+    await renderDialog(onOpenChange)
 
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: '  Acme Corp ' } })
     fireEvent.change(screen.getByLabelText(/Slug/), { target: { value: 'acme' } })
@@ -57,7 +63,7 @@ describe('createTenantDialog', () => {
   })
 
   it('rejects a slug the backend would refuse', async () => {
-    render(<CreateTenantDialog open onOpenChange={() => {}} />)
+    await renderDialog()
 
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Acme' } })
     fireEvent.change(screen.getByLabelText(/Slug/), { target: { value: 'Acme Corp' } })
@@ -68,7 +74,7 @@ describe('createTenantDialog', () => {
   })
 
   it.each(['   ', 'x'.repeat(101)])('rejects a blank or overlong name: %j', async name => {
-    render(<CreateTenantDialog open onOpenChange={() => {}} />)
+    await renderDialog()
 
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: name } })
     fireEvent.change(screen.getByLabelText(/Slug/), { target: { value: 'acme' } })
@@ -82,7 +88,7 @@ describe('createTenantDialog', () => {
     h.mutateAsync.mockRejectedValue(
       new ApiErrorClass('Conflict', { code: 'conflict', status: 409 }),
     )
-    render(<CreateTenantDialog open onOpenChange={() => {}} />)
+    await renderDialog()
 
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Acme' } })
     fireEvent.change(screen.getByLabelText(/Slug/), { target: { value: 'acme' } })
