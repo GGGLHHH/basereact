@@ -64,7 +64,7 @@ Another tab may switch the organization while a write is under way. The key of t
 | Operation | Patch | Then |
 |---|---|---|
 | update / set-roles (returns entity) | `patchRow` + detail | invalidate, see the table above |
-| delete | `removeFromPages` (row gone, total − 1) + `removeQueries(detail)` | `refetchAfterWrite`: the rows behind it have to move up |
+| delete | `removeFromPages` (row gone, total − 1); drop the detail, but not while its page is open (`forgetUser` in `src/api/users.ts`) | `refetchAfterWrite`: the rows behind it have to move up |
 | create / add | `addToPages` (total + 1, and the row where its age puts it) | `refetchAfterWrite` |
 | add or change | `patchRow`; `addToPages` when it returns false **and** the caller knows the row is new (it may just be on a page that is not cached) | `refetchAfterWrite` |
 | mutation on a **source** entity whose fields are denormalized into another list | patch the derived columns in that list + detail | same, on that list |
@@ -74,6 +74,8 @@ A total that stays put after a delete is not cosmetic: `PagedDataTable` reads "n
 ## Cover derived views
 
 A field shown in a list/detail but **owned by another entity** (a profile's `display_name`/`avatar_url` denormalized into the user row) goes stale when you edit the source. The **source mutation** must patch **and** invalidate the dependent list/detail — not just its own cache. This is the most-missed case: the mutation looks unrelated to the list.
+
+The same goes for one entity cached under **two keys**: your own profile is `profile.me()` for the sidebar and `profile.detail(id)` for the account editor. Write both, or the editor starts from the old values and its next save (a full replace) puts them back.
 
 ## When NOT to use this
 
@@ -87,3 +89,4 @@ A field shown in a list/detail but **owned by another entity** (a profile's `dis
 - Marking a projected list stale right away, even with `refetchType: 'none'` → the next page that mounts it asks too early.
 - Taking a row out of the pages by hand and leaving `total` alone.
 - Forgetting denormalized columns in **other** lists.
+- Removing a detail that is still on screen → its page goes blank and asks once more for something that is gone.
