@@ -2,7 +2,7 @@ import { Button, DialogClose, DialogFooter, DialogHeader, DialogTitle } from '@g
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 
 import { useCreateTenant } from '@/api/tenants'
 import { FormDialog } from '@/components/feedback/form-dialog'
@@ -46,11 +46,13 @@ function CreateTenantForm({ onCreated }: { onCreated: (tenant: TenantView) => vo
   const schema = useMemo(
     () =>
       z.object({
-        name: z.string().refine(value => {
-          const length = value.trim().length
-          return length > 0 && length <= 100
-        }, t('tenants.create.nameInvalid')),
-        slug: z.string().regex(SLUG_PATTERN, t('tenants.create.slugInvalid')),
+        name: z.string().check(
+          z.refine(value => {
+            const length = value.trim().length
+            return length > 0 && length <= 100
+          }, t('tenants.create.nameInvalid')),
+        ),
+        slug: z.string().check(z.regex(SLUG_PATTERN, t('tenants.create.slugInvalid'))),
       }),
     [t],
   )

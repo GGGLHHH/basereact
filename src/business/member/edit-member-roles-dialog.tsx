@@ -3,7 +3,7 @@ import { Button, DialogClose, DialogFooter, DialogHeader, DialogTitle } from '@g
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 
 import { FormDialog } from '@/components/feedback/form-dialog'
 import { formProps, useAppForm } from '@/components/form'

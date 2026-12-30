@@ -1,7 +1,7 @@
 import { use, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 
 import { useChangePassword } from '@/api/auth'
 import { DirtyFormsContext } from '@/components/feedback/dirty-forms'
@@ -29,14 +29,18 @@ export function PasswordCard() {
     () =>
       z
         .object({
-          current: z.string().min(1, t('profile.password.currentRequired')),
-          next: z.string().min(SHORTEST, t('profile.password.tooShort', { min: SHORTEST })),
+          current: z.string().check(z.minLength(1, t('profile.password.currentRequired'))),
+          next: z
+            .string()
+            .check(z.minLength(SHORTEST, t('profile.password.tooShort', { min: SHORTEST }))),
           repeated: z.string(),
         })
-        .refine(({ next, repeated }) => next === repeated, {
-          message: t('profile.password.mismatch'),
-          path: ['repeated'],
-        }),
+        .check(
+          z.refine(({ next, repeated }) => next === repeated, {
+            error: t('profile.password.mismatch'),
+            path: ['repeated'],
+          }),
+        ),
     [t],
   )
 

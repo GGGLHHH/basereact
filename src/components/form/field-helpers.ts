@@ -3,6 +3,18 @@ import { fieldErrorId, fieldHasError } from '@gedatou/cadenza-form'
 import type { ReactNode } from 'react'
 import { useId } from 'react'
 
+export interface BaseAppFieldProps {
+  controlClassName?: string
+  errorClassName?: string
+  fieldClassName?: string
+  label?: ReactNode
+  labelEnd?: ReactNode
+  labelRowClassName?: string
+  labelClassName?: string | undefined
+  /** 星号和 aria-required;不传给原生控件,校验由表单的 schema 做。 */
+  required?: boolean
+}
+
 export interface FormSelectFieldOption {
   disabled?: boolean
   label: ReactNode

@@ -3,7 +3,7 @@ import { Button, DialogClose, DialogFooter, DialogHeader, DialogTitle } from '@g
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 
 import { useAddMember } from '@/api/members'
 import { FormDialog } from '@/components/feedback/form-dialog'
@@ -49,7 +49,9 @@ function AddMemberForm({ onAdded }: { onAdded: () => void }) {
         // refine 判 trim 后非空(提交走 trim,校验同口径);不用 .trim() transform,见 user-create-page。
         username: z
           .string()
-          .refine(value => value.trim().length > 0, t('members.addDialog.usernameRequired')),
+          .check(
+            z.refine(value => value.trim().length > 0, t('members.addDialog.usernameRequired')),
+          ),
       }),
     [t],
   )

@@ -2,7 +2,8 @@ import { createFormHook } from '@gedatou/cadenza-form'
 
 // 字段组件住 ./fields:它们和这里导出的 hook/纯函数放同一个文件时,整组非组件导出
 // 都会拦住 Fast Refresh(react/only-export-components)。两边共用的放 ./field-helpers。
-import { PasswordField, SelectField, SubmitButton, TextField } from './fields'
+import { PasswordField, SubmitButton, TextField } from './fields'
+import { SelectField } from './select-field'
 
 // 已知缺口(库侧):cadenza 的提交管线链尾是 `void Promise…then().finally()`,没有
 // `.catch()`,所以 onSubmit 抛出的东西会逃逸成无处理的 promise rejection。本地原实现

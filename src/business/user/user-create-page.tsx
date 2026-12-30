@@ -4,7 +4,7 @@ import { useNavigate, useRouter } from '@tanstack/react-router'
 import { use, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 
 import { useCreateUser } from '@/api/users'
 import { RoleInfiniteSelect } from '@/business/role/select/role-infinite-select'
@@ -33,12 +33,14 @@ export function UserCreatePage() {
     () =>
       z.object({
         email: z.string(),
-        password: z.string().min(3, t('users.validation.passwordMin')),
+        password: z.string().check(z.minLength(3, t('users.validation.passwordMin'))),
         // refine 判 trim 后非空:纯空格也拦(提交走 trim,校验同口径)。不用 .trim()
         // transform——那会改写字段值,和 TanStack Form 的 onChange 校验相互干扰。
         username: z
           .string()
-          .refine(value => value.trim().length > 0, t('users.validation.usernameRequired')),
+          .check(
+            z.refine(value => value.trim().length > 0, t('users.validation.usernameRequired')),
+          ),
       }),
     [t],
   )

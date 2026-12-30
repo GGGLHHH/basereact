@@ -3,7 +3,7 @@ import { Button, Card, CardAction, CardContent, CardHeader, CardTitle } from '@g
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 
 import {
   FIRST_MEMBERS_PAGE,
@@ -119,10 +119,12 @@ function RenameTenantForm({ tenant }: { tenant: TenantView }) {
   const schema = useMemo(
     () =>
       z.object({
-        name: z.string().refine(value => {
-          const length = value.trim().length
-          return length > 0 && length <= 100
-        }, t('tenants.create.nameInvalid')),
+        name: z.string().check(
+          z.refine(value => {
+            const length = value.trim().length
+            return length > 0 && length <= 100
+          }, t('tenants.create.nameInvalid')),
+        ),
       }),
     [t],
   )

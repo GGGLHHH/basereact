@@ -67,6 +67,17 @@ describe('createTenantDialog', () => {
     expect(h.mutateAsync).not.toHaveBeenCalled()
   })
 
+  it.each(['   ', 'x'.repeat(101)])('rejects a blank or overlong name: %j', async name => {
+    render(<CreateTenantDialog open onOpenChange={() => {}} />)
+
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: name } })
+    fireEvent.change(screen.getByLabelText(/Slug/), { target: { value: 'acme' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
+
+    expect(await screen.findByText('Name must be 1–100 characters')).toBeTruthy()
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+  })
+
   it('shows a taken slug next to the slug field (409)', async () => {
     h.mutateAsync.mockRejectedValue(
       new ApiErrorClass('Conflict', { code: 'conflict', status: 409 }),

@@ -90,6 +90,16 @@ describe('loginForm', () => {
     expect(h.navigate).not.toHaveBeenCalled()
   })
 
+  it('names both empty fields and sends nothing', async () => {
+    render(<LoginForm />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Login' }))
+
+    expect(await screen.findByText('Email or username is required')).toBeTruthy()
+    expect(screen.getByText('Password is required')).toBeTruthy()
+    expect(h.adminLogin).not.toHaveBeenCalled()
+  })
+
   it('goes to the admin home after a successful admin login', async () => {
     h.adminLogin.mockResolvedValue({
       email_verified: false,

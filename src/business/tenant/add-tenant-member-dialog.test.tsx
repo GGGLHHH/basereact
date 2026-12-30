@@ -117,6 +117,13 @@ describe('AddTenantMemberDialog', () => {
     expect(checked('Administrator')).toBe(true)
   })
 
+  it('asks for an account before saving', async () => {
+    open()
+    fireEvent.click(save())
+    expect(await screen.findByText('Pick an account')).toBeTruthy()
+    expect(h.put).not.toHaveBeenCalled()
+  })
+
   it('warns that saving replaces the roles only when they could not be checked', async () => {
     h.find.mockRejectedValue(new Error('search is off'))
     open()
