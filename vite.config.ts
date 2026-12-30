@@ -10,6 +10,7 @@ import { nitro } from 'nitro/vite'
 import { defineConfig, loadEnv } from 'vite'
 import { openapiCodegen } from 'vite-plugin-openapi-codegen'
 
+import { CLIENT_CHUNK_GROUPS } from './scripts/client-chunks.ts'
 import { privateSourcemaps } from './scripts/private-sourcemaps.ts'
 
 // 端口不写死:读仓库根的 .env(没有该文件也行,?? 后的兜底即原来的值)。见 .env.example。
@@ -22,6 +23,13 @@ const config = defineConfig(({ command, mode }) => {
 
   return {
     resolve: { tsconfigPaths: true },
+    environments: {
+      client: {
+        build: {
+          rolldownOptions: { output: { codeSplitting: { groups: CLIENT_CHUNK_GROUPS } } },
+        },
+      },
+    },
     // oxlint-disable-next-line typescript/no-unsafe-assignment -- code-inspector-plugin 的返回类型是 any
     plugins: [
       // 关 consolePiping(服务端 console → 浏览器):Vite 8 的 server.forwardConsole 在 agent
