@@ -8,11 +8,15 @@ import { probeHeaders } from '@/lib/route-query'
 
 /** 页面轮询间隔。后端每 15 秒存一个实时点,KPI / 表格是现算的,5 秒刷新足够"实时"。 */
 const REFRESH_MS = 5000
+/** 分钟级数据每分钟落一次盘,1 分钟刷新一次就够。 */
+const HISTORY_REFRESH_MS = 60_000
 
 // 报告、历史的 options 由页面 hook 和路由 loader 共用(见 lib/route-query.ts)。
+// 过了一轮就算旧(staleTime = 轮询间隔):用全局的 5 分钟的话,离开再回来先看到几分钟前的数,要等下一轮才更新。
 export const monitoringQueryOptions = queryOptions({
   queryKey: queryKeys.monitoring.report(),
   queryFn: ({ meta, signal }) => getMonitoring({ signal }, probeHeaders(meta)),
+  staleTime: REFRESH_MS,
 })
 
 /** 实时报告:定时轮询;切到后台标签页时暂停(react-query 默认不在后台轮询)。 */
@@ -29,15 +33,16 @@ export function monitoringHistoryQueryOptions(range: HistoryRange | null) {
     queryKey: queryKeys.monitoring.history(range),
     queryFn: ({ meta, signal }) =>
       getMonitoringHistory({ query: range === null ? {} : { range }, signal }, probeHeaders(meta)),
+    staleTime: HISTORY_REFRESH_MS,
   })
 }
 
-/** 历史(24 小时 ~ 1 年)。分钟级数据每分钟落一次盘,1 分钟刷新一次就够。`range` 为空 = 不查(看实时 1 小时)。 */
+/** 历史(24 小时 ~ 1 年)。`range` 为空 = 不查(看实时 1 小时)。 */
 export function useMonitoringHistory(range: HistoryRange | null) {
   return useQuery({
     ...monitoringHistoryQueryOptions(range),
     enabled: range !== null,
-    refetchInterval: 60_000,
+    refetchInterval: HISTORY_REFRESH_MS,
     placeholderData: keepPreviousData,
   })
 }
