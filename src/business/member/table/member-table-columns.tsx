@@ -1,10 +1,10 @@
 import { ShieldCheckIcon, Trash2Icon } from '@gedatou/cadenza-icons'
 import type { DataTableColumn } from '@gedatou/cadenza-ui'
-import { Avatar, AvatarFallback, AvatarImage } from '@gedatou/cadenza-ui'
 import type { TFunction } from 'i18next'
 
 import { dash } from '@/business/common'
 import { MemberRoleBadges, MemberStatusBadge } from '@/business/member/member-badges'
+import { ListAvatar } from '@/components/list-avatar'
 import { RowActionButton } from '@/components/table/row-action-button'
 import type { MemberView } from '@/generated/api-types'
 import { formatDateTime } from '@/lib/datetime'
@@ -71,10 +71,11 @@ export function createMemberColumns(
       hideable: false,
       cell: m => (
         <div className='flex items-center gap-3'>
-          <Avatar>
-            <AvatarImage alt={m.display_name ?? m.username} src={m.avatar_url ?? undefined} />
-            <AvatarFallback>{nameInitials((m.display_name ?? '') || m.username)}</AvatarFallback>
-          </Avatar>
+          <ListAvatar
+            alt={m.display_name ?? m.username}
+            initials={nameInitials((m.display_name ?? '') || m.username)}
+            src={m.avatar_url}
+          />
           <div className='flex min-w-0 flex-col'>
             <span className='truncate font-medium'>{m.username}</span>
             <span className='truncate text-xs text-muted-foreground'>{dash(m.email)}</span>

@@ -4,8 +4,8 @@ import type { TFunction } from 'i18next'
 
 import { dash } from '@/business/common'
 import { RoleBadges, VerifiedBadge } from '@/business/user/user-badges'
+import { ListAvatar } from '@/components/list-avatar'
 import { RowActionButton } from '@/components/table/row-action-button'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import type { AdminUserView } from '@/generated/api-types'
 import { formatDateTime } from '@/lib/datetime'
 import { nameInitials } from '@/lib/display-name'
@@ -78,10 +78,11 @@ export function createUserColumns(t: TFunction, actions?: UserRowActions): UserC
       hideable: false,
       cell: u => (
         <div className='flex items-center gap-3'>
-          <Avatar>
-            <AvatarImage alt={u.display_name ?? u.username} src={u.avatar_url ?? undefined} />
-            <AvatarFallback>{nameInitials((u.display_name ?? '') || u.username)}</AvatarFallback>
-          </Avatar>
+          <ListAvatar
+            alt={u.display_name ?? u.username}
+            initials={nameInitials((u.display_name ?? '') || u.username)}
+            src={u.avatar_url}
+          />
           <div className='flex min-w-0 flex-col'>
             <span className='truncate font-medium'>{u.username}</span>
             <span className='truncate text-xs text-muted-foreground'>{dash(u.email)}</span>
