@@ -4,13 +4,15 @@ import type { AuthOutcome } from '@/generated/api-types'
 import { listAuthEvents, statsAuthEvents } from '@/generated/client'
 import { queryKeys } from '@/lib/query-keys'
 
-// 各取一次快照,不轮询:之后的事件由 SSE 逐条送来。
+// 统计和近期事件各取一次快照,不轮询:之后的事件由 SSE 逐条送来。每次打开页面都重新取(refetchOnMount: 'always'):
+// 离开期间的事件不在上次的快照里,新连上的事件流也不会补发,用缓存就漏了。
 
 /** dashboard 聚合(KPI/时序/分布)基线快照,取一次。之后的鲜度由 SSE 流叠加(useLiveStats)。 */
 export function useAuthEventsStats() {
   return useQuery({
     queryKey: queryKeys.authEvents.stats(),
     queryFn: () => statsAuthEvents({}),
+    refetchOnMount: 'always',
   })
 }
 
@@ -23,6 +25,7 @@ export function useAuthEventsList(size = 80) {
     queryKey: queryKeys.authEvents.recent(size),
     queryFn: () => listAuthEvents({ query: { cursor: '', size } }),
     placeholderData: keepPreviousData,
+    refetchOnMount: 'always',
   })
 }
 
