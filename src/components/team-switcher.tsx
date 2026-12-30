@@ -32,7 +32,7 @@ const MIN_TENANTS_FOR_SWITCHER = 2
 interface TenantSwitchOptions {
   /** 软探测取列表(页面可能被匿名访问时用,见 useMyTenants)。 */
   soft?: boolean | undefined
-  /** 切换成功(缓存已清、当前路由已重新进入)之后再做的事,如离开 /403。 */
+  /** 切换成功(缓存已清、当前路由已重新进入)、或者选的本来就是当前组织之后再做的事,如离开 /403。 */
   onSwitched?: (() => void) | undefined
 }
 
@@ -45,7 +45,12 @@ function useTenantSwitch({ onSwitched, soft }: TenantSwitchOptions = {}) {
   const switchable = (tenants?.length ?? 0) >= MIN_TENANTS_FOR_SWITCHER
 
   function select(tenantId: string) {
-    if ((current !== undefined && tenantId === current.id) || switchTenant.isPending) {
+    if (switchTenant.isPending) {
+      return
+    }
+    if (tenantId === current?.id) {
+      // 已经在这个组织里了(别的标签页切过来的):不用再切,该去哪去哪。
+      onSwitched?.()
       return
     }
     switchTenant.mutate(tenantId, {

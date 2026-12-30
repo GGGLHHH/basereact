@@ -2,12 +2,20 @@
 
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { toast } from 'sonner'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import type { MemberView, Perm } from '@/generated/api-types'
 import { SESSION_CHANNEL } from '@/lib/session-sync'
 import { AUTH_SURFACE_HEADER } from '@/lib/surface'
-import { openAdmin, setUpAdmin, settled, tearDownAdmin } from '@/testing/admin-app'
+import {
+  enterAdmin,
+  loadPages,
+  openAdmin,
+  setUpAdmin,
+  settled,
+  showAdmin,
+  tearDownAdmin,
+} from '@/testing/admin-app'
 
 // 换了会话(切组织、别的标签页换了会话)之后人落在哪。守卫、后台壳、页面的列表各等各的请求,谁先回来不一定:
 // 哪种先后都落在同一个地方,还登录着,中间也不闪出没权限看的页面。
@@ -173,6 +181,11 @@ const CHANGES: [where: string, change: (org: Org) => Promise<void>, orders: Step
   ['another tab', switchInAnotherTab, ORDERS.filter(order => order.at(-1) === 'list')],
 ]
 
+beforeAll(
+  () => loadPages(['/admin/home', '/admin/members', ...LANDINGS.map(([, path]) => path)]),
+  60_000,
+)
+
 beforeEach(async () => {
   Object.assign(server, { asked: [], gates: {}, org: 'org-a', strays: [] })
   server.answers = {
@@ -183,10 +196,7 @@ beforeEach(async () => {
   await setUpAdmin(backend)
 })
 
-afterEach(() => {
-  tearDownAdmin()
-  vi.restoreAllMocks()
-})
+afterEach(tearDownAdmin)
 
 describe('switching to an organization with access to the page', () => {
   it('shows the page as soon as that is known, before its list is in', async () => {
@@ -222,10 +232,10 @@ describe.each(CHANGES)('switching the organization in %s', (_where, change, orde
       const code = gate()
       for (const id of ['/403', '/admin/no-tenant', '/admin/_shell/403'] as const) {
         const component = router.routesById[id].options.component!
-        const preload = component.preload!
-        vi.spyOn(component, 'preload').mockImplementation(async () => {
-          await code.opened
-          await preload()
+        // 路由每次都等它。加载好了就没有了(见 loadPages),用完照样去掉。
+        component.preload = () => code.opened
+        onTestFinished(() => {
+          Reflect.deleteProperty(component, 'preload')
         })
       }
 
@@ -260,5 +270,56 @@ describe.each(CHANGES)('switching the organization in %s', (_where, change, orde
       expect(screen.queryByText('Ada')).toBeNull()
       expect(screen.queryByText('Bob') !== null).toBe(isAllowed)
     })
+  })
+})
+
+describe('the full-page 403', () => {
+  it.each([
+    ['', () => switchHere('org-a')],
+    [
+      ', also after another tab went back there',
+      async () => {
+        await switchInAnotherTab('org-a')
+        await waitFor(() =>
+          expect(document.querySelector('[data-tenant-switcher]')?.textContent).toContain('org-a'),
+        )
+        await switchHere('org-a')
+      },
+    ],
+  ])('has a switcher that leads back into the back office%s', async (_name, leave) => {
+    const { router } = await openAdmin('/admin/members')
+    Object.assign(server.answers, {
+      account: FORBIDDEN,
+      list: FORBIDDEN,
+      permissions: permissions('org-b', []),
+    })
+    await switchHere('org-b')
+    expect(await screen.findByText('Access denied')).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/403')
+
+    Object.assign(server.answers, {
+      account: ACCOUNT,
+      permissions: permissions('org-a', EVERYTHING),
+    })
+    await leave()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/home'))
+    expect(await screen.findByRole('navigation', { name: 'Breadcrumb' })).toBeTruthy()
+    expect(server.strays).toStrictEqual([])
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('offers the switcher when the back office is opened in an organization without access', async () => {
+    Object.assign(server.answers, {
+      account: FORBIDDEN,
+      permissions: permissions('org-b', []),
+    })
+    server.org = 'org-b'
+    const admin = await enterAdmin('/admin/home')
+    showAdmin(admin)
+    expect(await screen.findByText('Access denied')).toBeTruthy()
+    expect(admin.router.state.location.pathname).toBe('/403')
+    await waitFor(() =>
+      expect(document.querySelector('[data-tenant-switcher]')?.textContent).toContain('org-b'),
+    )
   })
 })
