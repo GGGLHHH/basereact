@@ -105,6 +105,22 @@ describe('saving the roles of an account in an organization', () => {
     expect(page.rows()).toMatchObject([{ roles: ['admin'], username: 'ada' }])
   })
 
+  it('keeps the display name and the picture the answer left out', async () => {
+    const { open, use } = setup([ada])
+    const page = await open(() => useTenantMembers('t1', FIRST_PAGE))
+    // 后端分进程部署时,写接口给不出这两样,只有列表有。改角色并不改它们。
+    vi.mocked(putTenantMember).mockResolvedValue({
+      ...ada,
+      avatar_url: null,
+      display_name: null,
+      roles: ['admin'],
+    })
+
+    const put = use(usePutTenantMember)
+    await write(() => put.mutateAsync({ roles: ['admin'], tenantId: 't1', userId: ada.id }))
+    expect(page.rows()).toStrictEqual([{ ...ada, roles: ['admin'] }])
+  })
+
   it('shows a new member at once, and still does after the list was asked again', async () => {
     const { list, open, use } = setup([ada])
     const page = await open(() => useTenantMembers('t1', FIRST_PAGE))

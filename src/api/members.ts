@@ -1,10 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { savedOver } from '@/api/users'
 import type {
   AddMemberRequest,
   ListMembersQuery,
   MemberSortField,
-  MemberView,
   TenantRoleName,
 } from '@/generated/api-types'
 import {
@@ -53,7 +53,7 @@ export function useSetMemberRoles() {
     mutationFn: ({ userId, roles }: { userId: string; roles: TenantRoleName[] }) =>
       setMemberRolesApi({ body: { roles }, path: { user_id: userId } }),
     onSuccess: member => {
-      patchRow<MemberView>(queryClient, queryKeys.members.lists(), member.id, () => member)
+      patchRow(queryClient, queryKeys.members.lists(), member.id, savedOver(member))
       refetchAfterWrite(queryClient, MEMBER_LISTS)
     },
   })

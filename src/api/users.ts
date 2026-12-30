@@ -35,6 +35,20 @@ import { useInfiniteCursorList } from '@/lib/use-infinite-list'
 /** 账号变了要重取的列表。 */
 const ACCOUNT_LISTS = [queryKeys.users.lists(), queryKeys.users.options()]
 
+/**
+ * 用写接口返回的行换掉列表里的那一行。显示名和头像属于资料,这些接口并不改它们,返回的可能是空的
+ * (后端分进程部署时,管账号的进程查不到资料):空着就留原来的。
+ */
+export function savedOver<T extends Pick<AdminUserView, 'avatar_url' | 'display_name'>>(
+  saved: T,
+): (row: T) => T {
+  return row => ({
+    ...saved,
+    avatar_url: saved.avatar_url ?? row.avatar_url ?? null,
+    display_name: saved.display_name ?? row.display_name ?? null,
+  })
+}
+
 /** 改好了一个账号(账号字段、角色,还有资料里的显示名和头像):列表里的行和详情当场跟上。 */
 export function accountChanged(
   queryClient: QueryClient,
@@ -89,7 +103,7 @@ export function useUpdateUser() {
   return useMutation({
     mutationFn: ({ id, request }: { id: string; request: UpdateUserRequest }) =>
       updateUserApi({ body: request, path: { id } }),
-    onSuccess: (user, { id }) => accountChanged(queryClient, id, () => user),
+    onSuccess: (user, { id }) => accountChanged(queryClient, id, savedOver(user)),
   })
 }
 
@@ -112,7 +126,7 @@ export function useSetUserRoles() {
   return useMutation({
     mutationFn: ({ id, roles }: { id: string; roles: string[] }) =>
       setUserRolesApi({ body: { roles }, path: { id } }),
-    onSuccess: (user, { id }) => accountChanged(queryClient, id, () => user),
+    onSuccess: (user, { id }) => accountChanged(queryClient, id, savedOver(user)),
   })
 }
 

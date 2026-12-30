@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 
+import { savedOver } from '@/api/users'
 import type {
   AdminUserView,
   CreateTenantRequest,
@@ -146,7 +147,7 @@ export function usePutTenantMember() {
     onSuccess: (member, { tenantId }) => {
       const members = queryKeys.tenants.members(tenantId)
       // 哪一页都没有他:当新加的放进去。
-      if (!patchRow<MemberView>(queryClient, members, member.id, () => member)) {
+      if (!patchRow(queryClient, members, member.id, savedOver(member))) {
         const newestBy = 'added_at' satisfies MemberSortField
         addToPages(queryClient, members, member, { newestBy })
       }

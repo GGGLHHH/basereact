@@ -108,6 +108,22 @@ describe('changing roles', () => {
   })
 })
 
+describe('an answer without the display name and the picture', () => {
+  // 后端分进程部署时,写接口给不出这两样,只有列表有。改角色并不改它们。
+  it('keeps the ones the list had', async () => {
+    const { list, open, use } = setup([ada])
+    const page = await open(() => useMembers(FIRST_PAGE))
+    vi.mocked(setMemberRoles).mockImplementation(async () => {
+      list.write(() => [{ ...ada, roles: ['admin'] }])
+      return { ...ada, avatar_url: null, display_name: null, roles: ['admin'] }
+    })
+
+    const setRoles = use(useSetMemberRoles)
+    await write(() => setRoles.mutateAsync({ roles: ['admin'], userId: ada.id }))
+    expect(page.rows()).toStrictEqual([{ ...ada, roles: ['admin'] }])
+  })
+})
+
 describe('removing a member', () => {
   it('counts one less, so the only match of a search leaves an empty list', async () => {
     const { list, open, use } = setup([eve, bob, ada])

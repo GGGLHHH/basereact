@@ -162,6 +162,29 @@ describe('changing an account', () => {
     },
   )
 
+  it('keeps the display name and the picture the answer left out', async () => {
+    const { client, open, use } = setup([ada])
+    client.setQueryData(queryKeys.users.detail(ada.id), ada)
+    const page = await open(() => useUsers(FIRST_PAGE))
+    // 后端分进程部署时,写接口给不出这两样,只有列表有。改账号、改角色并不改它们。
+    vi.mocked(updateUser).mockResolvedValue({
+      ...ada,
+      avatar_url: null,
+      display_name: null,
+      username: 'ada2',
+    })
+
+    const update = use(useUpdateUser)
+    await write(() =>
+      update.mutateAsync({ id: ada.id, request: { email: null, username: 'ada2' } }),
+    )
+    expect(page.rows()).toStrictEqual([{ ...ada, username: 'ada2' }])
+    expect(client.getQueryData(queryKeys.users.detail(ada.id))).toStrictEqual({
+      ...ada,
+      username: 'ada2',
+    })
+  })
+
   it('updates its detail and leaves the details of other accounts alone', async () => {
     const { client, use } = setup([bob, ada])
     client.setQueryData(queryKeys.users.detail(ada.id), ada)
