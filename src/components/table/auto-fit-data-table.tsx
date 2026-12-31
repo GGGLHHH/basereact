@@ -23,7 +23,7 @@ const FALLBACK_MAX_HEIGHT = TABLE_HEADER_HEIGHT + TABLE_ROW_HEIGHT * 10
 export function AutoFitDataTable<T>({ columns, maxHeight, ...props }: DataTableProps<T>) {
   const containerRef = useRef<HTMLDivElement>(null)
   const autoFitHeight = useAutoFitHeight(containerRef, maxHeight === undefined)
-  // 调用方的列没换,交给库的也不换引用:cadenza-ui 从 0.13.2 的下一版起靠它跳过没变的格子。
+  // 调用方的列没换,交给库的也不换引用:cadenza-ui 靠它跳过没变的格子。
   const cells = useMemo(() => withColumnDefaults(columns), [columns])
 
   return (
