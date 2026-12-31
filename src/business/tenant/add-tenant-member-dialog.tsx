@@ -11,7 +11,7 @@ import {
 import { useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 
 import { findTenantMember, usePutTenantMember } from '@/api/tenants'
 import { tenantRolesSchema } from '@/business/member/member-form-schema'
@@ -71,9 +71,8 @@ function AddTenantMemberForm({ tenantId, onSaved }: { tenantId: string; onSaved:
       z.object({
         roles: tenantRolesSchema(t),
         userId: z
-          .string()
-          .nullable()
-          .refine(value => value !== null, t('tenants.detail.accountRequired')),
+          .nullable(z.string())
+          .check(z.refine(value => value !== null, t('tenants.detail.accountRequired'))),
       }),
     [t],
   )
@@ -87,7 +86,8 @@ function AddTenantMemberForm({ tenantId, onSaved }: { tenantId: string; onSaved:
         return
       }
       try {
-        await put.mutateAsync({ roles: value.roles, tenantId, userId: value.userId })
+        const isNew = membership === 'none'
+        await put.mutateAsync({ isNew, roles: value.roles, tenantId, userId: value.userId })
       } catch (error) {
         toast.error(getErrorMessage(error))
         return

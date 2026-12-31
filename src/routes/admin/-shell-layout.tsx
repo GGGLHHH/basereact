@@ -9,7 +9,14 @@ import {
   SidebarTrigger,
 } from '@gedatou/cadenza-ui'
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi, Link, Outlet, useMatches, useRouterState } from '@tanstack/react-router'
+import {
+  getRouteApi,
+  Link,
+  Outlet,
+  useMatches,
+  useRouter,
+  useRouterState,
+} from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
@@ -19,6 +26,7 @@ import { myPermissionsQueryOptions } from '@/api/auth'
 import { AppSidebar } from '@/components/app-sidebar'
 import { PlayOnHover } from '@/components/icon-motion'
 import { FlyoutMenuNode } from '@/components/menu-flyout'
+import { MENU_ICONS } from '@/components/menu-icons'
 import { Spinner } from '@/components/spinner'
 import {
   Breadcrumb,
@@ -32,6 +40,7 @@ import { Separator } from '@/components/ui/separator'
 import type { AdminMenuEntry } from '@/lib/route-menu'
 import { findMenuEntry } from '@/lib/route-menu'
 import { ADMIN_SCROLL_ID } from '@/lib/scroll-ids'
+import { useIsSessionChanging } from '@/lib/session-sync'
 import { useAdminMenu } from '@/lib/use-admin-menu'
 import { cn } from '@/lib/utils'
 
@@ -92,40 +101,38 @@ function GroupCrumb({
 }
 
 function CurrentPageBreadcrumb() {
-  const matches = useMatches()
+  const { routesById } = useRouter()
+  // 标题、图标都是路由的静态数据,匹配到哪几个路由就定了。只取 id、内容一样就沿用上一次的:
+  // 守卫、loader 每走一步都会换掉匹配对象,整个取来的话翻一页这里要渲染三遍。
+  const routeIds = useMatches({
+    select: matches => matches.map(match => match.routeId),
+    structuralSharing: true,
+  })
   const { t } = useTranslation('route')
   const { t: tCommon } = useTranslation('common')
   const menu = useAdminMenu()
   const pathname = useRouterState({ select: state => state.location.pathname })
 
-  // match.fullPath 的联合含 index 路由的尾斜杠形态(/admin/、/admin/nested/),
+  // 路由 fullPath 的联合含 index 路由的尾斜杠形态(/admin/、/admin/nested/),
   // 不在 Link 的 `to` 联合里;但带 titleKey 的都是 route.tsx/叶子(无尾斜杠),
-  // 运行时恒可导航。谓词从匹配链实际值的 fullPath 联合(字面量,须取自 matches
-  // 而非 typeof useMatches 的泛型默认 string)里 Exclude 掉尾斜杠形态,得 Link
-  // 能吃的子集,把不变量交给编译器,免 as。
-  type MatchPath = (typeof matches)[number]['fullPath']
+  // 运行时恒可导航。谓词从匹配到的路由的 fullPath 联合(字面量)里 Exclude 掉
+  // 尾斜杠形态,得 Link 能吃的子集,把不变量交给编译器,免 as。
+  type MatchPath = (typeof routesById)[(typeof routeIds)[number]]['fullPath']
   const isNavigablePath = (fullPath: MatchPath): fullPath is Exclude<MatchPath, `${string}/`> =>
     !fullPath.endsWith('/')
 
-  const crumbs = matches.flatMap(match =>
-    match.staticData.titleKey
-      ? [
-          {
-            fullPath: match.fullPath,
-            icon: match.staticData.icon,
-            isGroup: match.staticData.isGroup === true,
-            titleKey: match.staticData.titleKey,
-          },
-        ]
-      : [],
-  )
+  const crumbs = routeIds.flatMap(id => {
+    const { fullPath, options } = routesById[id]
+    const { icon, isGroup, titleKey } = options.staticData ?? {}
+    return titleKey ? [{ fullPath, icon, isGroup: isGroup === true, titleKey }] : []
+  })
 
   return (
     <Breadcrumb aria-label={tCommon('nav.breadcrumb')}>
       <BreadcrumbList>
         {crumbs.map((crumb, index) => {
           const isLast = index === crumbs.length - 1
-          const Icon = crumb.icon
+          const Icon = crumb.icon === undefined ? undefined : MENU_ICONS[crumb.icon]
           const label = (
             <>
               {Icon ? <Icon animateOnView={isLast} className={CRUMB_ICON_CLASS} /> : null}
@@ -195,12 +202,16 @@ function useTenantScopeKey(): string | undefined {
 
 export function AdminShell() {
   const { t } = useTranslation('common')
-  const { me } = routeApi.useRouteContext()
+  // 只取 me:守卫每次导航都给出新的 context 对象,整个取来的话翻页、搜索都会让侧栏和顶栏重渲染一遍。
+  const me = routeApi.useRouteContext({ select: context => context.me })
   const tenantScopeKey = useTenantScopeKey()
+  const isSessionChanging = useIsSessionChanging()
   // 页面区按「账号 + 组织」区分:别的标签页换了账号但组织没变时,组织 key 不变,只靠它也得重新挂载,
   // 上一个账号打开着的弹窗 / 表单草稿不能留到新账号身上。me 来自守卫(beforeLoad)写进的路由 context:
   // 会话变更后 refreshSession 先 resetQueries 再 router.invalidate(),守卫重跑、取回新账号,context 随之更新。
-  const sessionScopeKey = tenantScopeKey === undefined ? undefined : `${me.id}:${tenantScopeKey}`
+  // 权限先回来也要等守卫判完:这一页在新会话里不一定还能看。
+  const sessionScopeKey =
+    tenantScopeKey === undefined || isSessionChanging ? undefined : `${me.id}:${tenantScopeKey}`
 
   return (
     // 整壳锁在一屏高(h-svh):页面内容在下面的 ScrollArea 里滚,用组件库的滚动条,不出浏览器原生滚动条。

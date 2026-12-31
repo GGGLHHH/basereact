@@ -1,14 +1,6 @@
 import { fieldErrors, useFieldContext, useFormContext } from '@gedatou/cadenza-form'
 import { EyeIcon, EyeOffIcon } from '@gedatou/cadenza-icons'
-import {
-  Button,
-  Input,
-  Select,
-  SelectItem,
-  SelectPopup,
-  SelectTrigger,
-  SelectValue,
-} from '@gedatou/cadenza-ui'
+import { Button, Input } from '@gedatou/cadenza-ui'
 import type { ComponentProps, ReactNode } from 'react'
 import { use, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,20 +13,8 @@ import { useHydrated } from '@/hooks/use-hydrated'
 import { defined } from '@/lib/defined'
 import { cn } from '@/lib/utils'
 
-import type { FormSelectFieldOption } from './field-helpers'
+import type { BaseAppFieldProps } from './field-helpers'
 import { hasNode, useFieldIds } from './field-helpers'
-
-interface BaseAppFieldProps {
-  controlClassName?: string
-  errorClassName?: string
-  fieldClassName?: string
-  label?: ReactNode
-  labelEnd?: ReactNode
-  labelRowClassName?: string
-  labelClassName?: string | undefined
-  /** 星号和 aria-required;不传给原生控件,校验由表单的 schema 做。 */
-  required?: boolean
-}
 
 interface TextFieldProps
   extends
@@ -57,15 +37,6 @@ interface TextFieldProps
 
 interface PasswordFieldProps extends Omit<TextFieldProps, 'endAdornment' | 'type'> {
   toggleLabel?: string
-}
-
-interface SelectFieldProps
-  extends
-    BaseAppFieldProps,
-    Omit<ComponentProps<typeof SelectTrigger>, 'aria-describedby' | 'aria-invalid' | 'children'> {
-  disabled?: boolean
-  options: FormSelectFieldOption[]
-  placeholder: ReactNode
 }
 
 interface SubmitButtonProps extends ComponentProps<typeof Button> {
@@ -190,67 +161,6 @@ export function PasswordField({
   )
 }
 
-export function SelectField({
-  className,
-  disabled,
-  errorClassName,
-  fieldClassName,
-  label,
-  labelClassName,
-  options,
-  placeholder,
-  required,
-  ...triggerProps
-}: SelectFieldProps) {
-  const field = useFieldContext<string>()
-  const { controlId, errorId, invalid } = useFieldIds(field)
-
-  return (
-    <Field data-invalid={invalid} className={fieldClassName}>
-      {hasNode(label) ? (
-        <FieldLabel htmlFor={controlId} {...defined({ required, className: labelClassName })}>
-          {label}
-        </FieldLabel>
-      ) : null}
-      <Select
-        disabled={disabled}
-        items={options}
-        value={field.state.value ?? ''}
-        // cadenza 单选清空给的是 null(不是空串),第二参是 eventDetails。
-        // 字段值仍统一用空串表示「未选」,所以在这里归一化。
-        onValueChange={value => field.handleChange(value ?? '')}
-        onOpenChange={open => {
-          // Closing the popup is the select's "blur": marks isBlurred so
-          // errors surface like the text fields' onBlur does.
-          if (!open) {
-            field.handleBlur()
-          }
-        }}
-      >
-        <SelectTrigger
-          {...triggerProps}
-          id={controlId}
-          className={cn('w-full', className)}
-          onBlur={field.handleBlur}
-          aria-describedby={errorId}
-          aria-invalid={invalid}
-          aria-required={required || undefined}
-        >
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectPopup>
-          {options.map(option => (
-            <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectPopup>
-      </Select>
-      <FieldError id={errorId} className={errorClassName} errors={fieldErrors(field)} />
-    </Field>
-  )
-}
-
 export function SubmitButton({
   children,
   disabled,
@@ -284,7 +194,8 @@ export function SubmitButton({
               !hydrated ||
               ((needsChange ?? guarded) && unchanged)
             }
-            pending={(pending || isSubmitting) && !hasNode(pendingLabel)}
+            // 提交时换字的不转圈,连 false 都不传:传了,库会在看不见的遮罩里放一个一直转的圈。
+            {...(hasNode(pendingLabel) ? {} : { pending: pending || isSubmitting })}
           >
             {(pending || isSubmitting) && hasNode(pendingLabel) ? pendingLabel : children}
           </Button>

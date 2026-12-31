@@ -212,7 +212,7 @@ function MenuNodeItem({
 }
 
 // 菜单数据来自路由树的 staticData(见 types/route.d.ts):
-// menuTitleKey/menuTitle 决定入菜单,group 分组,order 排序,icon 是动画图标组件,
+// menuTitleKey/menuTitle 决定入菜单,group 分组,order 排序,icon 是图标名(components/menu-icons.ts),
 // fullPath 前缀决定嵌套层级。
 function NavAdminRoutes() {
   const pathname = useRouterState({ select: state => state.location.pathname })

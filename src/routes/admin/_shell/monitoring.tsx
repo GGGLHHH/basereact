@@ -1,8 +1,9 @@
-import { ActivityIcon } from '@gedatou/cadenza-icons'
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import { createFileRoute } from '@tanstack/react-router'
 
+import { monitoringHistoryQueryOptions, monitoringQueryOptions } from '@/api/monitoring'
 import type { Service } from '@/generated/api-types'
+import { startForRoute } from '@/lib/route-query'
 import type { PagedSearch } from '@/lib/search-params'
 import { oneOf, pagedSearchParsers, parseSearch, stringOr } from '@/lib/search-params'
 
@@ -49,10 +50,20 @@ function validateMonitoringSearch(
 export const Route = createFileRoute('/admin/_shell/monitoring')({
   component: MonitoringPage,
   validateSearch: validateMonitoringSearch,
+  // 报告和曲线先发出去,不等(见 lib/route-query.ts)。
+  loaderDeps: ({ search }) => ({ range: search.range }),
+  loader: ({ context: { queryClient }, deps: { range }, preload }) => {
+    // 图表的代码和页面的一起下,不等页面的到了才发现要它(见 components/lazy-part.tsx)。
+    void Promise.allSettled([import('./-monitoring/trend-plot')])
+    startForRoute(queryClient, monitoringQueryOptions, { preload })
+    if (range !== '1h') {
+      startForRoute(queryClient, monitoringHistoryQueryOptions(range), { preload })
+    }
+  },
   staticData: {
     titleKey: 'titles.adminMonitoring',
     menuTitleKey: 'titles.adminMonitoring',
-    icon: ActivityIcon,
+    icon: 'activity',
     groupKey: 'menuGroups.admin',
     order: 4,
     // 页面数据就是这个操作,准入随它(ops:read,系统所有者独占):缺权限时菜单不出现、直连进壳内 403。

@@ -12,6 +12,7 @@
     "generate": "vg",
     "build": "vite build",
     "start": "node .output/server/index.mjs",
+    "bundle-budget": "node scripts/bundle-budget.ts",
     "resolve-stack": "node scripts/resolve-stack.ts",
     "lint": "oxlint",
     "fmt": "oxfmt",

@@ -1,9 +1,10 @@
+import { AnimateIcon } from '@gedatou/cadenza-icons'
 import { Button } from '@gedatou/cadenza-ui'
 import type { ReactNode } from 'react'
 
 import { Hint } from '@/components/hint'
-import { PlayOnHover } from '@/components/icon-motion'
 import { RowControl } from '@/components/table/row-control'
+import { useHoverPlay } from '@/components/use-hover-play'
 import { defined } from '@/lib/defined'
 
 interface RowActionButtonProps {
@@ -34,6 +35,7 @@ export function RowActionButton({
   onPress,
   pending,
 }: RowActionButtonProps) {
+  const { hover, playing } = useHoverPlay()
   if (disabledReason !== undefined) {
     // 禁用的按钮收不到鼠标事件,悬停提示挂在外面一层上。
     return (
@@ -57,20 +59,25 @@ export function RowActionButton({
   }
   return (
     <RowControl>
-      <PlayOnHover>
-        <Hint text={label}>
-          <Button
-            aria-label={label}
-            className={destructive ? 'text-destructive hover:text-destructive' : ''}
-            {...defined({ pending })}
-            onClick={() => onPress()}
-            size='icon-sm'
-            variant='ghost'
-          >
-            {icon}
-          </Button>
-        </Hint>
-      </PlayOnHover>
+      <Hint text={label} {...hover}>
+        <Button
+          aria-label={label}
+          className={destructive ? 'text-destructive hover:text-destructive' : ''}
+          {...defined({ pending })}
+          onClick={() => onPress()}
+          size='icon-sm'
+          variant='ghost'
+        >
+          {/* 动画接在按钮里面:第一次悬停时换掉的只有图标,按钮(焦点、正在进行的点击)不动。 */}
+          {playing === undefined ? (
+            icon
+          ) : (
+            <AnimateIcon asChild animate={playing}>
+              <span className='contents'>{icon}</span>
+            </AnimateIcon>
+          )}
+        </Button>
+      </Hint>
     </RowControl>
   )
 }

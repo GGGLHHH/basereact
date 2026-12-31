@@ -1,4 +1,3 @@
-import { ChartColumnIcon } from '@gedatou/cadenza-icons'
 import { createFileRoute } from '@tanstack/react-router'
 
 import { ReportsLayout } from './-reports-layout'
@@ -10,7 +9,7 @@ export const Route = createFileRoute('/admin/_shell/nested/reports')({
   staticData: {
     titleKey: 'titles.nestedReports',
     menuTitleKey: 'titles.nestedReports',
-    icon: ChartColumnIcon,
+    icon: 'chartColumn',
     isGroup: true,
     order: 1,
   },

@@ -2,11 +2,14 @@ import { AnimateIcon } from '@gedatou/cadenza-icons'
 import type { ComponentType, ReactElement, Ref } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
+import { defined } from '@/lib/defined'
+
 /**
  * 图标一律用 @gedatou/cadenza-icons 的动画图标,播放时机全站统一:
  *
  * - 可交互的整行 / 按钮(侧栏菜单、下拉菜单项、操作按钮):悬停整个元素时播放
  *   里面的图标 —— 用 PlayOnHover 包住这个元素,图标本身不写触发。
+ *   一页有几十上百个的(表格行里的按钮、徽章)用 use-hover-play.ts,效果一样,没悬停过的不花钱。
  * - 一次性的状态提示(toast、下拉里当前项的 ✓):出现时播一遍,图标上写 `animate`。
  * - 进行中(加载):一直循环,`animate loop`。
  * - 页面里的说明性徽标:进入视口播一遍,`animateOnView`。
@@ -23,12 +26,15 @@ export function PlayOnHover({ children }: { children: ReactElement }): ReactElem
   )
 }
 
+/** cadenza 的动画图标(组件本身,不是元素)。 */
+export type AnimatedIcon = ComponentType<{
+  animate?: boolean
+  className?: string | undefined
+  ref?: Ref<SVGSVGElement>
+}>
+
 interface HostHoverIconProps {
-  icon: ComponentType<{
-    animate?: boolean
-    className?: string | undefined
-    ref?: Ref<SVGSVGElement>
-  }>
+  icon: AnimatedIcon
   className?: string | undefined
 }
 
@@ -39,7 +45,8 @@ interface HostHoverIconProps {
  */
 export function HostHoverIcon({ icon: Icon, className }: HostHoverIconProps): ReactElement {
   const ref = useRef<SVGSVGElement>(null)
-  const [hovered, setHovered] = useState(false)
+  // 没悬停过是 undefined:图标是静止的,不建动画控制器(同 useHoverPlay)。
+  const [hovered, setHovered] = useState<boolean>()
   useEffect(() => {
     const host = ref.current?.closest<HTMLElement>('button, a, [role="button"]')
     if (!host) {
@@ -50,7 +57,7 @@ export function HostHoverIcon({ icon: Icon, className }: HostHoverIconProps): Re
         setHovered(true)
       }
     }
-    const leave = (): void => setHovered(false)
+    const leave = (): void => setHovered(current => (current === undefined ? undefined : false))
     host.addEventListener('pointerenter', enter)
     host.addEventListener('pointerleave', leave)
     return () => {
@@ -58,5 +65,5 @@ export function HostHoverIcon({ icon: Icon, className }: HostHoverIconProps): Re
       host.removeEventListener('pointerleave', leave)
     }
   }, [])
-  return <Icon animate={hovered} className={className} ref={ref} />
+  return <Icon {...defined({ animate: hovered })} className={className} ref={ref} />
 }

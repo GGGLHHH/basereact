@@ -133,6 +133,17 @@ describe('userCreatePage', () => {
     expect(h.mutateAsync).not.toHaveBeenCalled()
   })
 
+  it('rejects a password the backend would refuse as too short', async () => {
+    render(<UserCreatePage />)
+
+    fireEvent.change(screen.getByLabelText(/Username/), { target: { value: 'ada' } })
+    fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'ab' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    expect(await screen.findByText('Password must be at least 3 characters')).toBeTruthy()
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+  })
+
   it('rejects a whitespace-only username instead of posting an empty one', async () => {
     render(<UserCreatePage />)
 

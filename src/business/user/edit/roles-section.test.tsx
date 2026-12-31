@@ -15,7 +15,11 @@ const catalog: RoleView[] = [
   { display_name: 'User', id: 'r-user', name: 'user' },
 ]
 
-const h = vi.hoisted(() => ({ mutateAsync: vi.fn(), rolesError: false }))
+const h = vi.hoisted(() => ({
+  askForOptions: vi.fn<(options: { enabled?: boolean }) => void>(),
+  mutateAsync: vi.fn(),
+  rolesError: false,
+}))
 vi.mock('@/api/roles', () => ({
   useRoles: () => ({
     data: h.rolesError ? undefined : catalog,
@@ -23,15 +27,18 @@ vi.mock('@/api/roles', () => ({
     isLoading: false,
     refetch: () => {},
   }),
-  useInfiniteRoleOptions: () => ({
-    hasNextPage: false,
-    isError: false,
-    isFetchingNextPage: false,
-    isLoading: false,
-    items: catalog,
-    onLoadMore: () => {},
-    onRetry: () => {},
-  }),
+  useInfiniteRoleOptions: (options: { enabled?: boolean }) => {
+    h.askForOptions(options)
+    return {
+      hasNextPage: false,
+      isError: false,
+      isFetchingNextPage: false,
+      isLoading: false,
+      items: options.enabled === true ? catalog : [],
+      onLoadMore: () => {},
+      onRetry: () => {},
+    }
+  },
 }))
 vi.mock('@/api/users', () => ({
   useSetUserRoles: () => ({ isPending: false, mutateAsync: h.mutateAsync }),
@@ -99,6 +106,13 @@ describe('rolesSection', () => {
     await waitFor(() =>
       expect(h.mutateAsync).toHaveBeenCalledWith({ id: 'u1', roles: ['r-admin', 'r-user'] }),
     )
+  })
+
+  it('offers the catalog it already has instead of asking for it again', async () => {
+    render(<RolesSection user={fakeUser({ roles: ['admin'] })} />)
+    fireEvent.click(screen.getByText('Admin'))
+    expect(await screen.findAllByRole('option')).toHaveLength(catalog.length)
+    expect(h.askForOptions.mock.calls.some(([options]) => options.enabled === true)).toBe(false)
   })
 
   it('shows a retry state (never a saveable empty editor) when the catalog fails to load', () => {

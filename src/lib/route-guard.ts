@@ -12,6 +12,7 @@ import { myPermissionsQueryOptions } from '@/api/auth'
 import type { UserResponse } from '@/generated/api-types'
 import { adminGetMe, getMe } from '@/generated/client'
 import { declaresAccessPolicy, isStaticDataGranted } from '@/lib/access-control'
+import { openedWithAdminSession } from '@/lib/admin-session'
 import {
   ADMIN_NO_TENANT_ROUTE,
   ApiErrorClass,
@@ -126,6 +127,32 @@ export async function requireAdmin(
     }
     throw error
   }
+}
+
+/**
+ * 冷启动(整页打开、刚登录、刚切换组织)时,守卫判定的同时把进壳一定会用到的先发出去:有效权限集、这一页的代码块。
+ * 一样样等的话是「账号 → 权限 → 代码块 → 页面自己的请求」四段串着走。
+ *
+ * 判定仍然只在 requireAdmin,先看账号再看权限,放不放行、去哪个页面都不受这里影响;这里失败了不管,它会照常再取。
+ * 代码块晚一拍再发:HTTP/1.1 一个域名只有 6 条连接,几十个块先占上的话,账号和权限要排在它们后面。
+ * 手上有权限集就什么都不做,平时的导航不多发请求。代价:带着已经失效的会话打开后台地址,会多一个 401 的权限请求。
+ */
+export function warmUpAdmin(queryClient: QueryClient, location: GuardLocation): void {
+  const isAnonymous = queryClient.getQueryData(queryKeys.admin.auth.me()) === null
+  if (isAnonymous || queryClient.getQueryData(myPermissionsQueryOptions.queryKey) !== undefined) {
+    return
+  }
+  // 整页打开、那次请求又没带后台会话:守卫一定会送去登录页,不替它先取。
+  if (globalRouter.instance?.state.resolvedLocation === undefined && !openedWithAdminSession()) {
+    return
+  }
+  void queryClient.query(myPermissionsQueryOptions).catch(noop)
+  setTimeout(() => {
+    const router = globalRouter.instance
+    for (const { routeId } of router?.matchRoutes(location.pathname, location.search) ?? []) {
+      void router?.loadRouteChunk(router.routesById[routeId])?.catch(noop)
+    }
+  }, 0)
 }
 
 /**

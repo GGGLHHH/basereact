@@ -1,12 +1,15 @@
 import type { SearchSchemaInput } from '@tanstack/react-router'
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 
+import { usersQueryOptions } from '@/api/users'
 import { FILTERABLE_ROLE_NAMES } from '@/business/user/roles'
 import type { UserTableSortField } from '@/business/user/sort'
 import { USER_SORT_FIELDS } from '@/business/user/sort'
 import type { ListSort } from '@/components/table/sorting'
 import { SORT_ORDERS } from '@/components/table/sorting'
 import type { RoleName } from '@/generated/api-types'
+import { defined } from '@/lib/defined'
+import { startForRoute } from '@/lib/route-query'
 import type { PagedSearch } from '@/lib/search-params'
 import {
   arrayOf,
@@ -56,4 +59,8 @@ export const Route = createFileRoute('/admin/_shell/users/')({
     // 等于默认值的 page/size/排序从 URL 剥掉,地址栏不显示冗余默认参数。
     middlewares: [stripSearchParams(USERS_SEARCH_DEFAULTS)],
   },
+  // 列表先发出去,不等:代码块还在下、页面还没画的时候请求已经在路上了(见 lib/route-query.ts)。
+  loaderDeps: ({ search }) => search,
+  loader: ({ context, deps, preload }) =>
+    startForRoute(context.queryClient, usersQueryOptions(defined(deps)), { preload }),
 })

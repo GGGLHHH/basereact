@@ -53,7 +53,7 @@ interface RoleInfiniteSelectCommonProps {
   slots?: ReactNode
 
   /**
-   * 固定的候选项(不拉 `/roles` 目录)。目录只列「调用者能授出的角色」,给授角色用;
+   * 固定的候选项(不拉 `/roles` 目录)。目录只列「调用者能授出的角色」,给授角色用,调用方手上已经有目录的直接传进来;
    * 列表筛选这类「按已有角色过滤」的场景要全部角色,传生成类型派生的闭集(见 business/user/roles)。
    */
   options?: RoleView[]

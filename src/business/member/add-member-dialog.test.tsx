@@ -45,15 +45,17 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function renderDialog() {
+async function renderDialog() {
   const onOpenChange = vi.fn<(open: boolean) => void>()
   render(<AddMemberDialog open onOpenChange={onOpenChange} />)
+  // 弹窗先开,表单在单独的文件里、后一步到(见 components/lazy-part.tsx)。
+  await screen.findByLabelText(/Username/)
   return { onOpenChange }
 }
 
 describe('addMemberDialog', () => {
   it('adds an existing account by exact username with the default user role', async () => {
-    const { onOpenChange } = renderDialog()
+    const { onOpenChange } = await renderDialog()
 
     fireEvent.change(screen.getByLabelText(/Username/), { target: { value: '  ada ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
@@ -69,7 +71,7 @@ describe('addMemberDialog', () => {
     h.mutateAsync.mockRejectedValue(
       new ApiErrorClass('Not found', { code: 'account_not_found', status: 404 }),
     )
-    const { onOpenChange } = renderDialog()
+    const { onOpenChange } = await renderDialog()
 
     fireEvent.change(screen.getByLabelText(/Username/), { target: { value: 'ghost' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
@@ -86,7 +88,7 @@ describe('addMemberDialog', () => {
   })
 
   it('sends other 404s and 409s to the generic error toast', async () => {
-    const { onOpenChange } = renderDialog()
+    const { onOpenChange } = await renderDialog()
 
     // 409(已是成员 / 冲突)不落字段,走通用错误
     h.mutateAsync.mockRejectedValueOnce(
@@ -108,7 +110,7 @@ describe('addMemberDialog', () => {
   })
 
   it('submits the picked roles', async () => {
-    renderDialog()
+    await renderDialog()
 
     fireEvent.change(screen.getByLabelText(/Username/), { target: { value: 'ada' } })
     fireEvent.click(screen.getByRole('checkbox', { name: /Administrator/ }))
@@ -121,7 +123,7 @@ describe('addMemberDialog', () => {
   })
 
   it('blocks submit without a username or without any role', async () => {
-    renderDialog()
+    await renderDialog()
 
     fireEvent.click(screen.getByRole('checkbox', { name: /Member/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))

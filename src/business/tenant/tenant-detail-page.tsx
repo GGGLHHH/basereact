@@ -1,11 +1,12 @@
 import { PauseIcon, PlayIcon, UserPlusIcon } from '@gedatou/cadenza-icons'
 import { Button, Card, CardAction, CardContent, CardHeader, CardTitle } from '@gedatou/cadenza-ui'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 
 import {
+  FIRST_MEMBERS_PAGE,
   usePutTenantMember,
   useRemoveTenantMember,
   useTenant,
@@ -118,10 +119,12 @@ function RenameTenantForm({ tenant }: { tenant: TenantView }) {
   const schema = useMemo(
     () =>
       z.object({
-        name: z.string().refine(value => {
-          const length = value.trim().length
-          return length > 0 && length <= 100
-        }, t('tenants.create.nameInvalid')),
+        name: z.string().check(
+          z.refine(value => {
+            const length = value.trim().length
+            return length > 0 && length <= 100
+          }, t('tenants.create.nameInvalid')),
+        ),
       }),
     [t],
   )
@@ -166,7 +169,7 @@ function TenantMembersCard({ tenantId }: { tenantId: string }) {
     page: number
     size: number
     sort_by: MemberSortField
-  }>({ order: 'desc', page: 1, size: 20, sort_by: 'created_at' })
+  }>(FIRST_MEMBERS_PAGE)
   const members = useTenantMembers(tenantId, paging)
   const updatePaging = (patch: Partial<typeof paging>) => setPaging(prev => ({ ...prev, ...patch }))
   const put = usePutTenantMember()
@@ -174,6 +177,10 @@ function TenantMembersCard({ tenantId }: { tenantId: string }) {
   const currentUserId = useCurrentUserId()
   // 持平台角色的成员要后端给出的 manage_permission 才能改角色 / 移出(平台管理员看不到这两个按钮,后端兜底 403)
   const permissions = useMyPermissions()
+  const canManage = useCallback(
+    (member: MemberView) => canManageMember(member, permissions),
+    [permissions],
+  )
   // 「添加成员」要从平台账号目录(listUsers)里选人;没有这个权限就不给入口。
   const canPickAccounts = usePolicyGranted('listUsers')
 
@@ -200,7 +207,7 @@ function TenantMembersCard({ tenantId }: { tenantId: string }) {
         <MemberTable
           {...pagedTableState(members)}
           {...pageHandlers(updatePaging)}
-          canManage={member => canManageMember(member, permissions)}
+          canManage={canManage}
           currentUserId={currentUserId}
           limit={paging.size}
           maxHeight={MEMBER_TABLE_MAX_HEIGHT}

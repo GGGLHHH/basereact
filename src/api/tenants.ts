@@ -7,17 +7,20 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 
+import { memberListsOf, memberRow } from '@/api/members'
+import { savedOver } from '@/api/users'
 import type {
   AdminUserView,
   CreateTenantRequest,
   ListTenantMembersQuery,
   ListTenantsQuery,
+  MemberSortField,
   MemberView,
-  Page_MemberView,
   Page_TenantView,
   TenantRoleName,
   TenantView,
   UpdateTenantRequest,
+  UserResponse,
 } from '@/generated/api-types'
 import {
   createTenant as createTenantApi,
@@ -28,56 +31,57 @@ import {
   removeTenantMember as removeTenantMemberApi,
   updateTenant as updateTenantApi,
 } from '@/generated/client'
+import {
+  addToPages,
+  catchUp,
+  isLatestAnswer,
+  patchRow,
+  refetchAfterWrite,
+  removeFromPages,
+  startWrite,
+} from '@/lib/paged-cache'
 import { queryKeys } from '@/lib/query-keys'
+import { probeHeaders } from '@/lib/route-query'
 
-// 平台租户管理(平台级 tenants:admin)。缓存同步同 optimistic-cache-updates:
-// 改名 / 停用用返回值补丁列表行 + detail,再静默失效;新建、加成员发生在弹窗里、列表仍挂着,
-// 用默认 refetch 让新行立刻出现(落在哪一页只有服务端知道)。
-const TENANTS_LIST_KEY = [...queryKeys.tenants.all, 'list']
+// 平台租户管理(平台级 tenants:admin)。先用返回值补好缓存,页面当场就对,再取一次校正。组织列表和详情读源表,没有滞后;
+// 成员列表读的是搜索投影,写完约 1 秒才跟上,等它跟上再重取(lib/paged-cache.ts)。
 
 function patchTenantInLists(queryClient: QueryClient, tenant: TenantView): void {
-  queryClient.setQueriesData<Page_TenantView>({ queryKey: TENANTS_LIST_KEY }, old =>
+  queryClient.setQueriesData<Page_TenantView>({ queryKey: queryKeys.tenants.lists() }, old =>
     old ? { ...old, items: old.items.map(t => (t.id === tenant.id ? tenant : t)) } : old,
   )
 }
 
-function patchTenantMember(queryClient: QueryClient, tenantId: string, member: MemberView): void {
-  queryClient.setQueriesData<Page_MemberView>(
-    { queryKey: queryKeys.tenants.members(tenantId) },
-    old => (old ? { ...old, items: old.items.map(m => (m.id === member.id ? member : m)) } : old),
-  )
+/** 「我的组织」变了,立刻重取:侧栏的切换器一直挂着,只标旧的话等不到「下次访问」。它读源表,没有滞后。 */
+function myTenantsChanged(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.auth.tenants() })
 }
 
-function removeTenantMemberFromLists(
-  queryClient: QueryClient,
-  tenantId: string,
-  userId: string,
-): void {
-  queryClient.setQueriesData<Page_MemberView>(
-    { queryKey: queryKeys.tenants.members(tenantId) },
-    old => (old ? { ...old, items: old.items.filter(m => m.id !== userId) } : old),
-  )
+/** 某个组织的成员变了:重取它的成员表,还有本租户的「成员」页 —— 不确定是不是同一个组织,一起。 */
+function tenantMembersChanged(queryClient: QueryClient, tenantId: string, userId: string): void {
+  refetchAfterWrite(queryClient, [queryKeys.tenants.members(tenantId), queryKeys.members.lists()])
+  const me = queryClient.getQueryData<UserResponse | null>(queryKeys.admin.auth.me())
+  if (me?.id === userId) {
+    myTenantsChanged(queryClient)
+  }
 }
 
-// 平台管理员自己也可能是这个租户的成员:本租户「成员」页、租户切换器里的名字都可能受影响。
-// 只标脏不重取 —— 不确定是不是同一个租户,让它们下次访问时自己校正。
-function markTenantScopedCachesStale(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({ queryKey: queryKeys.members.all, refetchType: 'none' })
-  void queryClient.invalidateQueries({ queryKey: queryKeys.auth.tenants(), refetchType: 'none' })
-}
-
-export function useTenants(request?: ListTenantsQuery) {
-  return useQuery({
-    placeholderData: keepPreviousData,
-    queryFn: () => listTenantsApi({ query: request }),
+// 列表、详情的 options 由页面 hook 和路由 loader 共用:同一个 key、同一个请求(见 lib/route-query.ts)。
+export function tenantsQueryOptions(request?: ListTenantsQuery) {
+  return queryOptions({
+    // 不接 signal:建好组织马上跳去详情,这时刚发出去的重取要让它跑完,返回时直接用。
+    queryFn: ({ meta }) => listTenantsApi({ query: request }, probeHeaders(meta)),
     queryKey: queryKeys.tenants.list(request),
   })
 }
 
-// 详情预取(路由 loader)与页面 hook 共用同一 queryFn / key。
+export function useTenants(request?: ListTenantsQuery) {
+  return useQuery({ ...tenantsQueryOptions(request), placeholderData: keepPreviousData })
+}
+
 export function tenantQueryOptions(id: string) {
   return queryOptions({
-    queryFn: () => getTenantApi({ path: { id } }),
+    queryFn: ({ meta }) => getTenantApi({ path: { id } }, probeHeaders(meta)),
     queryKey: queryKeys.tenants.detail(id),
   })
 }
@@ -92,7 +96,7 @@ export function useCreateTenant() {
     mutationFn: (request: CreateTenantRequest) => createTenantApi({ body: request }),
     onSuccess: tenant => {
       queryClient.setQueryData(queryKeys.tenants.detail(tenant.id), tenant)
-      void queryClient.invalidateQueries({ queryKey: TENANTS_LIST_KEY })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tenants.lists() })
     },
   })
 }
@@ -106,50 +110,89 @@ export function useUpdateTenant() {
     onSuccess: tenant => {
       patchTenantInLists(queryClient, tenant)
       queryClient.setQueryData(queryKeys.tenants.detail(tenant.id), tenant)
-      void queryClient.invalidateQueries({ queryKey: TENANTS_LIST_KEY, refetchType: 'none' })
-      markTenantScopedCachesStale(queryClient)
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.tenants.lists(),
+        refetchType: 'none',
+      })
+      // 自己可能就在这个组织里:改了名、停用或恢复,切换器都要跟着变。
+      myTenantsChanged(queryClient)
     },
+  })
+}
+
+/** 组织详情里成员表一打开看的那一页(= 后端默认排序:账号创建时间倒序)。路由 loader 先取的也是它。 */
+export const FIRST_MEMBERS_PAGE = {
+  order: 'desc',
+  page: 1,
+  size: 20,
+  sort_by: 'created_at',
+} as const satisfies ListTenantMembersQuery
+
+export function tenantMembersQueryOptions(tenantId: string, request?: ListTenantMembersQuery) {
+  return queryOptions({
+    queryFn: async ({ client, meta, queryKey, signal }) => {
+      const path = { id: tenantId }
+      const page = await listTenantMembersApi({ path, query: request, signal }, probeHeaders(meta))
+      return catchUp(client, queryKey, page)
+    },
+    queryKey: queryKeys.tenants.memberList(tenantId, request),
   })
 }
 
 export function useTenantMembers(tenantId: string, request?: ListTenantMembersQuery) {
   return useQuery({
+    ...tenantMembersQueryOptions(tenantId, request),
     placeholderData: keepPreviousData,
-    queryFn: () => listTenantMembersApi({ path: { id: tenantId }, query: request }),
-    queryKey: queryKeys.tenants.memberList(tenantId, request),
   })
 }
 
-/** 这个账号在这个租户里的成员资料;不是成员 → null。没有按账号查的接口,按用户名搜出来再认 id。 */
+/** 列表接口一页最多给这么多。 */
+const MAX_PAGE_SIZE = 100
+
+/**
+ * 这个账号在这个租户里的成员资料;不是成员 → null。没有按账号查的接口,按用户名搜出来再认 id。
+ * 名字太常见、搜出来的一页装不下时,没看见他不等于他不在:抛错,调用方按「没查成」处理。
+ */
 export async function findTenantMember(
   tenantId: string,
   { id, username }: Pick<AdminUserView, 'id' | 'username'>,
 ): Promise<MemberView | null> {
   const { items } = await listTenantMembersApi({
     path: { id: tenantId },
-    query: { page: 1, q: username, size: 100, with_total: false },
+    query: { page: 1, q: username, size: MAX_PAGE_SIZE, with_total: false },
   })
-  return items.find(member => member.id === id) ?? null
+  const found = items.find(member => member.id === id)
+  if (found === undefined && items.length === MAX_PAGE_SIZE) {
+    throw new Error(`too many matches to tell whether ${username} is a member`)
+  }
+  return found ?? null
+}
+
+interface PutTenantMemberInput {
+  /** 查过了,他原来不是成员。不给 = 已经是,或者没查成:哪一页都没有他时不当新加的,等重取。 */
+  isNew?: boolean
+  roles: TenantRoleName[]
+  tenantId: string
+  userId: string
 }
 
 /** 设某账号在某租户里的角色;不是成员就加进去(PUT,全量替换角色)。 */
 export function usePutTenantMember() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({
-      tenantId,
-      userId,
-      roles,
-    }: {
-      tenantId: string
-      userId: string
-      roles: TenantRoleName[]
-    }) => putTenantMemberApi({ body: { roles }, path: { id: tenantId, user_id: userId } }),
-    onSuccess: (member, { tenantId }) => {
-      patchTenantMember(queryClient, tenantId, member)
-      // 可能是新加的人:默认 refetch,让他立刻出现在仍挂着的成员表里。
-      void queryClient.invalidateQueries({ queryKey: queryKeys.tenants.members(tenantId) })
-      markTenantScopedCachesStale(queryClient)
+    mutationFn: ({ roles, tenantId, userId }: PutTenantMemberInput) =>
+      putTenantMemberApi({ body: { roles }, path: { id: tenantId, user_id: userId } }),
+    onMutate: startWrite,
+    onSuccess: (member, { isNew = false, tenantId }, write) => {
+      // 同一个人后发起的写已经先回来了:这份是旧的,只等重取。
+      const isLatest = isLatestAnswer(queryClient, memberRow(tenantId, member.id), write)
+      for (const members of isLatest ? memberListsOf(queryClient, tenantId) : []) {
+        if (!patchRow(queryClient, members, member.id, savedOver(member)) && isNew) {
+          const newestBy = 'added_at' satisfies MemberSortField
+          addToPages(queryClient, members, member, { newestBy })
+        }
+      }
+      tenantMembersChanged(queryClient, tenantId, member.id)
     },
   })
 }
@@ -159,13 +202,13 @@ export function useRemoveTenantMember() {
   return useMutation({
     mutationFn: ({ tenantId, userId }: { tenantId: string; userId: string }) =>
       removeTenantMemberApi({ path: { id: tenantId, user_id: userId } }),
-    onSuccess: (_data, { tenantId, userId }) => {
-      removeTenantMemberFromLists(queryClient, tenantId, userId)
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.tenants.members(tenantId),
-        refetchType: 'none',
-      })
-      markTenantScopedCachesStale(queryClient)
+    onMutate: startWrite,
+    onSuccess: (_data, { tenantId, userId }, write) => {
+      const isLatest = isLatestAnswer(queryClient, memberRow(tenantId, userId), write)
+      for (const members of isLatest ? memberListsOf(queryClient, tenantId) : []) {
+        removeFromPages(queryClient, members, userId)
+      }
+      tenantMembersChanged(queryClient, tenantId, userId)
     },
   })
 }

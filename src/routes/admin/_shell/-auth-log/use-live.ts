@@ -56,6 +56,18 @@ export function useAuthEventStream({ onResumed }: { onResumed: () => void }): Au
     let disposed = false
     let failures = 0
 
+    // 同一帧里到的事件攒着一次写完:被撞库时一秒上百条,来一条渲染一次会把主线程占满。
+    // 标签页在后台时没有帧,不渲染,切回来一次补齐。
+    let arrived: AuthEvent[] = []
+    let frame: number | undefined
+
+    function flush() {
+      frame = undefined
+      const batch = arrived
+      arrived = []
+      setEvents(prev => [...batch, ...prev].slice(0, CAP))
+    }
+
     // SSE 帧的 data 永远是文本(MessageEvent<string>),标出来 JSON.parse 才不是在吃 any。
     const onAuthEvent = (e: MessageEvent<string>) => {
       let row: AuthEventRow
@@ -65,7 +77,8 @@ export function useAuthEventStream({ onResumed }: { onResumed: () => void }): Au
       } catch {
         return
       }
-      setEvents(prev => [toAuthEvent(row), ...prev].slice(0, CAP))
+      arrived = [toAuthEvent(row), ...arrived].slice(0, CAP)
+      frame ??= requestAnimationFrame(flush)
     }
 
     function scheduleReconnect() {
@@ -107,6 +120,11 @@ export function useAuthEventStream({ onResumed }: { onResumed: () => void }): Au
       disposed = true
       clearTimeout(timer)
       source?.close()
+      if (frame !== undefined) {
+        // 暂停的那一刻还没上屏的,先写进去。
+        cancelAnimationFrame(frame)
+        flush()
+      }
       setConnected(false)
     }
   }, [paused])

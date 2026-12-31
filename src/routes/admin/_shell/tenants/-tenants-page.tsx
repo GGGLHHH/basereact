@@ -1,7 +1,7 @@
 import { PlusIcon } from '@gedatou/cadenza-icons'
 import { Button } from '@gedatou/cadenza-ui'
 import { getRouteApi } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useTenants } from '@/api/tenants'
@@ -29,8 +29,12 @@ export function TenantsPage() {
   // 待停用 / 恢复的目标即确认框开合信号。
   const [statusTarget, setStatusTarget] = useState<TenantView | null>(null)
 
-  const goDetail = (tenant: Pick<TenantView, 'id'>) =>
-    void navigate({ params: { tenantId: tenant.id }, to: '/admin/tenants/$tenantId' })
+  // 进列定义的回调引用要稳,原因见账号页(-users-page.tsx)。
+  const goDetail = useCallback(
+    (tenant: Pick<TenantView, 'id'>) =>
+      void navigate({ params: { tenantId: tenant.id }, to: '/admin/tenants/$tenantId' }),
+    [navigate],
+  )
 
   return (
     <>

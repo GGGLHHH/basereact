@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 
 import { useUpdateUser } from '@/api/users'
 import { Field, FieldGroup } from '@/components/field'
@@ -22,7 +22,9 @@ export function AccountSection({ user }: { user: AdminUserView }) {
         email: z.string(),
         username: z
           .string()
-          .refine(value => value.trim().length > 0, t('users.validation.usernameRequired')),
+          .check(
+            z.refine(value => value.trim().length > 0, t('users.validation.usernameRequired')),
+          ),
       }),
     [t],
   )

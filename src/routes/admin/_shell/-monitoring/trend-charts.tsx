@@ -1,25 +1,18 @@
 import { ToggleGroup, ToggleGroupItem } from '@gedatou/cadenza-ui'
-import { useId } from 'react'
+import { useDeferredValue } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 
+import { lazyPart } from '@/components/lazy-part'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import type { ChartConfig } from '@/components/ui/chart'
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import type { HistoryPoint } from '@/generated/api-types'
-import { cn } from '@/lib/utils'
 
-import { dayTime, hm, hms } from './format'
+import { dayTime, hm } from './format'
 import type { TrendRange } from './ranges'
 import { TREND_RANGES } from './ranges'
+import type { Series } from './trend-plot'
 
-interface Series {
-  key: string
-  title: string
-  pick: (p: HistoryPoint) => number | null
-  color: string
-  format: (v: number) => string
-}
+const PLOT_SIZE = 'h-36 w-full'
+const TrendPlot = lazyPart(() => import('./trend-plot'), { className: PLOT_SIZE })
 
 interface TrendChartsProps {
   history: HistoryPoint[]
@@ -44,6 +37,8 @@ export function TrendCharts({
   notice,
 }: TrendChartsProps) {
   const { t } = useTranslation('common')
+  // 八张图画一遍,慢的机器上要半秒:页面其余的先露面(点了菜单马上有反应),紧接着在后台画它们。
+  const drawsPlots = useDeferredValue(true, false)
   // 跨天的范围,横轴带日期。
   const tick = range === '1h' || range === '24h' ? hm : dayTime
   const accent = 'var(--auth-accent)'
@@ -140,103 +135,26 @@ export function TrendCharts({
       ) : (
         <div className='grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4'>
           {series.map(s => (
-            <MiniChart
-              key={s.key}
-              series={s}
-              history={history}
-              tick={tick}
-              onPick={onPick === undefined ? undefined : at => onPick(at, stepSecs)}
-            />
+            <Card key={s.key} className='gap-2 py-4'>
+              <CardHeader className='px-4 pb-0'>
+                <CardTitle className='text-sm font-medium'>{s.title}</CardTitle>
+              </CardHeader>
+              <CardContent className='px-2 pt-0'>
+                {drawsPlots ? (
+                  <TrendPlot
+                    series={s}
+                    history={history}
+                    tick={tick}
+                    onPick={onPick === undefined ? undefined : at => onPick(at, stepSecs)}
+                  />
+                ) : (
+                  <div className={PLOT_SIZE} />
+                )}
+              </CardContent>
+            </Card>
           ))}
         </div>
       )}
     </section>
-  )
-}
-
-function MiniChart({
-  series,
-  history,
-  tick,
-  onPick,
-}: {
-  series: Series
-  history: HistoryPoint[]
-  tick: (iso: string) => string
-  onPick?: ((at: string) => void) | undefined
-}) {
-  const gradientId = useId().replaceAll(':', '')
-  const data = history.map(p => ({ t: p.at, value: series.pick(p) }))
-  const config = { value: { label: series.title, color: series.color } } satisfies ChartConfig
-
-  return (
-    <Card className='gap-2 py-4'>
-      <CardHeader className='px-4 pb-0'>
-        <CardTitle className='text-sm font-medium'>{series.title}</CardTitle>
-      </CardHeader>
-      <CardContent className='px-2 pt-0'>
-        <ChartContainer config={config} className='aspect-auto! h-36 w-full'>
-          <AreaChart
-            data={data}
-            margin={{ left: 0, right: 8, top: 6 }}
-            className={cn(onPick !== undefined && 'cursor-pointer')}
-            onClick={state => {
-              const label = state?.activeLabel
-              if (onPick !== undefined && typeof label === 'string') onPick(label)
-            }}
-          >
-            <defs>
-              <linearGradient id={gradientId} x1='0' y1='0' x2='0' y2='1'>
-                <stop offset='0%' stopColor='var(--color-value)' stopOpacity={0.35} />
-                <stop offset='100%' stopColor='var(--color-value)' stopOpacity={0.03} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid vertical={false} strokeDasharray='2 4' />
-            <XAxis
-              dataKey='t'
-              tickLine={false}
-              axisLine={false}
-              tickMargin={6}
-              minTickGap={48}
-              tickFormatter={tick}
-              className='font-mono text-[0.6rem]'
-            />
-            <YAxis
-              width={36}
-              tickLine={false}
-              axisLine={false}
-              tickCount={3}
-              allowDecimals={false}
-              tickFormatter={(v: number) => series.format(v)}
-              className='font-mono text-[0.6rem]'
-            />
-            <ChartTooltip
-              content={
-                <ChartTooltipContent
-                  labelFormatter={v => (typeof v === 'string' ? hms(v) : v)}
-                  formatter={value => (
-                    <span className='flex w-full justify-between gap-3'>
-                      <span className='text-muted-foreground'>{series.title}</span>
-                      <span className='font-mono'>
-                        {typeof value === 'number' ? series.format(value) : '—'}
-                      </span>
-                    </span>
-                  )}
-                  className='font-mono'
-                />
-              }
-            />
-            <Area
-              dataKey='value'
-              type='monotone'
-              stroke='var(--color-value)'
-              fill={`url(#${gradientId})`}
-              strokeWidth={2}
-              isAnimationActive={false}
-            />
-          </AreaChart>
-        </ChartContainer>
-      </CardContent>
-    </Card>
   )
 }

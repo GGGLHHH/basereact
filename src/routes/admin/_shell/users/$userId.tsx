@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { userQueryOptions } from '@/api/users'
+import { queryForRoute } from '@/lib/route-query'
 
 import { UserDetailRoute } from './-user-detail-route'
 
@@ -8,9 +9,13 @@ import { UserDetailRoute } from './-user-detail-route'
 // 从本路由去嵌套 → 编辑整屏替换详情而非套进来,故本路由是叶子(无 Outlet)。
 export const Route = createFileRoute('/admin/_shell/users/$userId')({
   component: UserDetailRoute,
-  // 进页前取详情:命中缓存(列表刚看过)则零请求,首帧即有数据(staleTime 'static':有缓存就用)。
-  loader: ({ context, params }) =>
-    context.queryClient.query({ ...userQueryOptions(params.userId), staleTime: 'static' }),
+  // 进页前取详情,首帧即有数据;详情看过、还在缓存里就直接用(staleTime 'static'),零请求。
+  loader: ({ context, params, preload }) =>
+    queryForRoute(
+      context.queryClient,
+      { ...userQueryOptions(params.userId), staleTime: 'static' },
+      { preload },
+    ),
   staticData: {
     titleKey: 'titles.adminUserDetail',
     accessPolicyKeys: ['getUser'],

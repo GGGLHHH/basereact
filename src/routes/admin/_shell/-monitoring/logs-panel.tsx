@@ -9,6 +9,7 @@ import {
   DialogTitle,
   ScrollArea,
 } from '@gedatou/cadenza-ui'
+import { focusManager } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -33,12 +34,24 @@ const routeApi = getRouteApi('/admin/_shell/monitoring')
 
 const floorMinute = () => Math.floor(Date.now() / 60_000) * 60_000
 
-/** 当前整分时间戳,每分钟更新一次。 */
+/**
+ * 当前整分时间戳,每分钟更新一次。标签页在后台时停着,切回来马上补上:它在查询的 key 里,一变就发请求,
+ * 不像 refetchInterval 会自己避开后台标签页 —— 停在这页切走不关,就是一分钟一次。
+ */
 function useCurrentMinute(): number {
   const [minute, setMinute] = useState(floorMinute)
   useEffect(() => {
-    const id = setInterval(() => setMinute(floorMinute()), 60_000)
-    return () => clearInterval(id)
+    const tick = () => {
+      if (focusManager.isFocused()) {
+        setMinute(floorMinute())
+      }
+    }
+    const id = setInterval(tick, 60_000)
+    const unsubscribe = focusManager.subscribe(tick)
+    return () => {
+      clearInterval(id)
+      unsubscribe()
+    }
   }, [])
   return minute
 }

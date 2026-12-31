@@ -8,6 +8,7 @@ import { Link } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
 
 import { PlayOnHover } from '@/components/icon-motion'
+import { MENU_ICONS } from '@/components/menu-icons'
 import type { AdminMenuEntry } from '@/lib/route-menu'
 import { cn } from '@/lib/utils'
 
@@ -16,7 +17,8 @@ import { cn } from '@/lib/utils'
 
 // 路由 staticData.icon 给的动画图标。不单独挂触发:外层整行的 PlayOnHover 悬停时
 // 一起播放(折叠箭头同理)。显式 size-4 shrink-0,收起(icon 模式)时不被压变形。
-export function MenuIcon({ icon: Icon }: { icon?: AdminMenuEntry['icon'] }) {
+export function MenuIcon({ icon }: { icon?: AdminMenuEntry['icon'] }) {
+  const Icon = icon === undefined ? undefined : MENU_ICONS[icon]
   return Icon ? <Icon className='size-4 shrink-0' /> : null
 }
 

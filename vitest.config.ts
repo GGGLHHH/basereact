@@ -10,7 +10,8 @@ import viteConfig from './vite.config.ts'
 // include 的边界 = cadenza-ui,加上与它共享模块级状态的包 —— 预打包产物自带一份依赖,同一个包
 // 要是在别处又按原样加载,就成了两份实例:
 // - motion/react:src/testing/vitest-setup.ts 改的 MotionGlobalConfig 必须是 cadenza-ui 用的那一份;
-// - cadenza-icons:与 cadenza-ui 共用 motion / animate-ui。
+// - cadenza-icons:与 cadenza-ui 共用 motion / animate-ui;
+// - @base-ui/react/tooltip:根文档直接用它的 Provider,库里的提示要认得(见 src/components/hint.test.tsx)。
 // exclude react-dom:不打进产物,和 @testing-library/react 用同一份(react 本身 vitest 默认就排除)。
 //
 // 以后要留意:cadenza-ui 新引入「和应用代码共享 context / 全局配置」的依赖时,把它加进 include
@@ -18,7 +19,12 @@ import viteConfig from './vite.config.ts'
 // 缓存在 node_modules/.vite/vitest,lockfile 变了自动重打。
 const prebundle = {
   enabled: true,
-  include: ['@gedatou/cadenza-ui', '@gedatou/cadenza-icons', 'motion/react'],
+  include: [
+    '@base-ui/react/tooltip',
+    '@gedatou/cadenza-ui',
+    '@gedatou/cadenza-icons',
+    'motion/react',
+  ],
   exclude: ['react-dom'],
 }
 

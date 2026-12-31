@@ -58,7 +58,7 @@ export function UsersPage() {
   )
   const roleCount = role?.length ?? 0
 
-  // 待删目标即弹窗开合信号;删除成功由列表失效自动刷新(DeleteUserDialog 内 invalidate)。
+  // 待删目标即弹窗开合信号;删掉的行当场消失,后面的行随后补上来(useDeleteUser 负责)。
   const [deleteTarget, setDeleteTarget] = useState<AdminUserView | null>(null)
   // 持平台角色的账号按分级才能管(所有者 / 超管要 platform:superadmins,平台管理员要 platform:roles):其余操作者看不到它们的编辑 / 删除。
   const permissions = useMyPermissions()
@@ -67,8 +67,17 @@ export function UsersPage() {
     [permissions],
   )
 
-  const goDetail = (user: AdminUserView) =>
-    void navigate({ params: { userId: user.id }, to: '/admin/users/$userId' })
+  // 进列定义的回调引用要稳:cadenza-ui 从 0.13.2 的下一版起靠列的引用跳过没变的格子。
+  const goDetail = useCallback(
+    (user: AdminUserView) =>
+      void navigate({ params: { userId: user.id }, to: '/admin/users/$userId' }),
+    [navigate],
+  )
+  const goEdit = useCallback(
+    (user: AdminUserView) =>
+      void navigate({ params: { userId: user.id }, to: '/admin/users/$userId/edit' }),
+    [navigate],
+  )
 
   return (
     <>
@@ -127,9 +136,7 @@ export function UsersPage() {
         filtered={q !== undefined || role !== undefined}
         onClearFilters={() => update({ page: 1, q: undefined, role: undefined })}
         onDelete={setDeleteTarget}
-        onEdit={user => {
-          void navigate({ params: { userId: user.id }, to: '/admin/users/$userId/edit' })
-        }}
+        onEdit={goEdit}
         onRowClick={goDetail}
         onSortChange={sortChangeHandler(USER_SORT_FIELDS, update)}
         onView={goDetail}

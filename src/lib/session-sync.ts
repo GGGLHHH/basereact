@@ -1,7 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query'
+import { noop, notifyManager, QueryObserver } from '@tanstack/react-query'
 import type { LinkProps } from '@tanstack/react-router'
 import { useRouter } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
 import { LOGIN_ROUTE } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
@@ -104,22 +105,89 @@ function onSessionChanged(
 }
 
 /**
- * 会话仍在、但换了身份(切换组织 / 别处登录):让当前页面按新会话重新取数。
+ * 屏幕上正在用的查询,替页面先占住,返回放手的函数。
+ *
+ * 换了会话,后台壳要等新的权限回来才把页面重新挂上(见 -shell-layout.tsx 的 key),中间页面是卸掉的。它的列表这时
+ * 已经按新会话发出去了,没人订阅就会被中止(列表都接了 signal),挂回来又得从头取一遍。
+ */
+function holdQueriesOnScreen(queryClient: QueryClient): () => void {
+  const releases = queryClient
+    .getQueryCache()
+    .findAll({ type: 'active' })
+    .map(({ options, queryKey }) =>
+      new QueryObserver(queryClient, { ...options, enabled: false, queryKey }).subscribe(noop),
+    )
+  return () => {
+    for (const release of releases) {
+      release()
+    }
+  }
+}
+
+// 正在按新会话刷新的有几次:本页切着组织,可能又赶上别的标签页换会话。
+let changesUnderway = 0
+const changeListeners = new Set<() => void>()
+
+function countChange(by: -1 | 1): void {
+  changesUnderway += by
+  // 和查询的变化排在一起通知。马上通知的话页面当场就卸,按新会话发的请求排在这一下重画后面,切换组织慢十几毫秒。
+  notifyManager.schedule(() => {
+    for (const listener of changeListeners) {
+      listener()
+    }
+  })
+}
+
+function onChangeCounted(listener: () => void): () => void {
+  changeListeners.add(listener)
+  return () => {
+    changeListeners.delete(listener)
+  }
+}
+
+/**
+ * 会话刚换,守卫还没按新会话判完。这期间后台壳不挂页面(见 -shell-layout.tsx):账号、权限各是一个请求,先回来的那个
+ * 说明不了这一页还能不能看。先挂上的话,没权限的页面会闪出来,人已经在去别处的路上了,它还在发请求。
+ */
+export function useIsSessionChanging(): boolean {
+  return useSyncExternalStore(
+    onChangeCounted,
+    () => changesUnderway > 0,
+    () => false,
+  )
+}
+
+/** 到它结束,守卫已经按新会话判完,该去的页面也换上了。 */
+async function rerunGuard(router: { invalidate: () => Promise<unknown> }): Promise<void> {
+  countChange(1)
+  try {
+    await router.invalidate()
+  } finally {
+    countChange(-1)
+  }
+}
+
+/**
+ * 会话仍在、但换了身份(切换组织 / 别处登录):让当前页面按新会话重新取数,同时让守卫按新会话重跑。
  *
  * 用 resetQueries 而不是 clear():clear() 把查询从缓存里删掉,已挂载的 useQuery 仍绑在被删的
  * 旧查询对象上,不重取、继续显示上一个会话的数据,直到组件碰巧重渲染;router.invalidate()
  * 只重跑守卫 / loader,不保证页面组件重渲染。resetQueries 把**所有**查询就地重置回无数据
  * (旧数据当场从页面消失,keepPreviousData 也拿不到旧行当占位),并立刻重取正在显示的那些;
- * 没挂载的下次用到时再取。之后 router.invalidate() 让守卫按新会话重跑(新组织里没权限的页面
- * 会被转走)。后台壳另按当前组织给页面加 key(见 -shell-layout.tsx),页面整棵重新挂载,
- * 指向旧行的弹窗等页面内状态一并丢掉。
+ * 没挂载的下次用到时再取。router.invalidate() 让守卫按新会话重跑(新组织里没权限的页面会被转走),
+ * 不用等上面那些取完:清空是当场做完的,守卫读不到上一个会话的数据。后台壳等守卫判完才把页面重新挂上
+ * (见 useIsSessionChanging),指向旧行的弹窗等页面内状态一并丢掉。
  */
 export async function refreshSession(
   queryClient: QueryClient,
   router: { invalidate: () => Promise<unknown> },
 ): Promise<void> {
-  await queryClient.resetQueries()
-  await router.invalidate()
+  const release = holdQueriesOnScreen(queryClient)
+  try {
+    await Promise.all([queryClient.resetQueries(), rerunGuard(router)])
+  } finally {
+    release()
+  }
 }
 
 /** 会话结束后能去的页面,都是匿名可达的(公开站的两个见 src/site.ts)。 */
@@ -150,6 +218,8 @@ export async function leaveEndedSession(
   },
   to?: SessionExit,
 ): Promise<void> {
+  // 刚写完在等投影跟上的(lib/paged-cache.ts)不等了:到点时人可能还在去登录页的路上,再问就是 401 和「会话已过期」。
+  queryClient.removeQueries({ queryKey: queryKeys.ownWrites() })
   await queryClient.cancelQueries()
   markAnonymous(queryClient)
   const pathname = router.state.location.pathname

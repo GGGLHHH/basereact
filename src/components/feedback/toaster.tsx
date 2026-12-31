@@ -1,12 +1,6 @@
-import {
-  CircleCheckIcon,
-  InfoIcon,
-  LoaderIcon,
-  OctagonAlertIcon,
-  TriangleAlertIcon,
-} from '@gedatou/cadenza-icons'
 import { useTheme } from 'next-themes'
 import type { CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ToasterProps } from 'sonner'
 import { Toaster as Sonner } from 'sonner'
@@ -20,7 +14,62 @@ const STYLE: CSSProperties & Record<`--${string}`, string> = {
   '--border-radius': 'var(--radius)',
 }
 
-export function Toaster(props: ToasterProps) {
+type ToastIcons = NonNullable<ToasterProps['icons']>
+type LoadToastIcons = () => Promise<{ TOAST_ICONS: ToastIcons }>
+
+/** 图标还没到就弹了:先占住位置,并去取(上一次没取到的话,这里再试一次)。 */
+function PendingIcon({ load }: { load: () => void }) {
+  useEffect(load, [load])
+  return <span className='size-5' />
+}
+
+/**
+ * 状态图标是动画图标,背后是整个动画库,不能进每个页面的首屏:访客第一次点击、按键或聚焦时才去取
+ * (提示几乎都是操作引出来的,等接口回来弹提示时图标已经在手)。
+ *
+ * 跟着操作只取这一次。没取到就等真有提示要弹时再试,提示的文字不等它 —— 发过新版以后旧的那块已经没了,
+ * 每按一个键都去要的话,服务端每次都得渲染一张 404 页。
+ */
+function useToastIcons(load: LoadToastIcons): ToastIcons {
+  const [icons, setIcons] = useState<ToastIcons>()
+  const loadingRef = useRef(false)
+  const warmedUpRef = useRef(false)
+  const fetchIcons = useCallback(() => {
+    if (loadingRef.current) {
+      return
+    }
+    loadingRef.current = true
+    load().then(
+      loaded => setIcons(loaded.TOAST_ICONS),
+      () => {
+        loadingRef.current = false
+      },
+    )
+  }, [load])
+  useEffect(() => {
+    const events = ['focusin', 'keydown', 'pointerdown'] as const
+    const warmUp = () => {
+      if (!warmedUpRef.current) {
+        warmedUpRef.current = true
+        fetchIcons()
+      }
+    }
+    for (const event of events) {
+      window.addEventListener(event, warmUp, { capture: true, passive: true })
+    }
+    return () => {
+      for (const event of events) {
+        window.removeEventListener(event, warmUp, { capture: true })
+      }
+    }
+  }, [fetchIcons])
+  const pending = <PendingIcon load={fetchIcons} />
+  return (
+    icons ?? { success: pending, info: pending, warning: pending, error: pending, loading: pending }
+  )
+}
+
+export function Toaster({ loadIcons, ...props }: ToasterProps & { loadIcons: LoadToastIcons }) {
   const { t } = useTranslation('common')
   const { theme = 'system' } = useTheme()
 
@@ -31,14 +80,7 @@ export function Toaster(props: ToasterProps) {
       position='top-center'
       visibleToasts={5}
       duration={3000}
-      // 状态图标随 toast 出现播一遍;加载中一直循环(Loader 自己就是转圈动画)。
-      icons={{
-        success: <CircleCheckIcon animate className='size-5' />,
-        info: <InfoIcon animate className='size-5' />,
-        warning: <TriangleAlertIcon animate className='size-5' />,
-        error: <OctagonAlertIcon animate className='size-5' />,
-        loading: <LoaderIcon animate loop className='size-5' />,
-      }}
+      icons={useToastIcons(loadIcons)}
       style={STYLE}
       theme={oneOf(theme, ['light', 'dark', 'system'], 'system')}
       toastOptions={{

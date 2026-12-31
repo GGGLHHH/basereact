@@ -41,10 +41,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+async function renderDialog(onOpenChange: (open: boolean) => void = () => {}) {
+  render(<CreateTenantDialog open onOpenChange={onOpenChange} />)
+  // 弹窗先开,表单在单独的文件里、后一步到(见 components/lazy-part.tsx)。
+  await screen.findByLabelText(/Name/)
+}
+
 describe('createTenantDialog', () => {
   it('creates a tenant with a trimmed name and slug', async () => {
     const onOpenChange = vi.fn<(open: boolean) => void>()
-    render(<CreateTenantDialog open onOpenChange={onOpenChange} />)
+    await renderDialog(onOpenChange)
 
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: '  Acme Corp ' } })
     fireEvent.change(screen.getByLabelText(/Slug/), { target: { value: 'acme' } })
@@ -57,7 +63,7 @@ describe('createTenantDialog', () => {
   })
 
   it('rejects a slug the backend would refuse', async () => {
-    render(<CreateTenantDialog open onOpenChange={() => {}} />)
+    await renderDialog()
 
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Acme' } })
     fireEvent.change(screen.getByLabelText(/Slug/), { target: { value: 'Acme Corp' } })
@@ -67,11 +73,22 @@ describe('createTenantDialog', () => {
     expect(h.mutateAsync).not.toHaveBeenCalled()
   })
 
+  it.each(['   ', 'x'.repeat(101)])('rejects a blank or overlong name: %j', async name => {
+    await renderDialog()
+
+    fireEvent.change(screen.getByLabelText(/Name/), { target: { value: name } })
+    fireEvent.change(screen.getByLabelText(/Slug/), { target: { value: 'acme' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
+
+    expect(await screen.findByText('Name must be 1–100 characters')).toBeTruthy()
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+  })
+
   it('shows a taken slug next to the slug field (409)', async () => {
     h.mutateAsync.mockRejectedValue(
       new ApiErrorClass('Conflict', { code: 'conflict', status: 409 }),
     )
-    render(<CreateTenantDialog open onOpenChange={() => {}} />)
+    await renderDialog()
 
     fireEvent.change(screen.getByLabelText(/Name/), { target: { value: 'Acme' } })
     fireEvent.change(screen.getByLabelText(/Slug/), { target: { value: 'acme' } })

@@ -11,6 +11,16 @@
   --color-auth-success: var(--auth-success);
   --color-auth-fail: var(--auth-fail);
   --color-auth-warn: var(--auth-warn);
+  /* 加载圈的一段(components/spinner.tsx):八段依次变淡,首尾相接就是在转。 */
+  --animate-spinner-segment: spinner-segment 1.2s linear infinite;
+  @keyframes spinner-segment {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.25;
+    }
+  }
   /* Mirror tokens.css :root --radius here so static tooling (better-tailwindcss)
      can resolve the radius scale; :root value drives runtime var(--radius). */
   --radius: 0.625rem;

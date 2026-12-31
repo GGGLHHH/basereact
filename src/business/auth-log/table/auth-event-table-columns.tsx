@@ -1,11 +1,12 @@
 import type { DataTableColumn } from '@gedatou/cadenza-ui'
 import type { TFunction } from 'i18next'
 
-import { ago, hms } from '@/business/auth-log/format'
+import { hms } from '@/business/auth-log/format'
 import { EVENT_META, REASON_LABEL_KEY, TONE_VAR } from '@/business/auth-log/palette'
 import type { AuthEvent } from '@/business/auth-log/types'
 import { cn } from '@/lib/utils'
 
+import { Ago } from './ago'
 import { OutcomePill } from './outcome-pill'
 
 export type AuthEventColumnDef = DataTableColumn<AuthEvent>
@@ -23,7 +24,9 @@ export function createAuthEventColumns(t: TFunction): AuthEventColumnDef[] {
       cell: event => (
         <span className='font-mono text-xs whitespace-nowrap text-muted-foreground'>
           <span className='text-foreground'>{hms(event.occurredAt)}</span>
-          <span className='ml-1.5'>{ago(event.occurredAt)}</span>
+          <span className='ml-1.5'>
+            <Ago iso={event.occurredAt} />
+          </span>
         </span>
       ),
     },

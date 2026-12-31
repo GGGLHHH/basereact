@@ -108,6 +108,21 @@ describe('teamSwitcher without a current marker', () => {
   })
 })
 
+describe('tenantMenu on the 403 page', () => {
+  it('leads on when another tab has switched to the picked tenant already', async () => {
+    h.tenants = [tenant('t1', 'Default Org', true), tenant('t2', 'Demo Org')]
+    const onSwitched = vi.fn()
+    render(<TenantMenu onSwitched={onSwitched} />)
+
+    fireEvent.click(document.querySelector<HTMLElement>(TRIGGER)!)
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: /Default Org/ }))
+
+    // 什么都不做的话,人就困在 403 上了:想去的组织已经是当前的,点了没反应。
+    expect(onSwitched).toHaveBeenCalledTimes(1)
+    expect(h.mutate).not.toHaveBeenCalled()
+  })
+})
+
 describe('tenantMenu (frontend header)', () => {
   it('switcher_hidden_with_single_tenant', () => {
     h.tenants = [tenant('t1', 'Default Org', true)]

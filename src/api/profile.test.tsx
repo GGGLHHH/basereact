@@ -5,17 +5,27 @@ import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { ProfileResponse } from '@/generated/api-types'
-import { getMyProfile, putMyProfile } from '@/generated/client'
+import type { AdminUserView, ProfileResponse } from '@/generated/api-types'
+import { getMyProfile, listUsers, putMyProfile, setUserProfile } from '@/generated/client'
 import { requestJson } from '@/lib/api-client'
 import { queryKeys } from '@/lib/query-keys'
 import { MAX_UPLOAD_BYTES } from '@/lib/upload-limit'
+import { openTab, projectedList, wait } from '@/testing/admin-lists'
 
-import { profileQueryOptions, useMyProfile, useUpdateProfile, useUploadAvatar } from './profile'
+import {
+  profileQueryOptions,
+  useMyProfile,
+  useUpdateProfile,
+  useUpdateUserProfile,
+  useUploadAvatar,
+  useUploadUserAvatar,
+} from './profile'
+import { useUsers } from './users'
 
 vi.mock('@/generated/client', () => ({
   getMyProfile: vi.fn(),
   getUserProfile: vi.fn(),
+  listUsers: vi.fn(),
   putMyProfile: vi.fn(),
   setUserProfile: vi.fn(),
 }))
@@ -48,6 +58,7 @@ function wrapper(client: QueryClient) {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.clearAllMocks()
 })
 
@@ -102,6 +113,74 @@ describe('useUpdateProfile', () => {
   })
 })
 
+// 自己的资料有两份缓存:侧栏和个人页的,账号编辑页的。
+describe('one profile under two keys', () => {
+  const old = fakeProfile({ display_name: 'Old Name', phone: '1' })
+  const saved = fakeProfile({ display_name: 'New Name', phone: '2' })
+  const request = { avatar_content_id: null, display_name: 'New Name', phone: '2' }
+
+  it('saving my profile updates what the account editor starts from', async () => {
+    vi.mocked(putMyProfile).mockResolvedValue(saved)
+    const client = makeClient()
+    client.setQueryData(queryKeys.profile.detail('u1'), old)
+    const { result } = renderHook(() => useUpdateProfile(), { wrapper: wrapper(client) })
+    await result.current.mutateAsync(request)
+    // 编辑页拿旧的当初值的话,再存一次(全量替换)就把刚改的电话盖回去了。
+    expect(client.getQueryData(queryKeys.profile.detail('u1'))).toStrictEqual(saved)
+  })
+
+  it('saving my own account in the editor updates the sidebar', async () => {
+    vi.mocked(setUserProfile).mockResolvedValue(saved)
+    const client = makeClient()
+    client.setQueryData(queryKeys.profile.me(), old)
+    const { result } = renderHook(() => useUpdateUserProfile(), { wrapper: wrapper(client) })
+    await result.current.mutateAsync({ request, userId: 'u1' })
+    expect(client.getQueryData(queryKeys.profile.me())).toStrictEqual(saved)
+  })
+
+  it('saving somebody else leaves the sidebar alone', async () => {
+    vi.mocked(setUserProfile).mockResolvedValue({ ...saved, user_id: 'u2' })
+    const client = makeClient()
+    client.setQueryData(queryKeys.profile.me(), old)
+    const { result } = renderHook(() => useUpdateUserProfile(), { wrapper: wrapper(client) })
+    await result.current.mutateAsync({ request, userId: 'u2' })
+    expect(client.getQueryData(queryKeys.profile.me())).toStrictEqual(old)
+    expect(client.getQueryData(queryKeys.profile.detail('u2'))).toMatchObject({ user_id: 'u2' })
+  })
+})
+
+// 结果回来之前,别的标签页可能换了个账号登录。
+describe('my profile saved while another account signed in', () => {
+  it.each([
+    [
+      'the name',
+      () => {
+        const update = useUpdateProfile()
+        const request = { avatar_content_id: null, display_name: 'Ada', phone: null }
+        return () => update.mutateAsync(request)
+      },
+    ],
+    [
+      'the picture',
+      () => {
+        const upload = useUploadAvatar()
+        return () => upload.mutateAsync(new File(['x'], 'a.png', { type: 'image/png' }))
+      },
+    ],
+  ])('leaves the profile of that account in the sidebar: %s', async (_name, useSave) => {
+    const saved = fakeProfile({ display_name: 'Ada', user_id: 'u1' })
+    vi.mocked(putMyProfile).mockResolvedValue(saved)
+    vi.mocked(requestJson).mockResolvedValue(saved)
+    const client = makeClient()
+    const theirs = fakeProfile({ display_name: 'Bob', user_id: 'u2' })
+    client.setQueryData(queryKeys.profile.me(), theirs)
+
+    const { result } = renderHook(useSave, { wrapper: wrapper(client) })
+    await result.current()
+    expect(client.getQueryData(queryKeys.profile.me())).toStrictEqual(theirs)
+  })
+})
+
 describe('useUploadAvatar', () => {
   it('pOSTs the picked file as multipart to /profiles/me/avatar and seeds profile.me', async () => {
     const bound = fakeProfile({
@@ -136,5 +215,47 @@ describe('useUploadAvatar', () => {
 
     await expect(result.current.mutateAsync(file)).rejects.toThrow('The limit is 10 MB')
     expect(requestJson).not.toHaveBeenCalled()
+  })
+})
+
+// 传头像慢,这期间又存了名字:头像先发起、后回来,当成旧的不拿来补。列表上的头像得靠重取,而存名字那次的重取早就用掉了。
+describe('a picture that is still uploading when the name is saved', () => {
+  const FIRST_PAGE = { order: 'desc', page: 1, size: 20, sort_by: 'created_at' } as const
+  const account: AdminUserView = {
+    avatar_url: '/old.png',
+    created_at: '2026-01-01T00:00:00Z',
+    display_name: 'Ada',
+    email: null,
+    email_verified: false,
+    id: 'u1',
+    roles: [],
+    username: 'ada',
+  }
+
+  it('shows on the account list in the end, with the new name', async () => {
+    vi.useFakeTimers()
+    const list = projectedList([account])
+    vi.mocked(listUsers).mockImplementation(async ({ query }) => list.read(query))
+    const named = { ...account, display_name: 'Ada L' }
+    vi.mocked(setUserProfile).mockImplementation(async () => {
+      list.write(() => [named])
+      return fakeProfile({ avatar_url: '/old.png', display_name: 'Ada L' })
+    })
+    vi.mocked(requestJson).mockImplementation(async () => {
+      await new Promise(resolve => {
+        setTimeout(resolve, 6000)
+      })
+      list.write(() => [{ ...named, avatar_url: '/new.png' }])
+      return fakeProfile({ avatar_url: '/new.png', display_name: 'Ada L' })
+    })
+    const { open, use } = openTab()
+    const page = await open(() => useUsers(FIRST_PAGE))
+    const upload = use(() => useUploadUserAvatar('u1'))
+    const saveProfile = use(useUpdateUserProfile)
+    upload.mutate(new File(['x'], 'a.png', { type: 'image/png' }))
+    await wait(1000)
+    saveProfile.mutate({ request: { display_name: 'Ada L' }, userId: 'u1' })
+    await wait(60_000)
+    expect(page.rows()).toStrictEqual([{ ...named, avatar_url: '/new.png' }])
   })
 })

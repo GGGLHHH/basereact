@@ -54,4 +54,14 @@ describe('accountSection', () => {
       }),
     )
   })
+
+  it('rejects a blank username', async () => {
+    render(<AccountSection user={fakeUser()} />)
+
+    fireEvent.change(screen.getByLabelText(/Username/), { target: { value: '   ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Username is required')).toBeTruthy()
+    expect(h.mutateAsync).not.toHaveBeenCalled()
+  })
 })

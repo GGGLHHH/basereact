@@ -61,6 +61,7 @@ Loaders, `staticData`, `beforeLoad`, and the `createFileRoute` call itself stay 
 - **Adding `export` to the inline component** to make it importable → the warning + a chunk that no longer code-splits. Split to a `-`-file instead.
 - **A test file `foo.test.tsx` under `routes/` without the `-`** → the generator turns it into a phantom route. Name it `-foo.test.tsx` (or place it outside `routes/`).
 - **Splitting every route preemptively** → churn for components nothing imports. Split only when something actually imports it.
+- **`pendingComponent` in the page's file** → the router lazy-loads `component` but keeps `pendingComponent` in the entry chunk, so the shared file (the whole page) joins the first load of every page. Give the pending component its own `-` file (`src/routes/-route-files.test.ts` checks this).
 
 ## Real example
 

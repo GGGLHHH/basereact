@@ -4,11 +4,11 @@ import type { ComponentProps } from 'react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { z } from 'zod'
+import * as z from 'zod/mini'
 
 import { frontendLandingAfterLogin, useAdminLogin, useLogin } from '@/api/auth'
 import { Field, FieldGroup } from '@/components/field'
-import { formProps, useAppForm } from '@/components/form'
+import { formProps, useTextForm } from '@/components/form/text-form'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { UserResponse } from '@/generated/api-types'
 import { ApiErrorClass, getErrorMessage, TENANT_REQUIRED_CODE } from '@/lib/api-client'
@@ -30,12 +30,12 @@ export function LoginForm({
   const loginSchema = useMemo(
     () =>
       z.object({
-        identifier: z.string().min(1, t('auth.login.identifierRequired')),
-        password: z.string().min(1, t('auth.login.passwordRequired')),
+        identifier: z.string().check(z.minLength(1, t('auth.login.identifierRequired'))),
+        password: z.string().check(z.minLength(1, t('auth.login.passwordRequired'))),
       }),
     [t],
   )
-  const form = useAppForm({
+  const form = useTextForm({
     defaultValues: {
       identifier: '',
       password: '',
