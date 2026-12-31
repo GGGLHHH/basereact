@@ -78,7 +78,7 @@ describe('autoFitDataTable', () => {
   })
 
   it('hands the library the same columns as long as the caller does', () => {
-    // cadenza-ui 从 0.13.2 的下一版起靠列的引用跳过没变的格子;每次都新造一份的话,升级了也跳不过。
+    // cadenza-ui 靠列的引用跳过没变的格子;每次都新造一份的话就跳不过。
     const table = (columns: typeof COLUMNS) => (
       <AutoFitDataTable aria-label='Widgets' columns={columns} items={ITEMS} />
     )

@@ -14,8 +14,7 @@ import { MembersPage } from './-members-page'
 import { TenantsPage } from './tenants/-tenants-page'
 import { UsersPage } from './users/-users-page'
 
-// cadenza-ui 从 0.13.2 的下一版起,靠列定义的引用跳过没变的格子(0.13.2 还是每次都整张表重画)。页面开个确认框
-// (自己的 state 动一下)就换一套列的话,升级了也跳不过 —— 只要有一个进列定义的回调是当场新建的,就会这样。
+// cadenza-ui 靠列定义的引用跳过没变的格子。页面开个确认框(自己的 state 动一下)就换一套列的话,就跳不过 —— 只要有一个进列定义的回调是当场新建的,就会这样。
 const h = vi.hoisted(() => ({
   /** 每张表交给库的列定义,按表的名字分。 */
   columns: new Map<string, Set<unknown>>(),

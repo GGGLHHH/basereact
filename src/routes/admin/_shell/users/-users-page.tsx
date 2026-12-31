@@ -67,7 +67,7 @@ export function UsersPage() {
     [permissions],
   )
 
-  // 进列定义的回调引用要稳:cadenza-ui 从 0.13.2 的下一版起靠列的引用跳过没变的格子。
+  // 进列定义的回调引用要稳:cadenza-ui 靠列的引用跳过没变的格子。
   const goDetail = useCallback(
     (user: AdminUserView) =>
       void navigate({ params: { userId: user.id }, to: '/admin/users/$userId' }),

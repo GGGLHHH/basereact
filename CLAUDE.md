@@ -41,7 +41,7 @@ baserust 全家桶的前端**脚手架**:提供可复用的范式(不是业务�
   菜单图标写 `MENU_ICONS` 的键名,`pendingComponent` 单独放一个文件。首屏共用组件里的按钮用 `LightButton`;页面里可以晚一步到的(图表、弹窗里的表单)用 `lazyPart`。
   `pnpm bundle-budget` 在构建后检查(CI 也跑),超了会列出是哪几块变大。
 - **表单校验**用 `import * as z from 'zod/mini'`(规则写在 `.check(…)` 里),不引完整的 `zod`。
-- **进列定义的回调引用要稳**(`setState`、`useCallback`):cadenza-ui 从 0.13.2 的下一版起靠列的引用跳过没变的格子;0.13.2 还不会,父级一动整张表都重画。
+- **进列定义的回调引用要稳**(`setState`、`useCallback`):cadenza-ui(0.14.0 起)靠列的引用跳过没变的格子,每次新造一份就整张表都重画。
 - **请求**:都经 `src/lib/api-client.ts`(401 自动刷新并重试,刷新不了才跳登录页)。面向用户的错误文案用 `getErrorMessage(error)`。
   前台、后台**各一个会话**(后端各一对 cookie):api-client 按所在页面给每个请求带 `x-auth-surface`(`src/lib/surface.ts`),后台页面调前台接口也用后台会话;
   会话变更的广播(`broadcastSessionChanged(reason, surface)`)只让同一边的标签页跟着刷新。
