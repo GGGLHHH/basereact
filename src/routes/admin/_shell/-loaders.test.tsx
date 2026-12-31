@@ -99,7 +99,11 @@ const SHELL: Record<string, unknown> = {
 const PAGES: Record<string, unknown> = {
   'admin/auth/members': page([ada]),
   'admin/auth/users/u1': { ...ada, created_at: '2026-01-01T00:00:00Z', roles: [] },
-  'admin/monitoring': { generated_at: '2026-01-01T00:00:00Z', instances: [] },
+  'admin/monitoring': {
+    assessment: { issues: [], parts: [], status: 'ok', tightest: [], too_few_requests: true },
+    generated_at: '2026-01-01T00:00:00Z',
+    instances: [],
+  },
   'admin/platform/tenants/t1': { id: 't1', name: 'Acme', slug: 'acme', status: 'active' },
 }
 
@@ -166,7 +170,16 @@ describe('opening a page', () => {
     ['/admin/tenants?page=2', ['admin/platform/tenants']],
     ['/admin/widgets?page=2', ['frontend/widgets']],
     ['/admin/auth-log?page=2', ['admin/auth/auth-events']],
-    ['/admin/monitoring?range=7d', ['admin/monitoring', 'admin/monitoring/history']],
+    [
+      '/admin/monitoring?range=7d',
+      [
+        'admin/monitoring',
+        'admin/monitoring/dependencies',
+        'admin/monitoring/history',
+        'admin/monitoring/pages',
+        'admin/monitoring/server',
+      ],
+    ],
     ['/admin/users/u1/edit', ['admin/auth/roles', 'admin/auth/users/u1', 'admin/users/u1/profile']],
     ['/admin/tenants/t1', ['admin/platform/tenants/t1', 'admin/platform/tenants/t1/members']],
   ])('%s: asks for its data before anything is drawn, and only once', async (path, expected) => {

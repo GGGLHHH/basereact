@@ -52,13 +52,8 @@ describe('the monitoring page', () => {
     expect(asked()).toStrictEqual({ history: 2, report: 2 })
   })
 
-  it('asks for the history of the range that is picked, and for none while the last hour is', async () => {
+  it('asks for the history of the range that is picked', async () => {
     const { mount } = openTab()
-    const page = mount(() => useMonitoringHistory(null))
-    await wait(60_000)
-    expect(getMonitoringHistory).not.toHaveBeenCalled()
-    page.unmount()
-
     mount(() => useMonitoringHistory('7d'))
     await wait(0)
     expect(getMonitoringHistory).toHaveBeenCalledTimes(1)

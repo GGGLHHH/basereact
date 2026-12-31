@@ -1,15 +1,17 @@
-import type { InstanceReport } from '@/generated/api-types'
+import type { HealthStatus, InstanceReport } from '@/generated/api-types'
 
 import type { Health } from './status'
 
-/** 5xx 比例超过它就算"错误偏多"(与 KPI 卡片的标红阈值一致)。 */
-export const ERROR_RATE_WARN = 0.05
+/** 后端的结论 → 页面上的样子。正不正常一律由后端判断(baserust 的 `assessment.rs`),这里不设门槛。 */
+export const HEALTH_OF: Record<HealthStatus, Health> = {
+  ok: 'ok',
+  warning: 'warn',
+  critical: 'down',
+}
 
-/** 进程整体健康:拉不到 / 任一依赖不可用 → 异常;5xx 偏多 → 警告。 */
-export function instanceHealth(i: InstanceReport): Health {
-  if (!i.reachable || i.checks.some(c => !c.ok)) return 'down'
-  if (i.traffic.requests > 0 && i.traffic.errors_5xx / i.traffic.requests > ERROR_RATE_WARN) {
-    return 'warn'
-  }
-  return 'ok'
+/** 单个进程:拉不到、有依赖不通就是异常。 */
+export function instanceHealth(instance: InstanceReport): Health {
+  const broken = instance.checks.filter(check => !check.ok)
+  if (!instance.reachable || broken.some(check => check.required !== false)) return 'down'
+  return broken.length > 0 ? 'warn' : 'ok'
 }

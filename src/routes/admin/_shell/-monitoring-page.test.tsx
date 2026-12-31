@@ -6,14 +6,30 @@ import { act, cleanup, render, screen, within } from '@testing-library/react'
 import { useLayoutEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { HistoryPoint, InstanceReport, MonitoringReport } from '@/generated/api-types'
+import type {
+  DependenciesReport,
+  HistoryPoint,
+  HistoryReport,
+  InstanceReport,
+  Issue,
+  MonitoringReport,
+  ServerReport,
+} from '@/generated/api-types'
 
 import { MonitoringPage } from './-monitoring-page'
 
 const h = vi.hoisted(() => ({
+  dependencies: undefined as unknown,
+  history: undefined as unknown,
   navigate: vi.fn(),
+  pages: {
+    pages: [{ errors: 2, p75_ms: 1640, page: '/admin/users', visits: 94 }],
+    points: [],
+    previous: [],
+  },
   plots: 0,
   report: undefined as unknown,
+  server: undefined as unknown,
   search: { page: 1, range: '1h', size: 20, tab: 'overview' },
   /** 每张表画了几次,按表的名字分。 */
   tables: new Map<string, number>(),
@@ -36,7 +52,11 @@ vi.mock('@tanstack/react-router', async importOriginal => ({
 }))
 vi.mock('@/api/monitoring', () => ({
   useMonitoring: () => ({ data: h.report, isError: false }),
-  useMonitoringHistory: () => ({ data: undefined, isPending: false }),
+  useMonitoringDependencies: () => ({ data: h.dependencies }),
+  useMonitoringGauges: () => ({ data: undefined, isPending: false }),
+  useMonitoringHistory: () => ({ data: h.history, isPending: false }),
+  useMonitoringPages: () => ({ data: h.pages }),
+  useMonitoringServer: () => ({ data: h.server }),
   useMonitoringLogs: () => ({ data: undefined, isPending: true }),
 }))
 vi.mock('./-monitoring/trend-plot', () => ({
@@ -55,6 +75,7 @@ const point: HistoryPoint = {
   errors_5xx: 0,
   in_flight: 0,
   outbox_published: 0,
+  p95_ms: 5,
   pool_in_use: 1,
   pool_max: 10,
   projector_pending: 0,
@@ -102,11 +123,102 @@ const instance: InstanceReport = {
 }
 
 /** 又轮询到一份:时间、运行时长变了,别的没变的部分 react-query 保持原引用。 */
-function poll(secondsLater: number): MonitoringReport {
+function poll(secondsLater: number, issues: Issue[] = []): MonitoringReport {
   return {
+    assessment: {
+      issues,
+      parts: [
+        { part: 'app', status: 'ok' },
+        { part: 'server', status: issues.length > 0 ? 'warning' : 'ok' },
+      ],
+      status: issues[0]?.status ?? 'ok',
+      tightest: [{ kind: 'disk', limit: 0.8, ratio: 0.86 }],
+      too_few_requests: false,
+    },
     generated_at: new Date(NOW + secondsLater * 1000).toISOString(),
     instances: [{ ...instance, uptime_secs: 60 + secondsLater }],
   }
+}
+
+const history: HistoryReport = {
+  details_from: point.at,
+  from: point.at,
+  instances: [
+    {
+      db_operations: [],
+      points: [point],
+      previous: [{ ...point, requests: 9 }],
+      role: 'combined',
+      routes: [],
+      traffic: { errors_4xx: 0, errors_5xx: 0, requests: 3 },
+    },
+  ],
+  markers: [],
+  persistent: true,
+  range: '1h',
+  step_secs: 60,
+  to: '2026-01-01T12:00:00Z',
+}
+
+const server: ServerReport = {
+  backups: [
+    {
+      at: '2026-01-01T03:30:00Z',
+      duration_secs: 72,
+      error: 'no space left',
+      scope: 'full',
+      succeeded: false,
+    },
+  ],
+  configured: true,
+  disk_days_left: 9.2,
+  disk_growth: [{ bytes: 1024 ** 3, kind: 'backups' }],
+  report: {
+    at: point.at,
+    booted_at: '2025-12-30T12:00:00Z',
+    containers: [
+      {
+        memory_bytes: 1024 ** 2,
+        name: 'pg',
+        out_of_memory: false,
+        restarts: 0,
+        started_at: '2025-12-30T12:00:00Z',
+        state: 'stopped',
+      },
+    ],
+    cpu_count: 4,
+    disk: {
+      available_bytes: 14 * 1024 ** 3,
+      total_bytes: 100 * 1024 ** 3,
+      used_bytes: 86 * 1024 ** 3,
+    },
+    disk_usage: [{ bytes: 38 * 1024 ** 3, kind: 'backups' }],
+    memory_total_bytes: 8 * 1024 ** 3,
+    memory_used_bytes: 4 * 1024 ** 3,
+  },
+}
+
+const dependencies: DependenciesReport = {
+  database: {
+    at: point.at,
+    connections: 71,
+    largest_tables: [{ bytes: 1024 ** 3, name: 'idm.sessions', rows: null }],
+    lock_waiters: 2,
+    max_connections: 100,
+    sees_all_sessions: true,
+    size_bytes: 12 * 1024 ** 3,
+    statements: null,
+    waiting: [{ blocked_by: 'update b', query: 'update a', waited_secs: 48 }],
+  },
+}
+
+const diskIssue: Issue = {
+  code: 'disk_nearly_full',
+  days_left: 9.2,
+  limit: 0.8,
+  part: 'server',
+  status: 'warning',
+  value: 0.86,
 }
 
 beforeEach(() => {
@@ -120,7 +232,12 @@ beforeEach(() => {
     },
   )
   h.plots = 0
+  h.dependencies = dependencies
+  h.history = history
   h.report = poll(0)
+  h.search = { page: 1, range: '1h', size: 20, tab: 'overview' }
+  h.server = server
+  h.navigate.mockClear()
   h.tables.clear()
 })
 
@@ -142,16 +259,18 @@ describe('monitoringPage', () => {
 
     render(<Opened />)
     expect(plotsInFirstFrame).toHaveBeenCalledExactlyOnceWith(0)
-    expect(screen.getAllByTestId('plot')).toHaveLength(8)
+    expect(screen.getAllByTestId('plot')).toHaveLength(3)
   })
 
   it('redraws only what a new report changed', async () => {
+    h.search.tab = 'app'
     const view = render(<MonitoringPage />)
-    expect(await screen.findAllByTestId('plot')).toHaveLength(8)
+    const drawn = await screen.findAllByTestId('plot')
+    expect(drawn.length).toBeGreaterThan(0)
     const plots = h.plots
     const tables = new Map(h.tables)
     expect([...tables.keys()]).toStrictEqual(
-      expect.arrayContaining(['Endpoints', 'Database operations', 'Outbox relays']),
+      expect.arrayContaining(['Endpoints', 'Database operations']),
     )
 
     act(() => {
@@ -163,11 +282,10 @@ describe('monitoringPage', () => {
     expect(h.plots).toBe(plots)
     expect(h.tables.get('Endpoints')).toBe(tables.get('Endpoints'))
     expect(h.tables.get('Database operations')).toBe(tables.get('Database operations'))
-    // 「多久没轮询」跟着时间走,这张表每份报告都要重算。
-    expect(h.tables.get('Outbox relays')).toBeGreaterThan(tables.get('Outbox relays')!)
   })
 
   it('flags a stalled relay although its data no longer moves', () => {
+    h.search.tab = 'tasks'
     const view = render(<MonitoringPage />)
     const relays = () => within(screen.getByRole('table', { name: 'Outbox relays' }))
     expect(relays().getByText('50s ago').textContent).toBe('●50s ago')
@@ -178,5 +296,71 @@ describe('monitoringPage', () => {
     })
     view.rerender(<MonitoringPage />)
     expect(relays().getByText('1m 10s ago').textContent).toBe('✕1m 10s ago')
+  })
+
+  it('leads with what needs attention and where to look', () => {
+    h.report = poll(0, [diskIssue])
+    render(<MonitoringPage />)
+    const verdict = within(screen.getByRole('region', { name: 'Verdict' }))
+    expect(verdict.getByText('Working, with 1 thing to look at')).toBeDefined()
+    expect(verdict.getByText('The disk is 86% full')).toBeDefined()
+    expect(verdict.getByText('Full in about 9 days at the pace of the last week.')).toBeDefined()
+    // 有事的那一页,页签上带着数。
+    expect(screen.getByRole('tab', { name: /Server/ }).textContent).toBe('Server1')
+
+    act(() => verdict.getByRole('button', { name: 'Open Server' }).click())
+    const [[options]] = h.navigate.mock.calls as [[{ search: (prev: object) => object }]]
+    expect(options.search({ from: 'x', range: '7d' })).toMatchObject({
+      from: undefined,
+      range: '7d',
+      tab: 'server',
+    })
+  })
+
+  it('says so when nothing is wrong', () => {
+    render(<MonitoringPage />)
+    expect(screen.getByText('Everything is fine')).toBeDefined()
+    expect(screen.getByText('Same time yesterday 9', { exact: false })).toBeDefined()
+  })
+
+  it('shows the server, or why there is nothing to show', () => {
+    h.search.tab = 'server'
+    const view = render(<MonitoringPage />)
+    expect(screen.getByText('14 GB left, full in about 9 days')).toBeDefined()
+    expect(
+      within(screen.getByRole('table', { name: 'What uses the disk' })).getByText('+1.0 GB'),
+    ).toBeDefined()
+    expect(
+      within(screen.getByRole('table', { name: 'Containers' })).getByText('Stopped'),
+    ).toBeDefined()
+
+    h.server = { ...server, configured: false, report: null }
+    view.rerender(<MonitoringPage />)
+    expect(screen.getByText(/This environment has no server data/)).toBeDefined()
+  })
+
+  it('shows who waits for whom in the database', () => {
+    h.search.tab = 'database'
+    render(<MonitoringPage />)
+    const locks = within(screen.getByRole('table', { name: 'Lock waits' }))
+    expect(locks.getByText('update a')).toBeDefined()
+    expect(locks.getByText('update b')).toBeDefined()
+    expect(screen.getByText(/Statement statistics \(pg_stat_statements\) are off/)).toBeDefined()
+  })
+
+  it('shows failed backups with the reason', () => {
+    h.search.tab = 'tasks'
+    render(<MonitoringPage />)
+    const backups = within(screen.getByRole('table', { name: 'Backups' }))
+    expect(backups.getByText('no space left')).toBeDefined()
+    expect(backups.getByText('Failed')).toBeDefined()
+  })
+
+  it('shows how long pages take to open for users', () => {
+    h.search.tab = 'app'
+    render(<MonitoringPage />)
+    const pages = within(screen.getByRole('table', { name: 'Page load' }))
+    expect(pages.getByText('1.6 s')).toBeDefined()
+    expect(pages.getByText('94')).toBeDefined()
   })
 })

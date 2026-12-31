@@ -1,162 +1,447 @@
-import { Tabs, TabsList, TabsTab } from '@gedatou/cadenza-ui'
+import { Badge, Tabs, TabsList, TabsTab } from '@gedatou/cadenza-ui'
 import { getRouteApi } from '@tanstack/react-router'
-import { memo, useCallback, useState } from 'react'
+import type { ReactNode } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useMonitoring, useMonitoringHistory } from '@/api/monitoring'
+import {
+  useMonitoring,
+  useMonitoringDependencies,
+  useMonitoringGauges,
+  useMonitoringHistory,
+  useMonitoringPages,
+  useMonitoringServer,
+} from '@/api/monitoring'
 import { Card } from '@/components/ui/card'
-import type { HistoryRange, InstanceRole } from '@/generated/api-types'
-import { oneOf } from '@/lib/search-params'
+import type {
+  HistoryRange,
+  HistoryReport,
+  InstanceRole,
+  MonitoringReport,
+  Part,
+} from '@/generated/api-types'
 import { cn } from '@/lib/utils'
 
-import { dayTime, hms } from './-monitoring/format'
-import { instanceHealth } from './-monitoring/health'
+import {
+  databaseCurves,
+  pageCurves,
+  periodOf,
+  processCurves,
+  serverCurves,
+  systemCurves,
+} from './-monitoring/curves'
+import { DatabaseDetails } from './-monitoring/database-tab'
+import { bytes, dayTime, hms, num, pct, seconds } from './-monitoring/format'
+import { HEALTH_OF, instanceHealth } from './-monitoring/health'
 import { InstanceHeader } from './-monitoring/instance-header'
-import { KpiTiles } from './-monitoring/kpi-tiles'
 import { LogsPanel } from './-monitoring/logs-panel'
-import type { TrendRange } from './-monitoring/ranges'
+import { KeyFigures, PartsTable, Verdict } from './-monitoring/overview-tab'
+import { PagesTable } from './-monitoring/pages-table'
+import { ServerDetails, ServerMissing } from './-monitoring/server-tab'
 import { HealthDot } from './-monitoring/status'
-import { BackgroundPanels, DbTable, RoutesTable } from './-monitoring/tables'
+import { DbTable, RoutesTable } from './-monitoring/tables'
+import type { MonitoringTab } from './-monitoring/tabs'
+import { MONITORING_TABS, TAB_OF } from './-monitoring/tabs'
+import { BackupsTable, TasksTables } from './-monitoring/tasks-tab'
 import { TrendCharts } from './-monitoring/trend-charts'
 
 // 组件与路由定义分文件:路由文件只导出 Route(代码分割 / fast refresh),见 tanstack-route-page-split。
 const routeApi = getRouteApi('/admin/_shell/monitoring')
 
-/** 实时数据的采样间隔(秒),1 小时范围下点击曲线时作为时间段长度。 */
-const LIVE_STEP_SECS = 15
-
 /** 还没有数据时的空列表:用同一个引用,下面的 memo 才认得出「没变」。 */
 const NONE: never[] = []
 
-// 报告每 5 秒来一份,页面跟着重渲染,而这几块的数据多半没变(历史范围一分钟才换一次):没变就不重画。
-// BackgroundPanels 不能包:「停滞」是拿现在和最后一次轮询的时间比出来的,数据不变恰恰是停滞的时候。
+// 报告每 5 秒来一份,页面跟着重渲染,而曲线和这几张表一分钟才换一次:没变就不重画。
 const StableTrendCharts = memo(TrendCharts)
 const StableRoutesTable = memo(RoutesTable)
 const StableDbTable = memo(DbTable)
+const StablePagesTable = memo(PagesTable)
+
+/** 换页签、换范围、点曲线去看日志,都是改 URL。 */
+function useMonitoringNavigation() {
+  const navigate = routeApi.useNavigate()
+  const openTab = useCallback(
+    (tab: MonitoringTab) =>
+      void navigate({
+        resetScroll: true,
+        search: prev => ({ ...prev, from: undefined, page: 1, tab, to: undefined }),
+      }),
+    [navigate],
+  )
+  const changeRange = useCallback(
+    (range: HistoryRange) =>
+      void navigate({ resetScroll: false, search: prev => ({ ...prev, range }) }),
+    [navigate],
+  )
+  const openLogsAt = useCallback(
+    (at: string, stepSecs: number) => {
+      const to = new Date(Date.parse(at) + stepSecs * 1000).toISOString()
+      void navigate({
+        resetScroll: true,
+        search: prev => ({ ...prev, from: at, page: 1, tab: 'logs', to }),
+      })
+    },
+    [navigate],
+  )
+  return { changeRange, openLogsAt, openTab }
+}
 
 export function MonitoringPage() {
   const { t } = useTranslation('common')
-  const search = routeApi.useSearch()
-  const navigate = routeApi.useNavigate()
+  const { tab } = routeApi.useSearch()
+  const { openTab } = useMonitoringNavigation()
   const live = useMonitoring()
-  const instances = live.data?.instances ?? NONE
-  const [selected, setSelected] = useState<InstanceRole | null>(null)
-  const current = instances.find(i => i.role === selected) ?? instances[0]
+  const report = live.data
+  const tabListRef = useRef<HTMLDivElement>(null)
+  const { isPending } = live
 
-  const range = search.range
-  const historyRange: HistoryRange | null = range === '1h' ? null : range
-  const history = useMonitoringHistory(historyRange)
-  const hist = historyRange === null ? undefined : history.data
-  const histInstance = hist?.instances.find(i => i.role === current?.role)
-
-  const points = (hist === undefined ? current?.history : histInstance?.points) ?? NONE
-  const routes = (hist === undefined ? current?.routes : histInstance?.routes) ?? NONE
-  const dbOps = (hist === undefined ? current?.db_operations : histInstance?.db_operations) ?? NONE
-  const stepSecs = hist?.step_secs ?? LIVE_STEP_SECS
-
-  let notice: string | undefined
-  if (hist !== undefined && !hist.persistent) notice = t('monitoring.charts.notPersistent')
-  else if (hist !== undefined && hist.details_from > hist.from) {
-    notice = t('monitoring.charts.detailsSince', { from: dayTime(hist.details_from) })
-  }
-
-  const setSearch = useCallback(
-    (patch: Partial<typeof search>, resetScroll = false) =>
-      void navigate({ resetScroll, search: prev => ({ ...prev, ...patch }) }),
-    [navigate],
-  )
-  const changeRange = useCallback((next: TrendRange) => setSearch({ range: next }), [setSearch])
-  const openLogsAt = useCallback(
-    (at: string, step: number) => {
-      const to = new Date(Date.parse(at) + step * 1000).toISOString()
-      setSearch({ tab: 'logs', from: at, to, page: 1 }, true)
-    },
-    [setSearch],
-  )
+  // 窄屏上页签栏放不下:把当前页签滚进来。等报告到了再滚,角标出来会改变宽度。
+  useEffect(() => {
+    if (isPending) return
+    const tabs = tabListRef.current?.querySelectorAll('[role=tab]')
+    tabs?.item(MONITORING_TABS.indexOf(tab)).scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [tab, isPending])
 
   return (
     <div className='flex flex-col gap-4'>
       <header className='flex flex-wrap items-end justify-between gap-3'>
         <h1 className='text-lg font-semibold tracking-tight'>{t('monitoring.title')}</h1>
-        <div className='flex items-center gap-3'>
-          {instances.length > 1 && search.tab === 'overview' ? (
-            <Tabs
-              value={current?.role}
-              onValueChange={value =>
-                setSelected(instances.find(i => i.role === value)?.role ?? null)
-              }
-            >
-              <TabsList>
-                {instances.map(i => (
-                  <TabsTab key={i.role} value={i.role} className='gap-1.5'>
-                    <HealthDot health={instanceHealth(i)} />
-                    {t(`monitoring.roles.${i.role}`)}
-                  </TabsTab>
-                ))}
-              </TabsList>
-            </Tabs>
-          ) : null}
-          <span className='inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground'>
-            <span
-              aria-hidden
-              className={cn(
-                'inline-block size-1.5 rounded-full',
-                live.isError ? 'bg-auth-fail' : 'bg-auth-success',
-              )}
-            />
-            {live.data != null
-              ? t('monitoring.updatedAt', { time: hms(live.data.generated_at) })
-              : t('monitoring.loading')}
-          </span>
-        </div>
+        <span className='inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground'>
+          <span
+            aria-hidden
+            className={cn(
+              'inline-block size-1.5 rounded-full',
+              live.isError ? 'bg-auth-fail' : 'bg-auth-success',
+            )}
+          />
+          {report != null
+            ? t('monitoring.updatedAt', { time: hms(report.generated_at) })
+            : t('monitoring.loading')}
+        </span>
       </header>
 
       <Tabs
-        value={search.tab}
-        onValueChange={value =>
-          setSearch({ tab: oneOf(value, ['overview', 'logs'], 'overview') }, true)
-        }
+        value={tab}
+        onValueChange={value => {
+          const next = MONITORING_TABS.find(one => one === value)
+          if (next !== undefined) openTab(next)
+        }}
       >
-        <TabsList>
-          <TabsTab value='overview'>{t('monitoring.tabs.overview')}</TabsTab>
-          <TabsTab value='logs'>{t('monitoring.tabs.logs')}</TabsTab>
+        {/* 窄屏时横着滑,不显示滚动条:页签底下藏着的下划线多出 1px,会招来竖的;
+            横的会把页签压扁。右边还有没有,看边缘的渐隐。 */}
+        <TabsList
+          className='max-w-full scroll-fade-x scrollbar-none justify-start overflow-x-auto overflow-y-hidden'
+          ref={tabListRef}
+        >
+          {MONITORING_TABS.map(one => (
+            <TabsTab key={one} className='gap-1.5' value={one}>
+              {t(`monitoring.tabs.${one}`)}
+              <IssueCount report={report} tab={one} />
+            </TabsTab>
+          ))}
         </TabsList>
       </Tabs>
 
-      {live.isError && live.data == null ? (
+      {tab === 'logs' ? (
+        <LogsPanel />
+      ) : report != null ? (
+        <TabContent report={report} tab={tab} />
+      ) : live.isError ? (
         <Card className='p-6 text-center text-sm text-auth-fail'>{t('monitoring.loadFailed')}</Card>
       ) : null}
-
-      {search.tab === 'logs' ? (
-        <LogsPanel />
-      ) : current != null ? (
-        <>
-          <InstanceHeader instance={current} />
-          {current.reachable ? (
-            <>
-              <KpiTiles instance={current} />
-              <StableTrendCharts
-                history={points}
-                range={range}
-                onRangeChange={changeRange}
-                stepSecs={stepSecs}
-                loading={historyRange !== null && history.isPending}
-                notice={notice}
-                onPick={openLogsAt}
-              />
-              <div className='grid grid-cols-1 gap-4 2xl:grid-cols-5'>
-                <div className='min-w-0 2xl:col-span-3'>
-                  <StableRoutesTable routes={routes} />
-                </div>
-                <div className='min-w-0 2xl:col-span-2'>
-                  <StableDbTable ops={dbOps} />
-                </div>
-              </div>
-              <BackgroundPanels instance={current} />
-            </>
-          ) : null}
-        </>
-      ) : null}
     </div>
+  )
+}
+
+/** 这一页里有几件事要处理。 */
+function IssueCount({ report, tab }: { report: MonitoringReport | undefined; tab: MonitoringTab }) {
+  const { t } = useTranslation('common')
+  const issues = report?.assessment.issues.filter(issue => TAB_OF[issue.part] === tab) ?? NONE
+  const [worst] = issues
+  if (worst === undefined) return null
+  return (
+    <Badge
+      aria-label={t('monitoring.verdict.count', { count: issues.length })}
+      className={cn(
+        'px-1.5',
+        HEALTH_OF[worst.status] === 'down'
+          ? 'bg-auth-fail/15 text-auth-fail'
+          : 'bg-auth-warn/20 text-foreground',
+      )}
+      variant='secondary'
+    >
+      {issues.length}
+    </Badge>
+  )
+}
+
+function TabContent({
+  report,
+  tab,
+}: {
+  report: MonitoringReport
+  tab: Exclude<MonitoringTab, 'logs'>
+}) {
+  switch (tab) {
+    case 'overview':
+      return <OverviewTab report={report} />
+    case 'app':
+      return <AppTab report={report} />
+    case 'database':
+      return <DatabaseTab report={report} />
+    case 'server':
+      return <ServerTab />
+    case 'tasks':
+      return <TasksTab report={report} />
+  }
+}
+
+/** 图表靠引用认「没变」:同一份报告给同一个对象。 */
+function usePeriod(report: Parameters<typeof periodOf>[0]) {
+  return useMemo(() => periodOf(report), [report])
+}
+
+function useHistoryNotice(history: HistoryReport | undefined): string | undefined {
+  const { t } = useTranslation('common')
+  return history !== undefined && !history.persistent
+    ? t('monitoring.charts.notPersistent')
+    : undefined
+}
+
+function OverviewTab({ report }: { report: MonitoringReport }) {
+  const { t } = useTranslation('common')
+  const { range } = routeApi.useSearch()
+  const { changeRange, openLogsAt, openTab } = useMonitoringNavigation()
+  const history = useMonitoringHistory(range)
+  const server = useMonitoringServer().data
+  const dependencies = useMonitoringDependencies().data
+  const pages = useMonitoringPages(range).data
+  const curves = useMemo(() => systemCurves(t, history.data), [history.data, t])
+  const curveList = useMemo(() => [curves.requests, curves.errors, curves.latency], [curves])
+  const { assessment, instances } = report
+
+  const readings = useMemo((): Partial<Record<Part, ReactNode>> => {
+    const errorRate = (roles: InstanceRole[]) => {
+      const traffic = instances.find(one => roles.includes(one.role))?.recent?.traffic
+      return traffic === undefined
+        ? undefined
+        : t('monitoring.parts.errorRate', {
+            value: pct(traffic.requests > 0 ? traffic.errors_5xx / traffic.requests : 0),
+          })
+    }
+    const host = server?.report
+    const database = dependencies?.database
+    const redis = dependencies?.redis
+    const nats = dependencies?.nats
+    const storage = instances
+      .flatMap(one => one.checks)
+      .find(check => check.name === 'object_storage')
+    const tasks = instances.flatMap(one => one.tasks ?? [])
+    const [backup] = server?.backups ?? []
+    const slowest = pages?.points.at(-1)?.p75_ms
+    return {
+      web:
+        slowest == null ? undefined : t('monitoring.parts.pageLoad', { value: seconds(slowest) }),
+      app: errorRate(['app', 'combined']),
+      idm: errorRate(['idm']),
+      database:
+        database == null
+          ? undefined
+          : t('monitoring.parts.connections', {
+              max: num(database.max_connections),
+              used: num(database.connections),
+            }),
+      redis: redis == null ? undefined : bytes(redis.memory_bytes),
+      nats: nats == null ? undefined : bytes(nats.storage_bytes),
+      object_storage: storage?.ok === true ? `${storage.latency_ms} ms` : undefined,
+      server:
+        host == null
+          ? undefined
+          : t('monitoring.parts.server', {
+              disk: pct(
+                host.disk.used_bytes / (host.disk.used_bytes + host.disk.available_bytes),
+                0,
+              ),
+              memory: pct(host.memory_used_bytes / host.memory_total_bytes, 0),
+            }),
+      containers:
+        host == null
+          ? undefined
+          : t('monitoring.parts.running', {
+              count: host.containers.filter(one => one.state === 'running').length,
+              total: host.containers.length,
+            }),
+      tasks: t('monitoring.parts.running', {
+        count: tasks.filter(one => one.running).length,
+        total: tasks.length,
+      }),
+      backups:
+        backup === undefined
+          ? undefined
+          : `${dayTime(backup.at)} ${t(
+              backup.succeeded ? 'monitoring.backups.succeeded' : 'monitoring.backups.failed',
+            )}`,
+    }
+  }, [dependencies, instances, pages, server, t])
+
+  return (
+    <>
+      <Verdict assessment={assessment} onOpen={openTab} />
+      <KeyFigures assessment={assessment} curves={curves} instances={instances} range={range} />
+      <StableTrendCharts
+        curves={curveList}
+        isLoading={history.isPending}
+        markers={history.data?.markers ?? NONE}
+        notice={useHistoryNotice(history.data)}
+        range={range}
+        period={usePeriod(history.data)}
+        onPick={openLogsAt}
+        onRangeChange={changeRange}
+      />
+      <PartsTable parts={assessment.parts} readings={readings} onOpen={openTab} />
+    </>
+  )
+}
+
+function AppTab({ report }: { report: MonitoringReport }) {
+  const { t } = useTranslation('common')
+  const { range } = routeApi.useSearch()
+  const { changeRange, openLogsAt } = useMonitoringNavigation()
+  const history = useMonitoringHistory(range)
+  const [selected, setSelected] = useState<InstanceRole | null>(null)
+  const { instances } = report
+  const current = instances.find(one => one.role === selected) ?? instances[0]
+  const past = history.data?.instances.find(one => one.role === current?.role)
+  const stepSecs = history.data?.step_secs ?? 60
+  const pages = useMonitoringPages(range).data
+  const curves = useMemo(
+    () => [...processCurves(t, past, stepSecs), ...pageCurves(t, pages)],
+    [pages, past, stepSecs, t],
+  )
+  const notPersistent = useHistoryNotice(history.data)
+  const period = usePeriod(history.data)
+  // 明细按小时存:一小时的范围用进程内存里实时的那份,更长的才读历史。
+  const isLive = range === '1h'
+  const routes = (isLive ? current?.routes : past?.routes) ?? NONE
+  const operations = (isLive ? current?.db_operations : past?.db_operations) ?? NONE
+  const isPartial =
+    history.data !== undefined && !isLive && history.data.details_from > history.data.from
+  if (current === undefined) return null
+
+  return (
+    <>
+      {instances.length > 1 ? (
+        <Tabs
+          value={current.role}
+          onValueChange={value =>
+            setSelected(instances.find(one => one.role === value)?.role ?? null)
+          }
+        >
+          <TabsList>
+            {instances.map(one => (
+              <TabsTab key={one.role} className='gap-1.5' value={one.role}>
+                <HealthDot health={instanceHealth(one)} />
+                {t(`monitoring.roles.${one.role}`)}
+              </TabsTab>
+            ))}
+          </TabsList>
+        </Tabs>
+      ) : null}
+      <InstanceHeader instance={current} />
+      <StableTrendCharts
+        curves={curves}
+        isLoading={history.isPending}
+        markers={history.data?.markers ?? NONE}
+        notice={
+          notPersistent ??
+          (isPartial
+            ? t('monitoring.charts.detailsSince', { from: dayTime(history.data.details_from) })
+            : undefined)
+        }
+        range={range}
+        period={period}
+        onPick={openLogsAt}
+        onRangeChange={changeRange}
+      />
+      <div className='grid grid-cols-1 gap-4 2xl:grid-cols-5'>
+        <div className='min-w-0 2xl:col-span-3'>
+          <StableRoutesTable routes={routes} />
+        </div>
+        <div className='min-w-0 2xl:col-span-2'>
+          <StableDbTable ops={operations} />
+        </div>
+      </div>
+      <StablePagesTable pages={pages?.pages ?? NONE} />
+    </>
+  )
+}
+
+function DatabaseTab({ report }: { report: MonitoringReport }) {
+  const { t } = useTranslation('common')
+  const { range } = routeApi.useSearch()
+  const { changeRange, openLogsAt } = useMonitoringNavigation()
+  const gauges = useMonitoringGauges(range, 'database')
+  const history = useMonitoringHistory(range)
+  const dependencies = useMonitoringDependencies()
+  const maxConnections = dependencies.data?.database?.max_connections
+  const curves = useMemo(
+    () => databaseCurves(t, gauges.data, history.data, maxConnections),
+    [gauges.data, history.data, maxConnections, t],
+  )
+  return (
+    <>
+      <StableTrendCharts
+        curves={curves}
+        isLoading={gauges.isPending || history.isPending}
+        markers={gauges.data?.markers ?? NONE}
+        notice={useHistoryNotice(history.data)}
+        range={range}
+        period={usePeriod(gauges.data)}
+        onPick={openLogsAt}
+        onRangeChange={changeRange}
+      />
+      {dependencies.data === undefined ? null : (
+        <DatabaseDetails
+          assessment={report.assessment}
+          dependencies={dependencies.data}
+          instances={report.instances}
+        />
+      )}
+    </>
+  )
+}
+
+function ServerTab() {
+  const { t } = useTranslation('common')
+  const { range } = routeApi.useSearch()
+  const { changeRange, openLogsAt } = useMonitoringNavigation()
+  const gauges = useMonitoringGauges(range, 'server')
+  const server = useMonitoringServer().data
+  const period = usePeriod(gauges.data)
+  const curves = useMemo(() => serverCurves(t, gauges.data), [gauges.data, t])
+  if (server === undefined) return null
+  if (server.report == null) return <ServerMissing server={server} />
+  return (
+    <>
+      <StableTrendCharts
+        curves={curves}
+        isLoading={gauges.isPending}
+        markers={gauges.data?.markers ?? NONE}
+        range={range}
+        period={period}
+        onPick={openLogsAt}
+        onRangeChange={changeRange}
+      />
+      <ServerDetails server={server} />
+    </>
+  )
+}
+
+function TasksTab({ report }: { report: MonitoringReport }) {
+  return (
+    <>
+      <BackupsTable server={useMonitoringServer().data} />
+      <TasksTables instances={report.instances} />
+    </>
   )
 }

@@ -84,7 +84,12 @@ function describe(error: unknown): { message: string; stack?: string | undefined
   }
 }
 
-export function createErrorReporter(sender: Sender, page: () => string, release = RELEASE) {
+export function createErrorReporter(
+  sender: Sender,
+  page: () => string,
+  release = RELEASE,
+  route?: () => string | undefined,
+) {
   let queue: ClientErrorReport[] = []
   let reported = 0
   const seen = new Set<string>()
@@ -122,6 +127,7 @@ export function createErrorReporter(sender: Sender, page: () => string, release 
         stack: stack == null ? undefined : clip(stack, MAX_STACK_CHARS),
         source: source == null ? undefined : clip(source, MAX_SHORT_CHARS),
         release,
+        route: route?.(),
       }),
     })
     if (queue.length >= MAX_BATCH) flush()
@@ -166,14 +172,16 @@ export function reportClientError(kind: ClientErrorKind, error: unknown, source?
   reporter?.report(kind, error, source)
 }
 
-/** 挂全局监听(客户端调一次),返回卸载函数。 */
-export function installErrorReporting(): () => void {
+/**
+ * 挂全局监听(客户端调一次),返回卸载函数。`route` = 现在在哪个路由(模板,如 `/admin/users/$userId`),按页面统计报错次数用。
+ */
+export function installErrorReporting(route: () => string | undefined): () => void {
   if (!enabled() || reporter != null) {
     return () => {
       // 没挂监听,没有要卸的。
     }
   }
-  const r = createErrorReporter(browserSender, () => window.location.pathname)
+  const r = createErrorReporter(browserSender, () => window.location.pathname, RELEASE, route)
   reporter = r
   const onError = (e: ErrorEvent) => {
     // 先去掉脚本地址里的 query / hash(后端也会去),否则后面的行列号会被一起截掉。

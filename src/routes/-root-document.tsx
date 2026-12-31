@@ -1,6 +1,6 @@
 import { Tooltip } from '@base-ui/react/tooltip'
 import { TanStackDevtools } from '@tanstack/react-devtools'
-import { HeadContent, Scripts } from '@tanstack/react-router'
+import { HeadContent, Scripts, useRouter } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -11,6 +11,7 @@ import { ThemeProvider } from '@/components/theme-provider'
 import { migrateStoredLocale } from '@/i18n/config'
 import { ADMIN_SESSION_ATTRIBUTE, openedWithAdminSession } from '@/lib/admin-session'
 import { installErrorReporting } from '@/lib/error-reporting'
+import { installPageTiming } from '@/lib/page-timing'
 import { SessionSync } from '@/lib/session-sync'
 
 import { ChunkPreloads } from './-chunk-preloads'
@@ -33,9 +34,19 @@ function StoredLocaleMigration() {
   return null
 }
 
-// 前端错误上报(只在生产构建里开,见 lib/error-reporting.ts)。
-function ErrorReporting() {
-  useEffect(() => installErrorReporting(), [])
+// 前端错误和页面打开时间的上报(只在生产构建里开,见 lib/error-reporting.ts、lib/page-timing.ts)。
+function BrowserReporting() {
+  const router = useRouter()
+  useEffect(() => {
+    // 路由模板,不带实际的 id:后台按页面统计用。index 路由的 fullPath 末尾多一个斜杠,去掉。
+    const route = () => router.state.matches.at(-1)?.fullPath.replace(/(.)\/$/, '$1')
+    const stopErrors = installErrorReporting(route)
+    const stopTiming = installPageTiming(route())
+    return () => {
+      stopErrors()
+      stopTiming()
+    }
+  }, [router])
   return null
 }
 
@@ -60,7 +71,7 @@ export function RootDocument({ children }: { children: React.ReactNode }) {
       <body>
         <ThemeProvider>
           <StoredLocaleMigration />
-          <ErrorReporting />
+          <BrowserReporting />
           {/* 别的标签页切了组织 / 登录 / 登出:按新会话刷新或回登录页(见 lib/session-sync.ts)。 */}
           <SessionSync />
           {/* 提示全站共用一个延迟:停一下才出来,挨着的几个之间移动时立刻换。

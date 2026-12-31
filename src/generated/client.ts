@@ -3,8 +3,8 @@
 
 import type { ApiRequestOptions } from "@/lib/api-client";
 import { requestJson, requestVoid } from "@/lib/api-client";
-import type { AddMemberRequest, AdminListWidgetsQuery, AdminUserView, AuthStats, ChangePasswordRequest, ClientErrorBatch, ConfirmUploadPath, ContentMetadataResponse, ContentResponse, CreateContentRequest, CreateTenantRequest, CreateUserRequest, CreateWidget, DeleteContentPath, DeleteMeRequest, DeleteUserPath, DeleteWidgetPath, DownloadContentPath, GetContentMetadataPath, GetContentPath, GetMonitoringHistoryQuery, GetProfilePath, GetTenantPath, GetUserAvatarPath, GetUserPath, GetUserProfilePath, GetWidgetPath, HistoryReport, ListAuthEventsQuery, ListContentObjectsPath, ListContentObjectsResponse, ListContentsResponse, ListMembersQuery, ListMonitoringLogsQuery, ListMyTenantsResponse, ListRolesQuery, ListTenantMembersPath, ListTenantMembersQuery, ListTenantsQuery, ListUserAuthEventsPath, ListUserAuthEventsQuery, ListUsersQuery, ListWidgetsQuery, LoginRequest, MemberRolesRequest, MemberView, MonitoringReport, MyPermissionsResponse, Page_AdminUserView, Page_AuthEventRow, Page_LogRecordView, Page_MemberView, Page_RoleView, Page_TenantView, Page_WidgetView, PhoneLoginRequest, PhoneLoginResponse, PrepareUploadRequest, PrepareUploadResponse, PreviewContentPath, ProfileResponse, PutProfilePath, PutProfileRequest, PutTenantMemberPath, RegisterRequest, RemoveMemberPath, RemoveTenantMemberPath, ResetPasswordRequest, ResetUserPasswordPath, SendPhoneCodeRequest, SetContentMetadataPath, SetContentMetadataRequest, SetInitialPasswordRequest, SetMemberRolesPath, SetRolesRequest, SetUserAvatarPath, SetUserAvatarRequest, SetUserProfilePath, SetUserRolesPath, StatsAuthEventsQuery, SwitchTenantRequest, TenantView, UpdateContentPath, UpdateContentRequest, UpdateMeRequest, UpdateTenantPath, UpdateTenantRequest, UpdateUserPath, UpdateUserRequest, UpdateWidget, UpdateWidgetPath, UploadContentRequest, UploadMyAvatarRequest, UploadResponse, UserResponse, Widget, WidgetStats } from "./api-types";
-import { listAuthEvents as buildListAuthEventsPath, statsAuthEvents as buildStatsAuthEventsPath, streamAuthEvents as buildStreamAuthEventsPath, adminLogin as buildAdminLoginPath, adminGetMe as buildAdminGetMePath, listMembers as buildListMembersPath, addMember as buildAddMemberPath, removeMember as buildRemoveMemberPath, setMemberRoles as buildSetMemberRolesPath, listRoles as buildListRolesPath, listUsers as buildListUsersPath, createUser as buildCreateUserPath, getUser as buildGetUserPath, updateUser as buildUpdateUserPath, deleteUser as buildDeleteUserPath, listUserAuthEvents as buildListUserAuthEventsPath, resetUserPassword as buildResetUserPasswordPath, setUserRoles as buildSetUserRolesPath, getMonitoring as buildGetMonitoringPath, getMonitoringHistory as buildGetMonitoringHistoryPath, listMonitoringLogs as buildListMonitoringLogsPath, listTenants as buildListTenantsPath, createTenant as buildCreateTenantPath, getTenant as buildGetTenantPath, updateTenant as buildUpdateTenantPath, listTenantMembers as buildListTenantMembersPath, putTenantMember as buildPutTenantMemberPath, removeTenantMember as buildRemoveTenantMemberPath, setUserAvatar as buildSetUserAvatarPath, getUserProfile as buildGetUserProfilePath, setUserProfile as buildSetUserProfilePath, adminListWidgets as buildAdminListWidgetsPath, logoutAll as buildLogoutAllPath, getMe as buildGetMePath, updateMe as buildUpdateMePath, deleteMe as buildDeleteMePath, changePassword as buildChangePasswordPath, setInitialPassword as buildSetInitialPasswordPath, switchTenant as buildSwitchTenantPath, listMyTenants as buildListMyTenantsPath, listContents as buildListContentsPath, createContent as buildCreateContentPath, uploadContent as buildUploadContentPath, prepareUpload as buildPrepareUploadPath, getContent as buildGetContentPath, updateContent as buildUpdateContentPath, deleteContent as buildDeleteContentPath, confirmUpload as buildConfirmUploadPath, downloadContent as buildDownloadContentPath, getContentMetadata as buildGetContentMetadataPath, setContentMetadata as buildSetContentMetadataPath, listContentObjects as buildListContentObjectsPath, previewContent as buildPreviewContentPath, getMyPermissions as buildGetMyPermissionsPath, getMyProfile as buildGetMyProfilePath, putMyProfile as buildPutMyProfilePath, uploadMyAvatar as buildUploadMyAvatarPath, getProfile as buildGetProfilePath, putProfile as buildPutProfilePath, getUserAvatar as buildGetUserAvatarPath, listWidgets as buildListWidgetsPath, createWidget as buildCreateWidgetPath, widgetEvents as buildWidgetEventsPath, myWidgetCount as buildMyWidgetCountPath, widgetOverview as buildWidgetOverviewPath, purgePreview as buildPurgePreviewPath, widgetStats as buildWidgetStatsPath, getWidget as buildGetWidgetPath, updateWidget as buildUpdateWidgetPath, deleteWidget as buildDeleteWidgetPath, login as buildLoginPath, logout as buildLogoutPath, sendPhoneCode as buildSendPhoneCodePath, phoneLogin as buildPhoneLoginPath, refresh as buildRefreshPath, register as buildRegisterPath, reportClientErrors as buildReportClientErrorsPath } from "./api";
+import type { AddMemberRequest, AdminListWidgetsQuery, AdminUserView, AuthStats, ChangePasswordRequest, ClientErrorBatch, ConfirmUploadPath, ContentMetadataResponse, ContentResponse, CreateContentRequest, CreateTenantRequest, CreateUserRequest, CreateWidget, DeleteContentPath, DeleteMeRequest, DeleteUserPath, DeleteWidgetPath, DependenciesReport, DownloadContentPath, GaugesReport, GetContentMetadataPath, GetContentPath, GetMonitoringGaugesQuery, GetMonitoringHistoryQuery, GetMonitoringPagesQuery, GetProfilePath, GetTenantPath, GetUserAvatarPath, GetUserPath, GetUserProfilePath, GetWidgetPath, HistoryReport, ListAuthEventsQuery, ListContentObjectsPath, ListContentObjectsResponse, ListContentsResponse, ListMembersQuery, ListMonitoringLogsQuery, ListMyTenantsResponse, ListRolesQuery, ListTenantMembersPath, ListTenantMembersQuery, ListTenantsQuery, ListUserAuthEventsPath, ListUserAuthEventsQuery, ListUsersQuery, ListWidgetsQuery, LoginRequest, MemberRolesRequest, MemberView, MonitoringReport, MyPermissionsResponse, PageTiming, Page_AdminUserView, Page_AuthEventRow, Page_LogRecordView, Page_MemberView, Page_RoleView, Page_TenantView, Page_WidgetView, PagesReport, PhoneLoginRequest, PhoneLoginResponse, PrepareUploadRequest, PrepareUploadResponse, PreviewContentPath, ProfileResponse, PutProfilePath, PutProfileRequest, PutTenantMemberPath, RegisterRequest, RemoveMemberPath, RemoveTenantMemberPath, ResetPasswordRequest, ResetUserPasswordPath, SendPhoneCodeRequest, ServerReport, SetContentMetadataPath, SetContentMetadataRequest, SetInitialPasswordRequest, SetMemberRolesPath, SetRolesRequest, SetUserAvatarPath, SetUserAvatarRequest, SetUserProfilePath, SetUserRolesPath, StatsAuthEventsQuery, SwitchTenantRequest, TenantView, UpdateContentPath, UpdateContentRequest, UpdateMeRequest, UpdateTenantPath, UpdateTenantRequest, UpdateUserPath, UpdateUserRequest, UpdateWidget, UpdateWidgetPath, UploadContentRequest, UploadMyAvatarRequest, UploadResponse, UserResponse, Widget, WidgetStats } from "./api-types";
+import { listAuthEvents as buildListAuthEventsPath, statsAuthEvents as buildStatsAuthEventsPath, streamAuthEvents as buildStreamAuthEventsPath, adminLogin as buildAdminLoginPath, adminGetMe as buildAdminGetMePath, listMembers as buildListMembersPath, addMember as buildAddMemberPath, removeMember as buildRemoveMemberPath, setMemberRoles as buildSetMemberRolesPath, listRoles as buildListRolesPath, listUsers as buildListUsersPath, createUser as buildCreateUserPath, getUser as buildGetUserPath, updateUser as buildUpdateUserPath, deleteUser as buildDeleteUserPath, listUserAuthEvents as buildListUserAuthEventsPath, resetUserPassword as buildResetUserPasswordPath, setUserRoles as buildSetUserRolesPath, getMonitoring as buildGetMonitoringPath, getMonitoringDependencies as buildGetMonitoringDependenciesPath, getMonitoringGauges as buildGetMonitoringGaugesPath, getMonitoringHistory as buildGetMonitoringHistoryPath, listMonitoringLogs as buildListMonitoringLogsPath, getMonitoringPages as buildGetMonitoringPagesPath, getMonitoringServer as buildGetMonitoringServerPath, listTenants as buildListTenantsPath, createTenant as buildCreateTenantPath, getTenant as buildGetTenantPath, updateTenant as buildUpdateTenantPath, listTenantMembers as buildListTenantMembersPath, putTenantMember as buildPutTenantMemberPath, removeTenantMember as buildRemoveTenantMemberPath, setUserAvatar as buildSetUserAvatarPath, getUserProfile as buildGetUserProfilePath, setUserProfile as buildSetUserProfilePath, adminListWidgets as buildAdminListWidgetsPath, logoutAll as buildLogoutAllPath, getMe as buildGetMePath, updateMe as buildUpdateMePath, deleteMe as buildDeleteMePath, changePassword as buildChangePasswordPath, setInitialPassword as buildSetInitialPasswordPath, switchTenant as buildSwitchTenantPath, listMyTenants as buildListMyTenantsPath, listContents as buildListContentsPath, createContent as buildCreateContentPath, uploadContent as buildUploadContentPath, prepareUpload as buildPrepareUploadPath, getContent as buildGetContentPath, updateContent as buildUpdateContentPath, deleteContent as buildDeleteContentPath, confirmUpload as buildConfirmUploadPath, downloadContent as buildDownloadContentPath, getContentMetadata as buildGetContentMetadataPath, setContentMetadata as buildSetContentMetadataPath, listContentObjects as buildListContentObjectsPath, previewContent as buildPreviewContentPath, getMyPermissions as buildGetMyPermissionsPath, getMyProfile as buildGetMyProfilePath, putMyProfile as buildPutMyProfilePath, uploadMyAvatar as buildUploadMyAvatarPath, getProfile as buildGetProfilePath, putProfile as buildPutProfilePath, getUserAvatar as buildGetUserAvatarPath, listWidgets as buildListWidgetsPath, createWidget as buildCreateWidgetPath, widgetEvents as buildWidgetEventsPath, myWidgetCount as buildMyWidgetCountPath, widgetOverview as buildWidgetOverviewPath, purgePreview as buildPurgePreviewPath, widgetStats as buildWidgetStatsPath, getWidget as buildGetWidgetPath, updateWidget as buildUpdateWidgetPath, deleteWidget as buildDeleteWidgetPath, login as buildLoginPath, logout as buildLogoutPath, sendPhoneCode as buildSendPhoneCodePath, phoneLogin as buildPhoneLoginPath, refresh as buildRefreshPath, register as buildRegisterPath, reportClientErrors as buildReportClientErrorsPath, reportPageTiming as buildReportPageTimingPath } from "./api";
 type RuntimeRequestOptions = Omit<ApiRequestOptions, "json" | "method" | "searchParams" | "signal">;
 function buildSearchParams(query: Record<string, unknown> | undefined): URLSearchParams | undefined {
     if (query === undefined)
@@ -289,6 +289,33 @@ export function getMonitoring(options: GetMonitoringOptions, requestOptions: Run
         signal: options.signal
     });
 }
+export interface GetMonitoringDependenciesOptions {
+    query?: never;
+    path?: never;
+    body?: never;
+    signal?: AbortSignal;
+}
+export function getMonitoringDependencies(options: GetMonitoringDependenciesOptions, requestOptions: RuntimeRequestOptions = {}): Promise<DependenciesReport> {
+    return requestJson<DependenciesReport>(buildGetMonitoringDependenciesPath(), {
+        ...requestOptions,
+        method: "GET",
+        signal: options.signal
+    });
+}
+export interface GetMonitoringGaugesOptions {
+    query?: GetMonitoringGaugesQuery;
+    path?: never;
+    body?: never;
+    signal?: AbortSignal;
+}
+export function getMonitoringGauges(options: GetMonitoringGaugesOptions, requestOptions: RuntimeRequestOptions = {}): Promise<GaugesReport> {
+    return requestJson<GaugesReport>(buildGetMonitoringGaugesPath(), {
+        ...requestOptions,
+        method: "GET",
+        searchParams: buildSearchParams(options.query),
+        signal: options.signal
+    });
+}
 export interface GetMonitoringHistoryOptions {
     query?: GetMonitoringHistoryQuery;
     path?: never;
@@ -314,6 +341,33 @@ export function listMonitoringLogs(options: ListMonitoringLogsOptions, requestOp
         ...requestOptions,
         method: "GET",
         searchParams: buildSearchParams(options.query),
+        signal: options.signal
+    });
+}
+export interface GetMonitoringPagesOptions {
+    query?: GetMonitoringPagesQuery;
+    path?: never;
+    body?: never;
+    signal?: AbortSignal;
+}
+export function getMonitoringPages(options: GetMonitoringPagesOptions, requestOptions: RuntimeRequestOptions = {}): Promise<PagesReport> {
+    return requestJson<PagesReport>(buildGetMonitoringPagesPath(), {
+        ...requestOptions,
+        method: "GET",
+        searchParams: buildSearchParams(options.query),
+        signal: options.signal
+    });
+}
+export interface GetMonitoringServerOptions {
+    query?: never;
+    path?: never;
+    body?: never;
+    signal?: AbortSignal;
+}
+export function getMonitoringServer(options: GetMonitoringServerOptions, requestOptions: RuntimeRequestOptions = {}): Promise<ServerReport> {
+    return requestJson<ServerReport>(buildGetMonitoringServerPath(), {
+        ...requestOptions,
+        method: "GET",
         signal: options.signal
     });
 }
@@ -1070,6 +1124,20 @@ export interface ReportClientErrorsOptions {
 }
 export function reportClientErrors(options: ReportClientErrorsOptions, requestOptions: RuntimeRequestOptions = {}): Promise<void> {
     return requestVoid(buildReportClientErrorsPath(), {
+        ...requestOptions,
+        method: "POST",
+        json: options.body,
+        signal: options.signal
+    });
+}
+export interface ReportPageTimingOptions {
+    query?: never;
+    path?: never;
+    body: PageTiming;
+    signal?: AbortSignal;
+}
+export function reportPageTiming(options: ReportPageTimingOptions, requestOptions: RuntimeRequestOptions = {}): Promise<void> {
+    return requestVoid(buildReportPageTimingPath(), {
         ...requestOptions,
         method: "POST",
         json: options.body,

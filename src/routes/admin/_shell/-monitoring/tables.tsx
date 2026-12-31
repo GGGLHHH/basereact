@@ -1,11 +1,10 @@
 import type { DataTableColumn } from '@gedatou/cadenza-ui'
-import { DataTable, DataTableEmpty, DataTableLoadingOverlay, Progress } from '@gedatou/cadenza-ui'
+import { DataTable, DataTableEmpty, DataTableLoadingOverlay } from '@gedatou/cadenza-ui'
 import type { TFunction } from 'i18next'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Hint } from '@/components/hint'
-import { Card } from '@/components/ui/card'
 import type {
   DbOperationStats,
   InstanceReport,
@@ -16,6 +15,8 @@ import type {
 import { cn } from '@/lib/utils'
 
 import { duration, ms, num, secondsSince } from './format'
+import { SectionTitle } from './section-title'
+import { NUMBER_COLUMN as NUM_COL } from './simple-table'
 import { StatusMark } from './status'
 
 /** 慢于这个阈值的 p95 标红。 */
@@ -24,19 +25,6 @@ const SLOW_MS = 1000
 const RELAY_STALE_SECS = 60
 /** 接口 / 数据库表的高度上限:超出在表内滚动(表头吸顶)。 */
 const TABLE_MAX_H = 360
-
-const NUM_COL = 'text-right font-mono tabular-nums'
-
-function SectionTitle({ title, extra }: { title: string; extra?: string }) {
-  return (
-    <div className='flex items-baseline justify-between gap-3'>
-      <h2 className='text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase'>
-        {title}
-      </h2>
-      {extra != null ? <span className='text-xs text-muted-foreground'>{extra}</span> : null}
-    </div>
-  )
-}
 
 function Latency({ v }: { v: number | null | undefined }) {
   return <span className={cn((v ?? 0) > SLOW_MS && 'font-semibold text-auth-fail')}>{ms(v)}</span>
@@ -271,43 +259,20 @@ export function DbTable({ ops }: { ops: DbOperationStats[] }) {
   )
 }
 
-/** 连接池 / outbox relay / projector:有没有卡住、有没有积压。 */
-export function BackgroundPanels({ instance: i }: { instance: InstanceReport }) {
+/** 事件的发布(outbox relay)和消费(projector):有没有卡住、有没有积压。 */
+export function BackgroundTables({ instances }: { instances: InstanceReport[] }) {
   const { t } = useTranslation('common')
   const outbox = useMemo(() => outboxColumns(t), [t])
   const projectors = useMemo(() => projectorColumns(t), [t])
 
   return (
-    <div className='grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3'>
-      <section className='flex min-w-0 flex-col gap-3'>
-        <SectionTitle title={t('monitoring.pools.title')} />
-        <Card className='gap-3 p-4'>
-          {i.pools.length === 0 ? (
-            <p className='py-4 text-center text-sm text-muted-foreground'>
-              {t('monitoring.pools.empty')}
-            </p>
-          ) : (
-            i.pools.map(p => (
-              <div key={p.name} className='flex flex-col gap-1.5'>
-                <div className='flex items-baseline justify-between text-xs'>
-                  <span className='font-mono'>{p.name}</span>
-                  <span className='font-mono text-muted-foreground tabular-nums'>
-                    {t('monitoring.pools.usage', { inUse: p.in_use, max: p.max, idle: p.idle })}
-                  </span>
-                </div>
-                <Progress value={p.in_use} max={Math.max(p.max, 1)} aria-label={p.name} />
-              </div>
-            ))
-          )}
-        </Card>
-      </section>
-
+    <div className='grid grid-cols-1 gap-4 xl:grid-cols-2'>
       <section className='flex min-w-0 flex-col gap-3'>
         <SectionTitle title={t('monitoring.outbox.title')} />
         <DataTable
           aria-label={t('monitoring.outbox.title')}
           columns={outbox}
-          items={i.outbox}
+          items={instances.flatMap(one => one.outbox)}
           getRowId={o => o.source}
         >
           <DataTableEmpty>{t('monitoring.outbox.empty')}</DataTableEmpty>
@@ -320,7 +285,7 @@ export function BackgroundPanels({ instance: i }: { instance: InstanceReport }) 
         <DataTable
           aria-label={t('monitoring.projectors.title')}
           columns={projectors}
-          items={i.projectors}
+          items={instances.flatMap(one => one.projectors)}
           getRowId={p => p.name}
         >
           <DataTableEmpty>{t('monitoring.projectors.empty')}</DataTableEmpty>
