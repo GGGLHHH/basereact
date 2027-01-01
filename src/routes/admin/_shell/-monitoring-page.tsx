@@ -316,6 +316,7 @@ function OverviewTab({ report }: { report: MonitoringReport }) {
         online={report.online}
         onlineBefore={online}
         range={range}
+        onOpen={openTab}
       />
       <StableTrendCharts
         curves={curveList}

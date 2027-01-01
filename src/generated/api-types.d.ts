@@ -1308,8 +1308,6 @@ export interface components {
             status: components["schemas"]["HealthStatus"];
             /** @description 离各自的提醒线最近的资源,近的在前,最多两个。 */
             tightest: components["schemas"]["ResourceUse"][];
-            /** @description 最近几分钟请求太少:错误率、响应时间再难看也不据此下结论。 */
-            too_few_requests: boolean;
         };
         /**
          * @description 认证渠道闭集(`public` 前台 / `admin` 后台)。同 `AuthEventType` 头注:存储值不变,只加读侧

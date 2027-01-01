@@ -134,7 +134,6 @@ function poll(secondsLater: number, issues: Issue[] = []): MonitoringReport {
       ],
       status: issues[0]?.status ?? 'ok',
       tightest: [{ kind: 'disk', limit: 0.8, ratio: 0.86 }],
-      too_few_requests: false,
     },
     generated_at: new Date(NOW + secondsLater * 1000).toISOString(),
     instances: [{ ...instance, uptime_secs: 60 + secondsLater }],
@@ -304,9 +303,9 @@ describe('monitoringPage', () => {
     h.report = poll(0, [diskIssue])
     render(<MonitoringPage />)
     const verdict = within(screen.getByRole('region', { name: 'Verdict' }))
-    expect(verdict.getByText('Working, with 1 thing to look at')).toBeDefined()
+    expect(verdict.getByText('1 thing to look at')).toBeDefined()
     expect(verdict.getByText('The disk is 86% full')).toBeDefined()
-    expect(verdict.getByText('Full in about 9 days at the pace of the last week.')).toBeDefined()
+    expect(verdict.getByText('Full in about 9 days')).toBeDefined()
     // 有事的那一页,页签上带着数。
     expect(screen.getByRole('tab', { name: /Server/ }).textContent).toBe('Server1')
 
@@ -326,7 +325,7 @@ describe('monitoringPage', () => {
     act(() => verdict.getByRole('button', { name: 'Mark as read' }).click())
 
     expect(verdict.queryByText('The disk is 86% full')).toBeNull()
-    expect(verdict.getByText('Working, nothing unread')).toBeDefined()
+    expect(verdict.getByText('Nothing unread')).toBeDefined()
     expect(verdict.getByText('Attention')).toBeDefined()
     expect(screen.getByRole('tab', { name: /Server/ }).textContent).toBe('Server')
 
@@ -355,6 +354,32 @@ describe('monitoringPage', () => {
     expect(tile()).toContain('3 admin')
   })
 
+  it('opens the details from a figure or a part', () => {
+    render(<MonitoringPage />)
+    const opened = () => {
+      const [options] = h.navigate.mock.lastCall as [{ search: (prev: object) => object }]
+      return options.search({})
+    }
+    act(() => screen.getByRole('button', { name: 'Error rate' }).click())
+    expect(opened()).toMatchObject({ tab: 'app' })
+    act(() => screen.getByRole('button', { name: 'Tightest resource' }).click())
+    expect(opened()).toMatchObject({ tab: 'server' })
+    act(() =>
+      within(screen.getByRole('table', { name: 'Parts' }))
+        .getByText('Server')
+        .click(),
+    )
+    expect(opened()).toMatchObject({ tab: 'server' })
+  })
+
+  it('sends failed tasks to the logs', () => {
+    h.report = poll(0, [
+      { code: 'task_stopped', part: 'tasks', status: 'critical', subject: 'outbox_relay' },
+    ])
+    render(<MonitoringPage />)
+    expect(screen.getByRole('button', { name: 'Open Logs' })).toBeDefined()
+  })
+
   it('says so when nothing is wrong', () => {
     render(<MonitoringPage />)
     expect(screen.getByText('Everything is fine')).toBeDefined()
@@ -366,7 +391,7 @@ describe('monitoringPage', () => {
     const view = render(<MonitoringPage />)
     expect(screen.getByText('14 GB left, full in about 9 days')).toBeDefined()
     expect(
-      within(screen.getByRole('table', { name: 'What uses the disk' })).getByText('+1.0 GB'),
+      within(screen.getByRole('table', { name: 'Disk usage' })).getByText('+1.0 GB'),
     ).toBeDefined()
     expect(
       within(screen.getByRole('table', { name: 'Containers' })).getByText('Stopped'),
@@ -374,7 +399,7 @@ describe('monitoringPage', () => {
 
     h.server = { ...server, configured: false, report: null }
     view.rerender(<MonitoringPage />)
-    expect(screen.getByText(/This environment has no server data/)).toBeDefined()
+    expect(screen.getByText('No server data')).toBeDefined()
   })
 
   it('shows who waits for whom in the database', () => {
@@ -383,7 +408,7 @@ describe('monitoringPage', () => {
     const locks = within(screen.getByRole('table', { name: 'Lock waits' }))
     expect(locks.getByText('update a')).toBeDefined()
     expect(locks.getByText('update b')).toBeDefined()
-    expect(screen.getByText(/Statement statistics \(pg_stat_statements\) are off/)).toBeDefined()
+    expect(screen.getByText('Statement statistics are off')).toBeDefined()
   })
 
   it('shows failed backups with the reason', () => {

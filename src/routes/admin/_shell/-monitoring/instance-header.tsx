@@ -5,7 +5,7 @@ import { Hint } from '@/components/hint'
 import { Card } from '@/components/ui/card'
 import type { InstanceReport } from '@/generated/api-types'
 
-import { bytes, duration, hms, num } from './format'
+import { bytes, duration, num } from './format'
 import { instanceHealth } from './health'
 import { HealthDot, StatusMark } from './status'
 
@@ -41,9 +41,6 @@ export function InstanceHeader({ instance }: { instance: InstanceReport }) {
         </div>
         <Meta label={t('monitoring.instance.version')} value={instance.version} />
         <Meta label={t('monitoring.instance.uptime')} value={duration(instance.uptime_secs)} />
-        {instance.started_at != null ? (
-          <Meta label={t('monitoring.instance.started')} value={hms(instance.started_at)} />
-        ) : null}
         <Meta label={t('monitoring.instance.memory')} value={bytes(process.rss_bytes)} />
         <Meta
           label='CPU'

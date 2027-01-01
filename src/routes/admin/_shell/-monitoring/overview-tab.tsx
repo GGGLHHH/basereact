@@ -1,4 +1,4 @@
-import { ChevronDownIcon } from '@gedatou/cadenza-icons'
+import { ChevronDownIcon, ChevronRightIcon } from '@gedatou/cadenza-icons'
 import type { DataTableColumn } from '@gedatou/cadenza-ui'
 import {
   Button,
@@ -46,6 +46,11 @@ const VERDICT_TONE: Record<Health, string> = {
   down: 'bg-auth-fail/10',
 }
 
+/** 去哪看这件事。任务为什么出错只有日志里有。 */
+function tabOfIssue({ code, part }: Issue): MonitoringTab {
+  return code === 'task_restarted' || code === 'task_stopped' ? 'logs' : TAB_OF[part]
+}
+
 /** 展开的已读列表最多这么高,再多就在里面滚。 */
 const READ_MAX_HEIGHT = 'max-h-72'
 
@@ -62,6 +67,7 @@ function IssueRow({
 }) {
   const { t } = useTranslation('common')
   const { title, detail } = issueText(t, issue)
+  const target = tabOfIssue(issue)
   return (
     <div className='flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3'>
       <StatusMark
@@ -79,8 +85,8 @@ function IssueRow({
         <Button size='sm' variant='ghost' onClick={() => onRead(issue, !read)}>
           {t(read ? 'monitoring.verdict.markUnread' : 'monitoring.verdict.markRead')}
         </Button>
-        <Button size='sm' variant='outline' onClick={() => onOpen(TAB_OF[issue.part])}>
-          {t('monitoring.verdict.open', { tab: t(`monitoring.tabs.${TAB_OF[issue.part]}`) })}
+        <Button size='sm' variant='outline' onClick={() => onOpen(target)}>
+          {t('monitoring.verdict.open', { tab: t(`monitoring.tabs.${target}`) })}
         </Button>
       </div>
     </div>
@@ -115,8 +121,8 @@ export function Verdict({
         >
           <StatusMark health={health} label={t(`monitoring.status.${status}`)} />
           <span className='text-base font-semibold'>
-            {allRead && status !== 'ok'
-              ? t(`monitoring.verdict.${status}_all_read`)
+            {allRead
+              ? t('monitoring.verdict.allRead')
               : t(`monitoring.verdict.${status}`, { count: unread.length })}
           </span>
         </div>
@@ -174,6 +180,7 @@ function Tile({
   health = 'ok',
   notes,
   className,
+  onOpen,
 }: {
   label: string
   value: ReactNode
@@ -181,12 +188,31 @@ function Tile({
   health?: Health
   notes: (string | null)[]
   className?: string
+  /** 点整张卡片去哪;没有详情页的不给。 */
+  onOpen?: () => void
 }) {
   const { t } = useTranslation('common')
   return (
-    <Card className={cn('gap-1 p-4', className)}>
+    <Card
+      className={cn(
+        'relative gap-1 p-4',
+        onOpen !== undefined && 'transition-colors hover:bg-muted/50',
+        className,
+      )}
+    >
       <div className='flex flex-wrap items-center gap-2 text-sm text-muted-foreground'>
-        {label}
+        {onOpen === undefined ? (
+          label
+        ) : (
+          // 按钮铺满整张卡片,读屏只念指标名。
+          <button
+            className='cursor-pointer outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset'
+            type='button'
+            onClick={onOpen}
+          >
+            {label}
+          </button>
+        )}
         {health === 'ok' ? null : (
           <StatusMark
             health={health}
@@ -215,6 +241,14 @@ function lastValue(points: CurvePoint[]): number | null {
   return lastWhere(points, point => point.value !== null)?.value ?? null
 }
 
+const TAB_OF_RESOURCE: Record<ResourceUse['kind'], MonitoringTab> = {
+  disk: 'server',
+  memory: 'server',
+  cpu: 'server',
+  connection_pool: 'database',
+  database_connections: 'database',
+}
+
 /** 第一屏的几个数。现在的数取自最近几分钟(后端下结论用的也是它),对比取自曲线的上一段。 */
 export function KeyFigures({
   assessment,
@@ -223,6 +257,7 @@ export function KeyFigures({
   onlineBefore,
   curves,
   range,
+  onOpen,
 }: {
   assessment: Assessment
   instances: InstanceReport[]
@@ -231,10 +266,12 @@ export function KeyFigures({
   onlineBefore: OnlineCurves
   curves: SystemCurves
   range: HistoryRange
+  onOpen: (tab: MonitoringTab) => void
 }) {
   const { t } = useTranslation('common')
   const recent = instances.filter(one => one.reachable).map(one => one.recent)
   const requests = recent.reduce((sum, one) => sum + (one?.traffic.requests ?? 0), 0)
+  const openApp = () => onOpen('app')
   const errors = recent.reduce((sum, one) => sum + (one?.traffic.errors_5xx ?? 0), 0)
   const minutes = Math.max(1, ...recent.map(one => (one?.window_secs ?? 0) / 60))
   const p95 = Math.max(0, ...recent.map(one => one?.traffic.p95_ms ?? 0))
@@ -251,7 +288,6 @@ export function KeyFigures({
     frontend: lastValue(onlineBefore.frontend.previous),
   }
   const [tightest, next] = assessment.tightest
-  const tooFew = assessment.too_few_requests
 
   return (
     <div className='grid grid-cols-2 gap-4 xl:grid-cols-5'>
@@ -259,7 +295,6 @@ export function KeyFigures({
         className='col-span-2 xl:col-span-1'
         label={t('monitoring.kpi.online')}
         notes={[
-          t('monitoring.kpi.onlineNote'),
           before.frontend === null || before.admin === null
             ? null
             : `${t(`monitoring.compared.${range}`)} ${num(before.frontend)} / ${num(before.admin)}`,
@@ -283,39 +318,33 @@ export function KeyFigures({
       />
       <Tile
         label={t('monitoring.kpi.requests')}
-        notes={[
-          t('monitoring.kpi.requestsNote'),
-          compared(curves.requests.previous, value => num(Math.round(value))),
-        ]}
+        notes={[compared(curves.requests.previous, value => num(Math.round(value)))]}
+        onOpen={openApp}
         unit={t('monitoring.units.perMinute')}
         value={num(Math.round(requests / minutes))}
       />
       <Tile
         health={healthOf('error_rate_high')}
         label={t('monitoring.kpi.errorRate')}
-        notes={[
-          t(tooFew && errors > 0 ? 'monitoring.kpi.tooFew' : 'monitoring.kpi.errorRateNote'),
-          compared(curves.errors.previous, value => `${value.toFixed(1)}%`),
-        ]}
+        notes={[compared(curves.errors.previous, value => `${value.toFixed(1)}%`)]}
+        onOpen={openApp}
         value={pct(requests > 0 ? errors / requests : 0)}
       />
       <Tile
         health={healthOf('response_slow')}
         label={t('monitoring.kpi.p95')}
-        notes={[
-          t(tooFew ? 'monitoring.kpi.tooFew' : 'monitoring.kpi.p95Note'),
-          compared(curves.latency.previous, value => `${num(Math.round(value))} ms`),
-        ]}
+        notes={[compared(curves.latency.previous, value => `${num(Math.round(value))} ms`)]}
+        onOpen={openApp}
         unit='ms'
         value={requests > 0 ? num(Math.round(p95)) : '—'}
       />
       <Tile
         health={tightest !== undefined && tightest.ratio >= tightest.limit ? 'warn' : 'ok'}
         label={t('monitoring.kpi.tightest')}
+        {...(tightest === undefined
+          ? {}
+          : { onOpen: () => onOpen(TAB_OF_RESOURCE[tightest.kind]) })}
         notes={[
-          tightest === undefined
-            ? null
-            : t('monitoring.kpi.tightestNote', { value: pct(tightest.limit, 0) }),
           next === undefined
             ? null
             : t('monitoring.kpi.next', { value: `${resourceName(t, next)} ${pct(next.ratio, 0)}` }),
@@ -368,16 +397,12 @@ export function PartsTable({
       {
         id: 'open',
         header: '',
-        width: 100,
+        width: 48,
         className: 'text-right',
-        cell: row => (
-          <Button size='sm' variant='link' onClick={() => onOpen(TAB_OF[row.part])}>
-            {t('monitoring.parts.open')}
-          </Button>
-        ),
+        cell: () => <ChevronRightIcon className='inline size-4 text-muted-foreground' />,
       },
     ],
-    [onOpen, readings, t],
+    [readings, t],
   )
   return (
     <section className='flex min-w-0 flex-col gap-3'>
@@ -387,6 +412,7 @@ export function PartsTable({
         columns={columns}
         getRowId={row => row.part}
         items={parts}
+        onRowAction={row => onOpen(TAB_OF[row.part])}
       >
         <DataTableEmpty>{t('monitoring.loading')}</DataTableEmpty>
       </DataTable>

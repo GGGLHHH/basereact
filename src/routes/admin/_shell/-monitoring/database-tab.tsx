@@ -30,7 +30,6 @@ interface Fact {
   name: string
   value: string
   health: Health | null
-  normal: string
 }
 
 export function DatabaseDetails({
@@ -59,7 +58,6 @@ export function DatabaseDetails({
         name: t('monitoring.database.connections'),
         value: `${num(database.connections)} / ${num(database.max_connections)}`,
         health: healthOf('connections_high'),
-        normal: t('monitoring.database.below', { value: '80%' }),
       },
       {
         key: 'waiting',
@@ -72,7 +70,6 @@ export function DatabaseDetails({
                 value: duration(longest),
               }),
         health: healthOf('lock_waiting'),
-        normal: t('monitoring.database.waitBelow', { value: duration(5) }),
       },
       {
         key: 'transaction',
@@ -82,14 +79,12 @@ export function DatabaseDetails({
             ? '—'
             : duration(database.longest_transaction_secs),
         health: healthOf('transaction_too_long'),
-        normal: t('monitoring.database.below', { value: duration(300) }),
       },
       {
         key: 'cache',
         name: t('monitoring.database.cacheHit'),
         value: database.cache_hit_ratio == null ? '—' : pct(database.cache_hit_ratio),
         health: null,
-        normal: t('monitoring.database.above', { value: '95%' }),
       },
       {
         key: 'size',
@@ -102,7 +97,6 @@ export function DatabaseDetails({
                 value: bytes(database.size_bytes),
               }),
         health: null,
-        normal: '—',
       },
     ]
   }, [assessment, database, dependencies.database_growth_bytes, t])
@@ -138,13 +132,15 @@ export function DatabaseDetails({
             items={facts}
             title='Postgres'
           />
-          <SimpleTable
-            columns={columns.locks}
-            empty={t('monitoring.database.locks.empty')}
-            getRowId={row => `${row.waited_secs} ${row.query}`}
-            items={database.waiting}
-            title={t('monitoring.database.locks.title')}
-          />
+          {database.waiting.length === 0 ? null : (
+            <SimpleTable
+              columns={columns.locks}
+              empty=''
+              getRowId={row => `${row.waited_secs} ${row.query}`}
+              items={database.waiting}
+              title={t('monitoring.database.locks.title')}
+            />
+          )}
           <SimpleTable
             columns={columns.statements}
             empty={t(
@@ -222,7 +218,9 @@ function OtherDependencies({
               redis.hit_ratio == null
                 ? null
                 : t('monitoring.dependencies.hitRatio', { value: pct(redis.hit_ratio, 0) }),
-              t('monitoring.dependencies.evicted', { value: num(redis.evicted_keys) }),
+              redis.evicted_keys === 0
+                ? null
+                : t('monitoring.dependencies.evicted', { value: num(redis.evicted_keys) }),
             ]
               .filter(part => part !== null)
               .join(' · '),
@@ -314,11 +312,6 @@ function factColumns(t: TFunction): DataTableColumn<Fact>[] {
             )}
           />
         ),
-    },
-    {
-      id: 'normal',
-      header: t('monitoring.database.normal'),
-      cell: row => <span className='text-muted-foreground'>{row.normal}</span>,
     },
   ]
 }

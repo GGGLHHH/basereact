@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Hint } from '@/components/hint'
 import type {
   BackupRun,
   InstanceReport,
@@ -137,14 +138,9 @@ function taskColumns(t: TFunction, hasSeveralProcesses: boolean): DataTableColum
       cell: row => {
         const name = taskName(t, row.task.name)
         return (
-          <span className='flex flex-col'>
-            {name}
-            {name === row.task.name ? null : (
-              <span className='font-mono text-xs font-normal text-muted-foreground'>
-                {row.task.name}
-              </span>
-            )}
-          </span>
+          <Hint text={name === row.task.name ? null : row.task.name}>
+            <span>{name}</span>
+          </Hint>
         )
       },
     },

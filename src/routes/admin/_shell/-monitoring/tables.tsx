@@ -218,10 +218,7 @@ export function RoutesTable({ routes }: { routes: RouteStats[] }) {
   const columns = useMemo(() => routeColumns(t), [t])
   return (
     <section className='flex min-w-0 flex-col gap-3'>
-      <SectionTitle
-        title={t('monitoring.routes.title')}
-        extra={t('monitoring.routes.count', { count: routes.length })}
-      />
+      <SectionTitle title={t('monitoring.routes.title')} />
       <DataTable
         aria-label={t('monitoring.routes.title')}
         columns={columns}
@@ -241,10 +238,7 @@ export function DbTable({ ops }: { ops: DbOperationStats[] }) {
   const columns = useMemo(() => dbColumns(t), [t])
   return (
     <section className='flex min-w-0 flex-col gap-3'>
-      <SectionTitle
-        title={t('monitoring.db.title')}
-        extra={t('monitoring.db.count', { count: ops.length })}
-      />
+      <SectionTitle title={t('monitoring.db.title')} />
       <DataTable
         aria-label={t('monitoring.db.title')}
         columns={columns}

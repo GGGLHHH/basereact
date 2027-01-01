@@ -50,7 +50,6 @@ export function PagesTable({ pages }: { pages: PageStats[] }) {
     <SimpleTable
       columns={columns}
       empty={t('monitoring.pages.empty')}
-      extra={t('monitoring.pages.note')}
       getRowId={row => row.page}
       items={pages}
       maxHeight={360}

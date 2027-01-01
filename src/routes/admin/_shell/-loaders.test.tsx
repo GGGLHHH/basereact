@@ -100,7 +100,7 @@ const PAGES: Record<string, unknown> = {
   'admin/auth/members': page([ada]),
   'admin/auth/users/u1': { ...ada, created_at: '2026-01-01T00:00:00Z', roles: [] },
   'admin/monitoring': {
-    assessment: { issues: [], parts: [], status: 'ok', tightest: [], too_few_requests: true },
+    assessment: { issues: [], parts: [], status: 'ok', tightest: [] },
     generated_at: '2026-01-01T00:00:00Z',
     instances: [],
   },

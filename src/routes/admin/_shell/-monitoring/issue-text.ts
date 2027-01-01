@@ -7,12 +7,12 @@ import { dependencyName, processName, taskName } from './names'
 
 export interface IssueText {
   title: string
-  /** 补充说明:从什么时候开始、哪里出的、多半为什么。 */
+  /** 从什么时候开始、哪里出的、什么原因。只放数据,不写解释和建议。 */
   detail: string | null
 }
 
 function join(...parts: (string | null)[]) {
-  return parts.filter(part => part !== null).join(' ') || null
+  return parts.filter(part => part !== null).join(' · ') || null
 }
 const ago = (since: string) => duration(secondsSince(since))
 
@@ -42,10 +42,7 @@ export function issueText(t: TFunction, issue: Issue): IssueText {
           subject: processName(t, subject),
           value: pct(value),
         }),
-        detail: join(
-          started,
-          reason === null ? null : t('monitoring.issues.mostly', { value: reason }),
-        ),
+        detail: join(started, reason),
       }
     case 'response_slow':
       return {
@@ -58,7 +55,7 @@ export function issueText(t: TFunction, issue: Issue): IssueText {
     case 'pages_slow':
       return {
         title: t('monitoring.issues.pages_slow', { value: seconds(value) }),
-        detail: t('monitoring.issues.pages_slow_detail'),
+        detail: null,
       }
     case 'pool_nearly_full':
       return {
@@ -67,12 +64,12 @@ export function issueText(t: TFunction, issue: Issue): IssueText {
           subject,
           value: num(value),
         }),
-        detail: t('monitoring.issues.pool_nearly_full_detail'),
+        detail: null,
       }
     case 'connections_high':
       return {
         title: t('monitoring.issues.connections_high', { limit: num(limit), value: num(value) }),
-        detail: t('monitoring.issues.connections_high_detail'),
+        detail: null,
       }
     case 'lock_waiting':
       return {
@@ -85,22 +82,22 @@ export function issueText(t: TFunction, issue: Issue): IssueText {
     case 'transaction_too_long':
       return {
         title: t('monitoring.issues.transaction_too_long', { value: duration(value) }),
-        detail: t('monitoring.issues.transaction_too_long_detail'),
+        detail: null,
       }
     case 'backlog_high':
       return {
         title: t('monitoring.issues.backlog_high', { subject, value: num(value) }),
-        detail: t('monitoring.issues.backlog_high_detail'),
+        detail: null,
       }
     case 'outbox_stalled':
       return {
         title: t('monitoring.issues.outbox_stalled', { subject, value: duration(value) }),
-        detail: t('monitoring.issues.outbox_stalled_detail'),
+        detail: null,
       }
     case 'task_stopped':
       return {
         title: t('monitoring.issues.task_stopped', { subject: taskName(t, subject) }),
-        detail: t('monitoring.issues.see_logs'),
+        detail: null,
       }
     case 'task_restarted':
       return {
@@ -108,15 +105,12 @@ export function issueText(t: TFunction, issue: Issue): IssueText {
           count: value,
           subject: taskName(t, subject),
         }),
-        detail: t('monitoring.issues.see_logs'),
+        detail: null,
       }
     case 'host_report_stale':
       return {
         title: t('monitoring.issues.host_report_stale'),
-        detail:
-          since == null
-            ? t('monitoring.issues.host_report_missing')
-            : t('monitoring.issues.last_seen', { value: ago(since) }),
+        detail: since == null ? null : t('monitoring.issues.last_seen', { value: ago(since) }),
       }
     case 'disk_nearly_full':
     case 'disk_filling_up':
@@ -132,30 +126,27 @@ export function issueText(t: TFunction, issue: Issue): IssueText {
     case 'cpu_high':
       return {
         title: t('monitoring.issues.cpu_high', { value: pct(value, 0) }),
-        detail: t('monitoring.issues.cpu_high_detail'),
+        detail: null,
       }
     case 'container_down':
       return {
         title: t('monitoring.issues.container_down', { subject }),
-        detail: t('monitoring.issues.container_down_detail'),
+        detail: null,
       }
     case 'container_restarted':
       return {
         title: t('monitoring.issues.container_restarted', { count: value, subject }),
-        detail: since == null ? null : t('monitoring.issues.last_time', { value: dayTime(since) }),
+        detail: since == null ? null : dayTime(since),
       }
     case 'container_out_of_memory':
       return {
         title: t('monitoring.issues.container_out_of_memory', { subject }),
-        detail: since == null ? null : t('monitoring.issues.last_time', { value: dayTime(since) }),
+        detail: since == null ? null : dayTime(since),
       }
     case 'backup_failed':
       return {
         title: t('monitoring.issues.backup_failed'),
-        detail: join(
-          since == null ? null : t('monitoring.issues.last_time', { value: dayTime(since) }),
-          reason,
-        ),
+        detail: join(since == null ? null : dayTime(since), reason),
       }
     case 'backup_overdue':
       return {
