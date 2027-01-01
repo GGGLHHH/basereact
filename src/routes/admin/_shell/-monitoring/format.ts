@@ -35,6 +35,13 @@ export function bytes(n: number | null | undefined): string {
   return `${v < 10 && i > 0 ? v.toFixed(1) : Math.round(v)} ${units[i]}`
 }
 
+/** 涨了 / 掉了多少;不知道显示 "—"。 */
+export function signedBytes(value: number | null | undefined): string {
+  if (value == null) return '—'
+  if (value === 0) return '0'
+  return `${value > 0 ? '+' : '−'}${bytes(Math.abs(value))}`
+}
+
 /** 时长(秒)→ 紧凑写法:2d 3h / 3h 5m / 5m 3s / 42s。 */
 export function duration(secs: number): string {
   const s = Math.max(0, Math.floor(secs))
@@ -43,7 +50,7 @@ export function duration(secs: number): string {
   const m = Math.floor((s % 3600) / 60)
   if (d > 0) return `${d}d ${h}h`
   if (h > 0) return `${h}h ${m}m`
-  if (m > 0) return `${m}m ${s % 60}s`
+  if (m > 0) return s % 60 === 0 ? `${m}m` : `${m}m ${s % 60}s`
   return `${s}s`
 }
 

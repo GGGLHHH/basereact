@@ -407,79 +407,339 @@
     "title": "系统监控",
     "loading": "加载中…",
     "updatedAt": "更新于 {{time}}",
-    "loadFailed": "监控数据加载失败，稍后会自动重试。",
+    "loadFailed": "加载失败，正在重试",
     "roles": {
       "app": "业务进程 app",
       "idm": "认证进程 idm",
       "combined": "单进程（app + idm）"
     },
-    "health": {
-      "ok": "运行正常",
-      "warn": "错误偏多",
-      "down": "有异常"
+    "status": {
+      "ok": "正常",
+      "warning": "要注意",
+      "critical": "异常"
+    },
+    "units": {
+      "perMinute": "次/分",
+      "people": "人"
+    },
+    "verdict": {
+      "title": "结论",
+      "ok": "一切正常",
+      "warning_one": "{{count}} 件事要处理",
+      "warning_other": "{{count}} 件事要处理",
+      "critical_one": "{{count}} 件事要处理",
+      "critical_other": "{{count}} 件事要处理",
+      "open": "看{{tab}}",
+      "markRead": "标为已读",
+      "markUnread": "标为未读",
+      "showRead_one": "查看 {{count}} 条已读",
+      "showRead_other": "查看 {{count}} 条已读",
+      "hideRead_one": "收起 {{count}} 条已读",
+      "hideRead_other": "收起 {{count}} 条已读",
+      "count_one": "{{count}} 件事要处理",
+      "count_other": "{{count}} 件事要处理",
+      "allRead": "提醒都已读"
     },
     "instance": {
       "version": "版本",
       "uptime": "已运行",
-      "started": "启动于",
-      "window": "统计窗口",
+      "memory": "内存",
+      "inFlight": "并发数",
+      "sse": "实时连接",
       "unreachable": "拉不到这个进程的数据：{{reason}}"
     },
     "deps": {
       "title": "依赖",
       "none": "无外部依赖",
-      "down": "不可用"
+      "down": "不可用",
+      "broken": "有依赖不可用"
     },
     "kpi": {
-      "requests": "请求数",
-      "inFlight": "处理中 {{count}}",
-      "errorRate": "5xx 比例",
-      "errorCounts": "5xx {{e5}} · 4xx {{e4}}",
-      "p95": "p95 延迟",
-      "p50p99": "p50 {{p50}} · p99 {{p99}}",
-      "pool": "连接池占用",
-      "poolFoot": "{{count}} 个库",
+      "online": "在线人数",
+      "requests": "请求量",
+      "errorRate": "错误率",
+      "p95": "响应时间",
+      "tightest": "最紧张的资源",
+      "next": "其次 {{value}}"
+    },
+    "resources": {
+      "disk": "磁盘",
       "memory": "内存",
-      "threads": "{{count}} 个线程",
       "cpu": "CPU",
-      "cpuFoot": "单核占比",
-      "sse": "SSE 在线",
-      "dbCalls": "数据库调用",
-      "dbOps": "{{count}} 种操作"
+      "connection_pool": "连接池 {{subject}}",
+      "database_connections": "数据库连接"
+    },
+    "compared": {
+      "1h": "昨天此时",
+      "24h": "前一天",
+      "7d": "上一周",
+      "30d": "前 30 天",
+      "90d": "前 90 天",
+      "1y": "前一年"
+    },
+    "markers": {
+      "release": "发版 {{label}}",
+      "rollback": "退回 {{label}}",
+      "process_started": "{{label}} 重启",
+      "host_booted": "服务器开机"
     },
     "charts": {
       "title": "趋势",
-      "requests": "请求数（每 15 秒）",
-      "errors": "5xx 错误（每 15 秒）",
-      "p95": "p95 延迟（ms）",
-      "dbP95": "数据库 p95（ms）",
-      "memory": "内存（MB）",
-      "cpu": "CPU（%）",
+      "range": "时间范围",
+      "view": "显示方式",
+      "views": {
+        "plot": "曲线",
+        "table": "表格"
+      },
+      "now": "现在",
+      "time": "时间",
+      "markers": "发版 / 重启",
+      "limit": "上限 {{value}}",
+      "alertLine": "提醒线 {{value}}",
+      "errorRate": "错误率",
+      "p95": "响应时间 P95",
+      "concurrency": "并发数",
+      "online": {
+        "frontend": "前台在线人数",
+        "admin": "后台在线人数"
+      },
+      "dbP95": "数据库操作耗时 P95",
+      "connections": "数据库连接数",
+      "memory": "进程内存",
+      "cpu": "进程 CPU",
       "pool": "连接池占用",
-      "pipeline": "outbox 发布（每 15 秒）",
-      "collecting": "采样中",
-      "empty": "这段时间没有数据。",
+      "empty": "暂无数据",
       "notPersistent": "仅保留最近 24 小时",
-      "detailsSince": "明细从 {{from}} 起"
+      "detailsSince": "接口和数据库操作的明细从 {{from}} 起",
+      "pageLoad": "页面打开时间 P75",
+      "clientErrors": "前端报错"
+    },
+    "parts": {
+      "title": "各部分状态",
+      "part": "部分",
+      "status": "状态",
+      "now": "现在",
+      "errorRate": "错误率 {{value}}",
+      "connections": "连接 {{used}} / {{max}}",
+      "server": "磁盘 {{disk}} · 内存 {{memory}}",
+      "running": "{{count}} / {{total}} 在跑",
+      "names": {
+        "web": "网站",
+        "app": "业务进程 app",
+        "idm": "认证进程 idm",
+        "database": "数据库",
+        "redis": "Redis",
+        "nats": "NATS",
+        "object_storage": "文件存储",
+        "server": "服务器",
+        "containers": "容器",
+        "tasks": "后台任务",
+        "backups": "备份"
+      },
+      "pageLoad": "页面打开 {{value}}"
+    },
+    "issues": {
+      "started": "{{value}} 前开始",
+      "last_seen": "{{value}} 前中断",
+      "days_left_one": "约 {{count}} 天后写满",
+      "days_left_other": "约 {{count}} 天后写满",
+      "longest_wait": "最久等了 {{value}}",
+      "blocked_by": "被挡住：{{value}}",
+      "last_good_backup": "上次成功 {{value}}",
+      "instance_unreachable": "拉不到{{subject}}的数据",
+      "dependency_down": "{{subject}}连不上",
+      "error_rate_high": "{{side}}错误率 {{value}}",
+      "response_slow": "{{side}}变慢了，P95 {{value}}",
+      "requests_unanswered_one": "{{side}}有 {{count}} 个请求没等到结果",
+      "requests_unanswered_other": "{{side}}有 {{count}} 个请求没等到结果",
+      "pool_nearly_full": "连接池 {{subject}} 快满了：{{value}} / {{limit}}",
+      "connections_high": "数据库连接快满了：{{value}} / {{limit}}",
+      "lock_waiting_one": "{{count}} 个数据库请求在等锁",
+      "lock_waiting_other": "{{count}} 个数据库请求在等锁",
+      "transaction_too_long": "有个事务开了 {{value}} 还没结束",
+      "backlog_high": "{{subject}} 积压了 {{value}} 条事件",
+      "outbox_stalled": "{{subject}} 的事件 {{value}} 没有发布了",
+      "task_stopped": "后台任务「{{subject}}」停了",
+      "task_restarted_one": "后台任务「{{subject}}」24 小时内出错重启了 {{count}} 次",
+      "task_restarted_other": "后台任务「{{subject}}」24 小时内出错重启了 {{count}} 次",
+      "host_report_stale": "收不到服务器的数据",
+      "disk_nearly_full": "磁盘用了 {{value}}",
+      "disk_filling_up": "磁盘涨得很快，已经用了 {{value}}",
+      "memory_high": "服务器内存用了 {{value}}",
+      "cpu_high": "CPU 一直在 {{value}} 以上",
+      "container_down": "容器 {{subject}} 没在正常运行",
+      "container_restarted_one": "容器 {{subject}} 异常重启了 {{count}} 次",
+      "container_restarted_other": "容器 {{subject}} 异常重启了 {{count}} 次",
+      "container_out_of_memory": "容器 {{subject}} 内存超限，被杀掉重启过",
+      "backup_failed": "最近一次备份失败了",
+      "backup_overdue": "超过一天没有成功的备份",
+      "pages_slow": "{{side}}页面打开变慢了，P75 {{value}}"
+    },
+    "server": {
+      "disk": "磁盘",
+      "memory": "内存",
+      "cpu": "CPU",
+      "received": "网络接收",
+      "sent": "网络发送",
+      "waiting": "等待服务器数据",
+      "notConfigured": "没有服务器数据",
+      "summary": "{{cores}} 核 · {{memory}} 内存 · {{disk}} 磁盘 · 已开机 {{uptime}}",
+      "backupDisk": "备份盘 {{used}} / {{total}}",
+      "usage": {
+        "title": "磁盘占用",
+        "kind": "内容",
+        "share": "占用",
+        "size": "大小",
+        "week": "近 7 天",
+        "empty": "统计中",
+        "left": "还剩 {{value}}",
+        "leftDays_one": "还剩 {{value}}，约 {{count}} 天后写满",
+        "leftDays_other": "还剩 {{value}}，约 {{count}} 天后写满",
+        "kinds": {
+          "backups": "备份",
+          "uploads": "上传的文件",
+          "database": "数据库",
+          "images": "Docker 镜像",
+          "logs": "容器日志",
+          "other": "其他"
+        }
+      },
+      "containers": {
+        "title": "容器",
+        "name": "容器",
+        "state": "状态",
+        "memory": "内存 / 上限",
+        "restarts": "异常重启",
+        "unlimited": "不限",
+        "empty": "没有容器",
+        "states": {
+          "running": "在跑",
+          "unhealthy": "不健康",
+          "restarting": "反复重启",
+          "stopped": "停了"
+        }
+      }
+    },
+    "database": {
+      "missing": "没有数据库数据",
+      "limited": "监控账号权限不足，数据不完整",
+      "item": "项目",
+      "connections": "连接数",
+      "lockWaiters": "锁等待",
+      "lockWaitersLongest_one": "{{count}}（最久 {{value}}）",
+      "lockWaitersLongest_other": "{{count}}（最久 {{value}}）",
+      "longestTransaction": "最长事务",
+      "cacheHit": "缓存命中率",
+      "size": "库大小",
+      "sizeWithGrowth": "{{value}}（近 7 天 {{growth}}）",
+      "locks": {
+        "title": "锁等待",
+        "query": "等待的语句",
+        "waited": "已等",
+        "blockedBy": "被谁挡住",
+        "blockerOpen": "事务已开"
+      },
+      "statements": {
+        "title": "耗时 SQL",
+        "query": "语句",
+        "mean": "平均",
+        "share": "耗时占比",
+        "window": "最近 {{value}}",
+        "empty": "统计中",
+        "disabled": "语句统计未开启",
+        "monitoring": "监控自身",
+        "full": "完整 SQL"
+      },
+      "tables": {
+        "title": "最大的表",
+        "name": "表",
+        "rows": "行数"
+      }
+    },
+    "dependencies": {
+      "title": "其他依赖",
+      "name": "依赖",
+      "hitRatio": "命中率 {{value}}",
+      "evicted": "淘汰 {{value}} 个键",
+      "natsUsage": "{{size}} · {{streams}} 个流 · {{consumers}} 个消费者",
+      "names": {
+        "redis": "Redis",
+        "nats": "NATS",
+        "object_storage": "文件存储",
+        "database": "数据库（{{schema}}）"
+      }
+    },
+    "backups": {
+      "title": "备份",
+      "result": "结果",
+      "succeeded": "成功",
+      "failed": "失败",
+      "duration": "用时",
+      "detail": "内容",
+      "schedule": "每天 {{time}}",
+      "off": "未开启定时备份",
+      "empty": "暂无备份",
+      "scopes": {
+        "full": "数据库 + 文件",
+        "database_only": "仅数据库"
+      }
+    },
+    "tasks": {
+      "title": "后台任务",
+      "name": "任务",
+      "running": "在跑",
+      "stopped": "停了",
+      "last": "上次运行",
+      "count": "处理条数",
+      "restarts": "24 小时重启",
+      "names": {
+        "auth_event_projector": "写登录日志",
+        "auth_event_retention": "清理过期登录日志",
+        "monitoring_log_writer": "监控：存日志",
+        "monitoring_minute_flusher": "监控：存历史",
+        "monitoring_retention": "监控：清理历史",
+        "monitoring_sampler": "监控：采样",
+        "monitoring_watch": "监控：看服务器和数据库",
+        "outbox_relay": "发布事件",
+        "search_projector": "更新搜索索引",
+        "table_retention": "清理过期数据",
+        "widget_event_receiver": "推送实时更新"
+      }
+    },
+    "tabs": {
+      "overview": "总览",
+      "app": "应用",
+      "database": "数据库和依赖",
+      "server": "服务器",
+      "tasks": "后台任务",
+      "logs": "日志"
+    },
+    "range": {
+      "1h": "1 小时",
+      "24h": "24 小时",
+      "7d": "7 天",
+      "30d": "30 天",
+      "90d": "90 天",
+      "1y": "1 年"
     },
     "routes": {
       "title": "接口",
-      "count": "{{count}} 个",
       "path": "路径",
       "requests": "请求",
       "empty": "暂无请求"
     },
     "db": {
       "title": "数据库操作",
-      "count": "{{count}} 种",
       "operation": "操作",
       "calls": "调用",
       "empty": "暂无数据"
     },
     "pools": {
       "title": "连接池",
-      "usage": "使用 {{inUse}} / 上限 {{max}} · 空闲 {{idle}}",
-      "empty": "暂无数据"
+      "empty": "暂无数据",
+      "name": "库",
+      "usageShare": "占用",
+      "inUse": "使用 / 上限"
     },
     "outbox": {
       "title": "发件箱 relay",
@@ -499,18 +759,6 @@
       "lag": "延迟",
       "pending": "积压",
       "empty": "未启用"
-    },
-    "tabs": {
-      "overview": "概览",
-      "logs": "日志"
-    },
-    "range": {
-      "1h": "1 小时",
-      "24h": "24 小时",
-      "7d": "7 天",
-      "30d": "30 天",
-      "90d": "90 天",
-      "1y": "1 年"
     },
     "logs": {
       "title": "日志",
@@ -539,7 +787,7 @@
       "requestIdPlaceholder": "请求 ID",
       "filterByRequest": "只看这个请求的日志",
       "refresh": "刷新",
-      "empty": "这段时间没有警告或错误日志。",
+      "empty": "暂无日志",
       "detail": "日志详情",
       "service": "服务",
       "allServices": "全部服务",
@@ -548,6 +796,21 @@
         "idm": "认证 idm",
         "web": "前端"
       }
+    },
+    "pages": {
+      "title": "页面打开时间",
+      "page": "页面",
+      "visits": "打开次数",
+      "load": "P75",
+      "errors": "前端报错",
+      "other": "其他",
+      "empty": "暂无数据"
+    },
+    "sides": {
+      "label": "前台或后台",
+      "all": "全部",
+      "frontend": "前台",
+      "admin": "后台"
     }
   },
   "unsavedChanges": {
@@ -559,5 +822,10 @@
   "filters": {
     "noMatch": "没有符合条件的",
     "clear": "清除筛选"
+  },
+  "copy": {
+    "action": "复制",
+    "done": "已复制",
+    "failed": "复制失败"
   }
 }

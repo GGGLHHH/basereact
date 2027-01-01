@@ -75,7 +75,12 @@ export const queryKeys = {
   monitoring: {
     all: ['monitoring'] as const,
     report: () => [...queryKeys.monitoring.all, 'report'] as const,
-    history: (range: string | null) => [...queryKeys.monitoring.all, 'history', range] as const,
+    history: (range: string) => [...queryKeys.monitoring.all, 'history', range] as const,
+    gauges: (range: string, group: string) =>
+      [...queryKeys.monitoring.all, 'gauges', range, group] as const,
+    pages: (range: string) => [...queryKeys.monitoring.all, 'pages', range] as const,
+    server: () => [...queryKeys.monitoring.all, 'server'] as const,
+    dependencies: () => [...queryKeys.monitoring.all, 'dependencies'] as const,
     logs: (filters: unknown) => [...queryKeys.monitoring.all, 'logs', filters] as const,
   },
 }

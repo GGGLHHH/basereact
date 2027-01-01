@@ -1,7 +1,15 @@
 import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
 
-import type { HistoryRange, Service, Severity } from '@/generated/api-types'
-import { getMonitoring, getMonitoringHistory, listMonitoringLogs } from '@/generated/client'
+import type { GaugeGroup, HistoryRange, Service, Severity } from '@/generated/api-types'
+import {
+  getMonitoring,
+  getMonitoringDependencies,
+  getMonitoringGauges,
+  getMonitoringHistory,
+  getMonitoringPages,
+  getMonitoringServer,
+  listMonitoringLogs,
+} from '@/generated/client'
 import { defined } from '@/lib/defined'
 import { queryKeys } from '@/lib/query-keys'
 import { probeHeaders } from '@/lib/route-query'
@@ -10,6 +18,8 @@ import { probeHeaders } from '@/lib/route-query'
 const REFRESH_MS = 5000
 /** 分钟级数据每分钟落一次盘,1 分钟刷新一次就够。 */
 const HISTORY_REFRESH_MS = 60_000
+/** 服务器、数据库的状况后端每 15 秒取一遍。 */
+const WATCH_REFRESH_MS = 15_000
 
 // 报告、历史的 options 由页面 hook 和路由 loader 共用(见 lib/route-query.ts)。
 // 过了一轮就算旧(staleTime = 轮询间隔):用全局的 5 分钟的话,离开再回来先看到几分钟前的数,要等下一轮才更新。
@@ -28,23 +38,80 @@ export function useMonitoring() {
   })
 }
 
-export function monitoringHistoryQueryOptions(range: HistoryRange | null) {
+export function monitoringHistoryQueryOptions(range: HistoryRange) {
   return queryOptions({
     queryKey: queryKeys.monitoring.history(range),
     queryFn: ({ meta, signal }) =>
-      getMonitoringHistory({ query: range === null ? {} : { range }, signal }, probeHeaders(meta)),
+      getMonitoringHistory({ query: { range }, signal }, probeHeaders(meta)),
     staleTime: HISTORY_REFRESH_MS,
   })
 }
 
-/** 历史(24 小时 ~ 1 年)。`range` 为空 = 不查(看实时 1 小时)。 */
-export function useMonitoringHistory(range: HistoryRange | null) {
+/** 历史曲线(1 小时 ~ 1 年),带上一段时间的对比。 */
+export function useMonitoringHistory(range: HistoryRange) {
   return useQuery({
     ...monitoringHistoryQueryOptions(range),
-    enabled: range !== null,
     refetchInterval: HISTORY_REFRESH_MS,
     placeholderData: keepPreviousData,
   })
+}
+
+export function monitoringGaugesQueryOptions(range: HistoryRange, group: GaugeGroup) {
+  return queryOptions({
+    queryKey: queryKeys.monitoring.gauges(range, group),
+    queryFn: ({ meta, signal }) =>
+      getMonitoringGauges({ query: { group, range }, signal }, probeHeaders(meta)),
+    staleTime: HISTORY_REFRESH_MS,
+  })
+}
+
+/** 服务器或数据库读数的曲线。 */
+export function useMonitoringGauges(range: HistoryRange, group: GaugeGroup) {
+  return useQuery({
+    ...monitoringGaugesQueryOptions(range, group),
+    refetchInterval: HISTORY_REFRESH_MS,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function monitoringPagesQueryOptions(range: HistoryRange) {
+  return queryOptions({
+    queryKey: queryKeys.monitoring.pages(range),
+    queryFn: ({ meta, signal }) =>
+      getMonitoringPages({ query: { range }, signal }, probeHeaders(meta)),
+    staleTime: HISTORY_REFRESH_MS,
+  })
+}
+
+/** 用户那边:各页面打开要多久、报了多少错。 */
+export function useMonitoringPages(range: HistoryRange) {
+  return useQuery({
+    ...monitoringPagesQueryOptions(range),
+    refetchInterval: HISTORY_REFRESH_MS,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export const monitoringServerQueryOptions = queryOptions({
+  queryKey: queryKeys.monitoring.server(),
+  queryFn: ({ meta, signal }) => getMonitoringServer({ signal }, probeHeaders(meta)),
+  staleTime: WATCH_REFRESH_MS,
+})
+
+/** 服务器:资源、容器、备份。 */
+export function useMonitoringServer() {
+  return useQuery({ ...monitoringServerQueryOptions, refetchInterval: WATCH_REFRESH_MS })
+}
+
+export const monitoringDependenciesQueryOptions = queryOptions({
+  queryKey: queryKeys.monitoring.dependencies(),
+  queryFn: ({ meta, signal }) => getMonitoringDependencies({ signal }, probeHeaders(meta)),
+  staleTime: WATCH_REFRESH_MS,
+})
+
+/** 数据库和其他依赖的状况。 */
+export function useMonitoringDependencies() {
+  return useQuery({ ...monitoringDependenciesQueryOptions, refetchInterval: WATCH_REFRESH_MS })
 }
 
 export interface LogFilters {

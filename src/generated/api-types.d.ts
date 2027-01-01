@@ -294,6 +294,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/monitoring/dependencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 数据库和其他依赖:连接数、谁在等锁、最花时间的语句、最大的表,以及 Redis、NATS 的占用。每 15 秒查一次。 */
+        get: operations["get_monitoring_dependencies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/monitoring/gauges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 服务器和数据库读数的曲线(每格取最大值),带上一段时间的对比。 */
+        get: operations["get_monitoring_gauges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/monitoring/history": {
         parameters: {
             query?: never;
@@ -323,6 +357,40 @@ export interface paths {
         };
         /** 日志:WARN 及以上的日志、失败请求(5xx)和慢请求(≥1 秒),按时间倒序分页。保留 15 天。 */
         get: operations["list_monitoring_logs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/monitoring/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 用户那边:各页面打开要多久、报了多少错。由浏览器上报。 */
+        get: operations["get_monitoring_pages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/monitoring/server": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 服务器:资源占用、磁盘被什么占了、容器、备份。数据由服务器上的收集脚本每分钟写一份。 */
+        get: operations["get_monitoring_server"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1124,6 +1192,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/page-timings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 上报一次页面打开用了多久(免登录)。超出限流的静默丢弃,同样回 204。 */
+        post: operations["report_page_timing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1215,6 +1300,20 @@ export interface components {
             updated_at?: string | null;
             username: string;
         };
+        /** @description 结论。 */
+        Assessment: {
+            /** @description 重的在前。 */
+            issues: components["schemas"]["Issue"][];
+            parts: components["schemas"]["PartStatus"][];
+            status: components["schemas"]["HealthStatus"];
+            /** @description 离各自的提醒线最近的资源,近的在前,最多两个。 */
+            tightest: components["schemas"]["ResourceUse"][];
+        };
+        /**
+         * @description 在用哪一边。请求算在发出它的页面那一边:后台页面也调公共接口,只看接口地址会算错。
+         * @enum {string}
+         */
+        Audience: "frontend" | "admin";
         /**
          * @description 认证渠道闭集(`public` 前台 / `admin` 后台)。同 `AuthEventType` 头注:存储值不变,只加读侧
          *     强类型;无 `#[serde(other)]` 兜底,原因同上(唯一写者是本仓 emit)。
@@ -1286,6 +1385,30 @@ export interface components {
             top_ips: components["schemas"]["IpStat"][];
             types: components["schemas"]["TypeCount"][];
         };
+        /** @description 一次备份的结果。 */
+        BackupRun: {
+            /**
+             * Format: date-time
+             * @description 什么时候开始的。
+             */
+            at: string;
+            /**
+             * Format: int64
+             * @description 这一份有多大。没变的文件和上一份共用,实际多占的比它小。失败时没有。
+             */
+            bytes?: number | null;
+            /** Format: int64 */
+            duration_secs: number;
+            /** @description 失败的原因。 */
+            error?: string | null;
+            scope: components["schemas"]["BackupScope"];
+            succeeded: boolean;
+        };
+        /**
+         * @description 备份了什么。
+         * @enum {string}
+         */
+        BackupScope: "full" | "database_only";
         /** @description 修改密码。 */
         ChangePasswordRequest: {
             current_password: string;
@@ -1309,10 +1432,43 @@ export interface components {
             page?: string | null;
             /** @description 前端版本(构建号)。 */
             release?: string | null;
+            /** @description 出错的页面是哪个路由(模板,如 `/admin/users/$userId`):按页面统计报错次数用。 */
+            route?: string | null;
             /** @description 出错的脚本位置(`文件:行:列`)。 */
             source?: string | null;
             /** @description 调用栈。 */
             stack?: string | null;
+        };
+        /**
+         * @description 容器在不在跑。
+         * @enum {string}
+         */
+        ContainerState: "running" | "unhealthy" | "restarting" | "stopped";
+        ContainerStatus: {
+            /**
+             * Format: double
+             * @description 按单核计,多核可超过 100。
+             */
+            cpu_percent?: number | null;
+            /** Format: int64 */
+            memory_bytes?: number | null;
+            /**
+             * Format: int64
+             * @description 内存上限。空 = 不限。
+             */
+            memory_limit_bytes?: number | null;
+            /** @description compose 里的服务名(如 `pg`)。 */
+            name: string;
+            /** @description 上次是不是因为内存超限被杀的。 */
+            out_of_memory: boolean;
+            /**
+             * Format: int32
+             * @description 这个容器建好以来,docker 因为它异常退出而重启过几次。重新部署会从 0 算起。
+             */
+            restarts: number;
+            /** Format: date-time */
+            started_at: string;
+            state: components["schemas"]["ContainerState"];
         };
         /** @description 内容元数据的对外响应(投影 `content::ContentMetadata`)。 */
         ContentMetadataResponse: {
@@ -1397,6 +1553,39 @@ export interface components {
             /** @description 来自登录 / 切换时签进 token 的值;降权令牌没有 → 空串。 */
             slug: string;
         };
+        /** @description 数据库的状况。 */
+        DatabaseReport: {
+            /** Format: date-time */
+            at: string;
+            /**
+             * Format: double
+             * @description 读数据时不用碰磁盘的比例(0~1),从数据库启动累计。
+             */
+            cache_hit_ratio?: number | null;
+            /** Format: int32 */
+            connections: number;
+            /** @description 大的在前。 */
+            largest_tables: components["schemas"]["TableSize"][];
+            /**
+             * Format: int32
+             * @description 在等锁的请求数。
+             */
+            lock_waiters: number;
+            /**
+             * Format: double
+             * @description 最久没结束的事务开了多久(不算备份)。
+             */
+            longest_transaction_secs?: number | null;
+            /** Format: int32 */
+            max_connections: number;
+            /** @description 看不看得见别的账号的会话。`false` = 数据库账号还没拿到权限(重新部署一次就有),等锁和长事务看不全。 */
+            sees_all_sessions: boolean;
+            /** Format: int64 */
+            size_bytes: number;
+            statements?: components["schemas"]["StatementReport"] | null;
+            /** @description 在等锁的,等得久的在前。 */
+            waiting: components["schemas"]["LockWait"][];
+        };
         /** @description 单个数据库操作的统计(来自仓储方法上的 `pg.*` span)。 */
         DbOperationStats: {
             /** Format: int64 */
@@ -1412,6 +1601,17 @@ export interface components {
         DeleteMeRequest: {
             password: string;
         };
+        /** @description 数据库和依赖页的数据。 */
+        DependenciesReport: {
+            database?: components["schemas"]["DatabaseReport"] | null;
+            /**
+             * Format: int64
+             * @description 数据库最近 7 天涨了多少字节。数据还不够时为空。
+             */
+            database_growth_bytes?: number | null;
+            nats?: components["schemas"]["NatsUsage"] | null;
+            redis?: components["schemas"]["RedisUsage"] | null;
+        };
         /** @description 单项依赖检查。 */
         DependencyCheck: {
             error?: string | null;
@@ -1420,7 +1620,39 @@ export interface components {
             /** @description `db_app` / `db_idm` / `db_content` / `db_search` / `nats`。 */
             name: string;
             ok: boolean;
+            /** @description 挂了之后本进程还能不能接请求:`false` = 能,只是有些功能降级。 */
+            required?: boolean;
         };
+        DiskGrowth: {
+            /**
+             * Format: int64
+             * @description 变小了是负数。
+             */
+            bytes: number;
+            kind: components["schemas"]["DiskUsageKind"];
+        };
+        /** @description 一块磁盘。 */
+        DiskSpace: {
+            /**
+             * Format: int64
+             * @description 还能写多少。比「总量 − 已用」小一点:文件系统给 root 留了一部分。
+             */
+            available_bytes: number;
+            /** Format: int64 */
+            total_bytes: number;
+            /** Format: int64 */
+            used_bytes: number;
+        };
+        DiskUsage: {
+            /** Format: int64 */
+            bytes: number;
+            kind: components["schemas"]["DiskUsageKind"];
+        };
+        /**
+         * @description 磁盘上的东西,按来源分。
+         * @enum {string}
+         */
+        DiskUsageKind: "backups" | "uploads" | "database" | "images" | "logs" | "other";
         /** @description 统一错误响应体。pub + ToSchema:让这个契约出现在 OpenAPI,前端 codegen 能看到错误形状。 */
         ErrorBody: {
             /** @description 机器可读错误类别(闭集) */
@@ -1439,12 +1671,62 @@ export interface components {
          * @enum {string}
          */
         FailureReason: "unknown_user" | "bad_password" | "no_admin_perm" | "account_locked" | "rate_limited" | "bad_code";
+        /**
+         * @description 读数的种类。**闭集**:一种一条曲线,存储里按名字存,改名 = 旧数据断开。
+         * @enum {string}
+         */
+        Gauge: "host_cpu_percent" | "host_memory_percent" | "host_disk_percent" | "host_disk_used_bytes" | "host_network_received_bytes" | "host_network_sent_bytes" | "disk_backups_bytes" | "disk_uploads_bytes" | "disk_database_bytes" | "disk_images_bytes" | "disk_logs_bytes" | "disk_other_bytes" | "database_connections" | "database_lock_waiters" | "database_bytes" | "redis_memory_bytes" | "online_frontend_users" | "online_admin_users";
+        /**
+         * @description 看哪一组读数。
+         * @enum {string}
+         */
+        GaugeGroup: "server" | "database" | "users";
+        /** @description 这一格里的最大值。 */
+        GaugePoint: {
+            /** Format: date-time */
+            at: string;
+            /** Format: double */
+            value: number;
+        };
+        GaugeSeries: {
+            gauge: components["schemas"]["Gauge"];
+            /** @description 时间升序;没有数据的时间段不出点。 */
+            points: components["schemas"]["GaugePoint"][];
+            /** @description 用来对比的上一段,时间已经挪到和 `points` 对齐。 */
+            previous: components["schemas"]["GaugePoint"][];
+        };
+        /** @description 一组读数的曲线。 */
+        GaugesReport: {
+            /** Format: date-time */
+            from: string;
+            group: components["schemas"]["GaugeGroup"];
+            markers: components["schemas"]["Marker"][];
+            range: components["schemas"]["HistoryRange"];
+            /** @description 每种读数一条,没有数据的也在。 */
+            series: components["schemas"]["GaugeSeries"][];
+            /**
+             * Format: int64
+             * @description 曲线上一个点代表的秒数。
+             */
+            step_secs: number;
+            /** Format: date-time */
+            to: string;
+        };
+        /**
+         * @description 结论。从轻到重。
+         * @enum {string}
+         */
+        HealthStatus: "ok" | "warning" | "critical";
         HistoryInstance: {
             db_operations: components["schemas"]["DbOperationStats"][];
             /** @description 时间升序;没有数据的时间段(进程没跑)不出点。 */
             points: components["schemas"]["HistoryPoint"][];
+            /** @description 用来对比的上一段(一小时:前一天的同一小时)。时间已经挪到和 `points` 对齐;没有数据的不出点。 */
+            previous: components["schemas"]["HistoryPoint"][];
             role: components["schemas"]["InstanceRole"];
             routes: components["schemas"]["RouteStats"][];
+            /** @description 前台、后台分开的请求。还没有数据的(升级之前的历史)不出现。 */
+            sides: components["schemas"]["HistorySide"][];
             traffic: components["schemas"]["TrafficSummary"];
         };
         /** @description 历史曲线上的一个点。 */
@@ -1461,7 +1743,10 @@ export interface components {
             errors_4xx: number;
             /** Format: int64 */
             errors_5xx: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description 并发数:这一格里同时在处理的请求最多有几个。
+             */
             in_flight: number;
             /** Format: int64 */
             outbox_published: number;
@@ -1486,7 +1771,7 @@ export interface components {
          * @description 历史时间范围。
          * @enum {string}
          */
-        HistoryRange: "24h" | "7d" | "30d" | "90d" | "1y";
+        HistoryRange: "1h" | "24h" | "7d" | "30d" | "90d" | "1y";
         /** @description 历史报告:按进程分组的曲线 + 整个范围的合计 + 接口 / 数据库明细。 */
         HistoryReport: {
             /**
@@ -1497,6 +1782,8 @@ export interface components {
             /** Format: date-time */
             from: string;
             instances: components["schemas"]["HistoryInstance"][];
+            /** @description 这段时间里发过版、重启过没有,时间升序。 */
+            markers: components["schemas"]["Marker"][];
             /** @description 数据是否持久化。`false` = 没配 ops 数据库,只有进程内存里最近一段(重启清空)。 */
             persistent: boolean;
             range: components["schemas"]["HistoryRange"];
@@ -1507,6 +1794,59 @@ export interface components {
             step_secs: number;
             /** Format: date-time */
             to: string;
+        };
+        /** @description 一个进程里前台或后台的请求曲线。点的规则同 [`HistoryInstance`]。 */
+        HistorySide: {
+            audience: components["schemas"]["Audience"];
+            points: components["schemas"]["TrafficPoint"][];
+            previous: components["schemas"]["TrafficPoint"][];
+            routes: components["schemas"]["RouteStats"][];
+        };
+        /** @description 服务器最近一次的读数。 */
+        HostReport: {
+            /**
+             * Format: date-time
+             * @description 什么时候采的。
+             */
+            at: string;
+            backup_disk?: components["schemas"]["DiskSpace"] | null;
+            /** @description 每天几点备份(`HH:MM`)。空 = 没开定时备份。 */
+            backup_time?: string | null;
+            /**
+             * Format: date-time
+             * @description 什么时候开的机。
+             */
+            booted_at: string;
+            /** @description 本项目的容器。 */
+            containers: components["schemas"]["ContainerStatus"][];
+            /** Format: int32 */
+            cpu_count: number;
+            /**
+             * Format: double
+             * @description 上一次采样到现在的平均占用(0~100)。第一次采样没有。
+             */
+            cpu_percent?: number | null;
+            /** @description 数据所在的磁盘。 */
+            disk: components["schemas"]["DiskSpace"];
+            /** @description 数据所在的磁盘被什么占了。统计一遍要扫目录,每小时才更新一次。 */
+            disk_usage?: components["schemas"]["DiskUsage"][];
+            /** Format: int64 */
+            memory_total_bytes: number;
+            /**
+             * Format: int64
+             * @description 真正被占着的(不含随时能腾出来的缓存)。
+             */
+            memory_used_bytes: number;
+            /**
+             * Format: double
+             * @description 每秒收多少字节。第一次采样没有。
+             */
+            network_received_bytes?: number | null;
+            /**
+             * Format: double
+             * @description 每秒发多少字节。第一次采样没有。
+             */
+            network_sent_bytes?: number | null;
         };
         /**
          * @description 单个进程的监控数据。计数类字段(请求数、发布数…)都是**统计窗口内**的值:
@@ -1532,6 +1872,8 @@ export interface components {
             projectors: components["schemas"]["ProjectorStatus"][];
             /** @description 拉取这个进程的报告是否成功(app 汇总 idm 时可能失败)。失败时其余字段为空值。 */
             reachable: boolean;
+            /** @description 最近几分钟的请求:判断「现在正不正常」看它,不看整个窗口。 */
+            recent?: components["schemas"]["RecentTraffic"];
             role: components["schemas"]["InstanceRole"];
             /** @description 按接口(路由模板)统计,按请求数降序。 */
             routes: components["schemas"]["RouteStats"][];
@@ -1540,9 +1882,13 @@ export interface components {
              * @description 历史曲线的采样间隔(秒)。
              */
             sample_interval_secs: number;
+            /** @description 前台、后台分开的请求。 */
+            sides?: components["schemas"]["SideTraffic"][];
             sse: components["schemas"]["SseStatus"][];
             /** Format: date-time */
             started_at?: string | null;
+            /** @description 后台任务,按名字升序。 */
+            tasks?: components["schemas"]["TaskStatus"][];
             traffic: components["schemas"]["TrafficSummary"];
             /** Format: int64 */
             uptime_secs: number;
@@ -1564,6 +1910,44 @@ export interface components {
             ip: string;
             /** Format: int64 */
             total: number;
+        };
+        /** @description 一件要处理的事。文案由前端按 `code` 拼。 */
+        Issue: {
+            audience?: components["schemas"]["Audience"] | null;
+            code: components["schemas"]["IssueCode"];
+            /** Format: double */
+            days_left?: number | null;
+            detail?: string | null;
+            /** Format: double */
+            limit?: number | null;
+            part: components["schemas"]["Part"];
+            /**
+             * Format: date-time
+             * @description 从什么时候开始的。
+             */
+            since?: string | null;
+            status: components["schemas"]["HealthStatus"];
+            subject?: string | null;
+            /** Format: double */
+            value?: number | null;
+        };
+        /**
+         * @description 是件什么事。
+         * @enum {string}
+         */
+        IssueCode: "instance_unreachable" | "dependency_down" | "error_rate_high" | "response_slow" | "requests_unanswered" | "pages_slow" | "pool_nearly_full" | "connections_high" | "lock_waiting" | "transaction_too_long" | "backlog_high" | "outbox_stalled" | "task_stopped" | "task_restarted" | "host_report_stale" | "disk_nearly_full" | "disk_filling_up" | "memory_high" | "cpu_high" | "container_down" | "container_restarted" | "container_out_of_memory" | "backup_failed" | "backup_overdue";
+        /** @description 一个在等锁的请求。 */
+        LockWait: {
+            /** @description 挡住它的那个事务最近执行的语句。 */
+            blocked_by?: string | null;
+            /**
+             * Format: double
+             * @description 挡住它的事务开了多久。
+             */
+            blocker_transaction_secs?: number | null;
+            query: string;
+            /** Format: double */
+            waited_secs: number;
         };
         /** @description 一条日志。 */
         LogRecordView: {
@@ -1600,6 +1984,19 @@ export interface components {
             identifier: string;
             password: string;
         };
+        /** @description 曲线上的一个标记。 */
+        Marker: {
+            /** Format: date-time */
+            at: string;
+            kind: components["schemas"]["MarkerKind"];
+            /** @description 发版 / 退回:版本名;进程启动:哪个进程;开机:空。 */
+            label: string;
+        };
+        /**
+         * @description 发生了什么。
+         * @enum {string}
+         */
+        MarkerKind: "release" | "rollback" | "process_started" | "host_booted";
         /** @description 全量设成员的租户角色(原子替换;只能是租户角色,平台角色 → 422)。 */
         MemberRolesRequest: {
             roles: components["schemas"]["TenantRoleName"][];
@@ -1640,11 +2037,26 @@ export interface components {
             status: components["schemas"]["MemberStatus"];
             username: string;
         };
+        /** @description 监控自己花了数据库多少时间。 */
+        MonitoringCost: {
+            /** Format: int64 */
+            calls: number;
+            /** Format: double */
+            mean_ms: number;
+            /**
+             * Format: double
+             * @description 占全部语句总耗时的比例(0~1)。
+             */
+            share: number;
+        };
         /** @description 整体报告:每个进程一份。 */
         MonitoringReport: {
+            /** @description 结论:正不正常、有哪几件事要处理。 */
+            assessment: components["schemas"]["Assessment"];
             /** Format: date-time */
             generated_at: string;
             instances: components["schemas"]["InstanceReport"][];
+            online?: components["schemas"]["OnlineUsers"] | null;
         };
         /**
          * @description `GET /permissions/me` 响应。`roles` 来自 token claim;`permissions` 是**有效**集:
@@ -1669,6 +2081,15 @@ export interface components {
             /** @description 我在该租户内的角色(闭集,生成前端 union)。 */
             roles: components["schemas"]["RoleName"][];
             slug: string;
+        };
+        /** @description NATS(JetStream)用了多少。 */
+        NatsUsage: {
+            /** Format: int64 */
+            consumers: number;
+            /** Format: int64 */
+            storage_bytes: number;
+            /** Format: int64 */
+            streams: number;
         };
         /** @description 存储对象的对外响应(投影 `content::Object`)。 */
         ObjectResponse: {
@@ -1695,6 +2116,13 @@ export interface components {
          * @enum {string}
          */
         ObjectStatusView: "created" | "uploading" | "uploaded" | "processing" | "processed" | "failed";
+        /** @description 在线人数。不含隐藏账号(系统所有者)。 */
+        OnlineUsers: {
+            /** Format: int64 */
+            admin: number;
+            /** Format: int64 */
+            frontend: number;
+        };
         /** @description outbox relay(把发件箱里的事件发到 JetStream)。 */
         OutboxStatus: {
             /** Format: int64 */
@@ -1736,6 +2164,43 @@ export interface components {
             /** @enum {string} */
             mode: "cursor";
             next_cursor?: string | null;
+        };
+        PagePoint: {
+            /** Format: date-time */
+            at: string;
+            /**
+             * Format: int64
+             * @description 前端报错的条数。
+             */
+            errors: number;
+            /**
+             * Format: double
+             * @description 75% 的访问快于它(毫秒)。
+             */
+            p75_ms?: number | null;
+            /** Format: int64 */
+            visits: number;
+        };
+        PageStats: {
+            audience?: components["schemas"]["Audience"] | null;
+            /** Format: int64 */
+            errors: number;
+            /** Format: double */
+            p75_ms?: number | null;
+            /** @description 路由模板;认不出来的都在 `other` 里。 */
+            page: string;
+            /** Format: int64 */
+            visits: number;
+        };
+        /** @description 打开了一次页面。 */
+        PageTiming: {
+            /**
+             * Format: double
+             * @description 从开始打开到主要内容出来(LCP),毫秒。
+             */
+            load_ms: number;
+            /** @description 路由模板(如 `/admin/users/$userId`),不是实际地址。 */
+            page: string;
         };
         /**
          * @description 统一分页响应。utoipa 5 把 `Page<WidgetView>` 渲染成 schema `Page_WidgetView`(泛型自动命名),
@@ -1912,6 +2377,43 @@ export interface components {
             }[];
             page_info: components["schemas"]["PageInfo"];
         };
+        /** @description 页面打开时间和前端报错。 */
+        PagesReport: {
+            /** Format: date-time */
+            from: string;
+            markers: components["schemas"]["Marker"][];
+            /** @description 各页面,访问多的在前。 */
+            pages: components["schemas"]["PageStats"][];
+            /** @description 全部页面合在一起;时间升序,没有人访问的时间段不出点。 */
+            points: components["schemas"]["PagePoint"][];
+            /** @description 用来对比的上一段,时间已经挪到和 `points` 对齐。 */
+            previous: components["schemas"]["PagePoint"][];
+            range: components["schemas"]["HistoryRange"];
+            /** @description 前台、后台分开。 */
+            sides: components["schemas"]["PagesSide"][];
+            /**
+             * Format: int64
+             * @description 曲线上一个点代表的秒数。
+             */
+            step_secs: number;
+            /** Format: date-time */
+            to: string;
+        };
+        PagesSide: {
+            audience: components["schemas"]["Audience"];
+            points: components["schemas"]["PagePoint"][];
+            previous: components["schemas"]["PagePoint"][];
+        };
+        /**
+         * @description 系统的各个部分。
+         * @enum {string}
+         */
+        Part: "web" | "app" | "idm" | "database" | "redis" | "nats" | "object_storage" | "server" | "containers" | "tasks" | "backups";
+        /** @description 某一部分的状态 = 它名下最重的那件事。 */
+        PartStatus: {
+            part: components["schemas"]["Part"];
+            status: components["schemas"]["HealthStatus"];
+        };
         /**
          * @description 权限词表的**唯一真相**(封闭集)。handler 用变体 `Permission::WidgetWrite`,拼错=编译错。
          *     wire 串(TOML / JWT scope)经 `rename` 映射;未知串 → 反序列化失败 → 启动期挡住(fail-fast)。
@@ -2079,6 +2581,42 @@ export interface components {
             count: number;
             key: components["schemas"]["FailureReason"];
         };
+        /** @description 最近几分钟的请求。 */
+        RecentTraffic: {
+            most_failing?: components["schemas"]["RouteStats"] | null;
+            most_unanswered?: components["schemas"]["RouteStats"] | null;
+            traffic: components["schemas"]["TrafficSummary"];
+            /**
+             * Format: int64
+             * @description 等了一秒以上也没有结果的:用户等不及走了,或者服务端超时。
+             */
+            unanswered?: number;
+            /**
+             * Format: int64
+             * @description 统计了多长时间(秒);进程刚启动时比平时短。
+             */
+            window_secs: number;
+        };
+        /** @description Redis 用了多少。 */
+        RedisUsage: {
+            /**
+             * Format: int64
+             * @description 内存满了被挤掉的键数,从 Redis 启动累计。
+             */
+            evicted_keys: number;
+            /**
+             * Format: double
+             * @description 查缓存时查到了的比例(0~1),从 Redis 启动累计。还没有人查过时为空。
+             */
+            hit_ratio?: number | null;
+            /** Format: int64 */
+            memory_bytes: number;
+            /**
+             * Format: int64
+             * @description 空 = 不限。
+             */
+            memory_limit_bytes?: number | null;
+        };
         /** @description 注册请求(公开)。username 必填、唯一;email 可选;password 至少 3 位。 */
         RegisterRequest: {
             email?: string | null;
@@ -2088,6 +2626,27 @@ export interface components {
         /** @description 管理员重置密码(无需旧密码)。 */
         ResetPasswordRequest: {
             new_password: string;
+        };
+        /**
+         * @description 哪种资源。
+         * @enum {string}
+         */
+        ResourceKind: "disk" | "memory" | "cpu" | "connection_pool" | "database_connections";
+        /** @description 一种资源用了多少。 */
+        ResourceUse: {
+            kind: components["schemas"]["ResourceKind"];
+            /**
+             * Format: double
+             * @description 到几成要注意(0~1)。
+             */
+            limit: number;
+            /**
+             * Format: double
+             * @description 用掉的比例(0~1)。
+             */
+            ratio: number;
+            /** @description 连接池:哪个库。 */
+            subject?: string | null;
         };
         /**
          * @description 角色名的**唯一真相**(封闭集)。角色本身不做动态 CRUD(角色**有哪些权限**才可运行时改,
@@ -2131,6 +2690,21 @@ export interface components {
              */
             phone: string;
         };
+        /** @description 服务器页的数据。 */
+        ServerReport: {
+            /** @description 最近的备份,新的在前。 */
+            backups: components["schemas"]["BackupRun"][];
+            /** @description `false` = 这套部署没有服务器报告(本地开发)。 */
+            configured: boolean;
+            /**
+             * Format: double
+             * @description 照最近 7 天的速度,磁盘还有几天写满。空 = 没在涨,或者数据还不够。
+             */
+            disk_days_left?: number | null;
+            /** @description 磁盘上各样东西最近 7 天涨了多少。 */
+            disk_growth: components["schemas"]["DiskGrowth"][];
+            report?: components["schemas"]["HostReport"] | null;
+        };
         /**
          * @description 日志归属的服务:app(业务)/ idm(认证)/ web(前端,浏览器上报的错误)。app / idm 分进程部署时
          *     就是进程身份;单进程开发时按 [`classify_service`] 推断,口径与 nginx 的分流规则一致。
@@ -2171,6 +2745,27 @@ export interface components {
          * @enum {string}
          */
         Severity: "WARN" | "ERROR";
+        /** @description 一个进程里前台或后台的请求。 */
+        SideTraffic: {
+            audience: components["schemas"]["Audience"];
+            /**
+             * Format: date-time
+             * @description 这一轮 5xx 从什么时候开始;最近没有就为空。
+             */
+            failing_since?: string | null;
+            recent: components["schemas"]["RecentTraffic"];
+            routes: components["schemas"]["RouteStats"][];
+            /**
+             * Format: date-time
+             * @description 这一轮变慢从什么时候开始。
+             */
+            slow_since?: string | null;
+            /**
+             * Format: date-time
+             * @description 这一轮没等到结果从什么时候开始。
+             */
+            unanswered_since?: string | null;
+        };
         /**
          * @description 排序方向(线格式)。默认 `Desc`(最新/最大在前)。
          * @enum {string}
@@ -2191,10 +2786,72 @@ export interface components {
             /** Format: date-time */
             t: string;
         };
+        /** @description 最近一段时间最花时间的语句。 */
+        StatementReport: {
+            /** @description 监控自己的语句合在一起。 */
+            monitoring: components["schemas"]["MonitoringCost"];
+            /** @description 耗时多的在前,不含监控自己的。 */
+            statements: components["schemas"]["StatementStats"][];
+            /**
+             * Format: int64
+             * @description 统计了多长时间(秒),最多一小时;进程刚启动时比较短。
+             */
+            window_secs: number;
+        };
+        StatementStats: {
+            /** Format: int64 */
+            calls: number;
+            /** Format: double */
+            mean_ms: number;
+            /** @description 语句的样子,参数是 `$1`、`$2`。 */
+            query: string;
+            /**
+             * Format: double
+             * @description 占全部语句总耗时的比例(0~1)。
+             */
+            share: number;
+        };
         /** @description 切换当前租户(`POST /auth/switch-tenant`)。只能切到自己是**有效成员**的租户(成员 active + 租户 active)。 */
         SwitchTenantRequest: {
             /** Format: uuid */
             tenant_id: string;
+        };
+        TableSize: {
+            /**
+             * Format: int64
+             * @description 连索引一起。
+             */
+            bytes: number;
+            /** @description 带 schema,如 `idm.sessions`。 */
+            name: string;
+            /**
+             * Format: int64
+             * @description 估计的行数(数据库统计信息里的)。还没统计过时为空。
+             */
+            rows?: number | null;
+        };
+        /** @description 一个后台任务(清理、投影、采样……)。同名的几个合成一行。 */
+        TaskStatus: {
+            /**
+             * Format: int64
+             * @description 最近一次处理了多少条。
+             */
+            last_count?: number | null;
+            /** Format: date-time */
+            last_restart_at?: string | null;
+            /**
+             * Format: date-time
+             * @description 最近一次干完活的时间。空 = 启动以来还没干过,或者这个任务不上报。
+             */
+            last_run_at?: string | null;
+            name: string;
+            /**
+             * Format: int64
+             * @description 最近 24 小时出错重启过几次。
+             */
+            restarts: number;
+            /** @description `false` = 出错停下了,正等着重启。 */
+            running: boolean;
         };
         /**
          * @description 租户角色闭集(成员关系上能授的角色;平台角色不在内)
@@ -2217,6 +2874,16 @@ export interface components {
             status: components["schemas"]["TenantStatus"];
             /** Format: date-time */
             updated_at: string;
+        };
+        TrafficPoint: {
+            /** Format: date-time */
+            at: string;
+            /** Format: int64 */
+            errors_5xx: number;
+            /** Format: double */
+            p95_ms?: number | null;
+            /** Format: int64 */
+            requests: number;
         };
         /** @description 窗口内的请求汇总。 */
         TrafficSummary: {
@@ -2365,16 +3032,22 @@ export interface components {
 }
 export type AddMemberRequest = components['schemas']['AddMemberRequest'];
 export type AdminUserView = components['schemas']['AdminUserView'];
+export type Assessment = components['schemas']['Assessment'];
+export type Audience = components['schemas']['Audience'];
 export type AuthChannel = components['schemas']['AuthChannel'];
 export type AuthEventRow = components['schemas']['AuthEventRow'];
 export type AuthEventType = components['schemas']['AuthEventType'];
 export type AuthKpi = components['schemas']['AuthKpi'];
 export type AuthOutcome = components['schemas']['AuthOutcome'];
 export type AuthStats = components['schemas']['AuthStats'];
+export type BackupRun = components['schemas']['BackupRun'];
+export type BackupScope = components['schemas']['BackupScope'];
 export type ChangePasswordRequest = components['schemas']['ChangePasswordRequest'];
 export type ClientErrorBatch = components['schemas']['ClientErrorBatch'];
 export type ClientErrorKind = components['schemas']['ClientErrorKind'];
 export type ClientErrorReport = components['schemas']['ClientErrorReport'];
+export type ContainerState = components['schemas']['ContainerState'];
+export type ContainerStatus = components['schemas']['ContainerStatus'];
 export type ContentMetadataResponse = components['schemas']['ContentMetadataResponse'];
 export type ContentResponse = components['schemas']['ContentResponse'];
 export type ContentStatusView = components['schemas']['ContentStatusView'];
@@ -2383,32 +3056,57 @@ export type CreateTenantRequest = components['schemas']['CreateTenantRequest'];
 export type CreateUserRequest = components['schemas']['CreateUserRequest'];
 export type CreateWidget = components['schemas']['CreateWidget'];
 export type CurrentTenantView = components['schemas']['CurrentTenantView'];
+export type DatabaseReport = components['schemas']['DatabaseReport'];
 export type DbOperationStats = components['schemas']['DbOperationStats'];
 export type DeleteMeRequest = components['schemas']['DeleteMeRequest'];
+export type DependenciesReport = components['schemas']['DependenciesReport'];
 export type DependencyCheck = components['schemas']['DependencyCheck'];
+export type DiskGrowth = components['schemas']['DiskGrowth'];
+export type DiskSpace = components['schemas']['DiskSpace'];
+export type DiskUsage = components['schemas']['DiskUsage'];
+export type DiskUsageKind = components['schemas']['DiskUsageKind'];
 export type ErrorBody = components['schemas']['ErrorBody'];
 export type ErrorCode = components['schemas']['ErrorCode'];
 export type FailureReason = components['schemas']['FailureReason'];
+export type Gauge = components['schemas']['Gauge'];
+export type GaugeGroup = components['schemas']['GaugeGroup'];
+export type GaugePoint = components['schemas']['GaugePoint'];
+export type GaugeSeries = components['schemas']['GaugeSeries'];
+export type GaugesReport = components['schemas']['GaugesReport'];
+export type HealthStatus = components['schemas']['HealthStatus'];
 export type HistoryInstance = components['schemas']['HistoryInstance'];
 export type HistoryPoint = components['schemas']['HistoryPoint'];
 export type HistoryRange = components['schemas']['HistoryRange'];
 export type HistoryReport = components['schemas']['HistoryReport'];
+export type HistorySide = components['schemas']['HistorySide'];
+export type HostReport = components['schemas']['HostReport'];
 export type InstanceReport = components['schemas']['InstanceReport'];
 export type InstanceRole = components['schemas']['InstanceRole'];
 export type IpStat = components['schemas']['IpStat'];
+export type Issue = components['schemas']['Issue'];
+export type IssueCode = components['schemas']['IssueCode'];
+export type LockWait = components['schemas']['LockWait'];
 export type LogRecordView = components['schemas']['LogRecordView'];
 export type LoginRequest = components['schemas']['LoginRequest'];
+export type Marker = components['schemas']['Marker'];
+export type MarkerKind = components['schemas']['MarkerKind'];
 export type MemberRolesRequest = components['schemas']['MemberRolesRequest'];
 export type MemberSortField = components['schemas']['MemberSortField'];
 export type MemberStatus = components['schemas']['MemberStatus'];
 export type MemberView = components['schemas']['MemberView'];
+export type MonitoringCost = components['schemas']['MonitoringCost'];
 export type MonitoringReport = components['schemas']['MonitoringReport'];
 export type MyPermissionsResponse = components['schemas']['MyPermissionsResponse'];
 export type MyTenantView = components['schemas']['MyTenantView'];
+export type NatsUsage = components['schemas']['NatsUsage'];
 export type ObjectResponse = components['schemas']['ObjectResponse'];
 export type ObjectStatusView = components['schemas']['ObjectStatusView'];
+export type OnlineUsers = components['schemas']['OnlineUsers'];
 export type OutboxStatus = components['schemas']['OutboxStatus'];
 export type PageInfo = components['schemas']['PageInfo'];
+export type PagePoint = components['schemas']['PagePoint'];
+export type PageStats = components['schemas']['PageStats'];
+export type PageTiming = components['schemas']['PageTiming'];
 export type Page_AdminUserView = components['schemas']['Page_AdminUserView'];
 export type Page_AuthEventRow = components['schemas']['Page_AuthEventRow'];
 export type Page_LogRecordView = components['schemas']['Page_LogRecordView'];
@@ -2416,6 +3114,10 @@ export type Page_MemberView = components['schemas']['Page_MemberView'];
 export type Page_RoleView = components['schemas']['Page_RoleView'];
 export type Page_TenantView = components['schemas']['Page_TenantView'];
 export type Page_WidgetView = components['schemas']['Page_WidgetView'];
+export type PagesReport = components['schemas']['PagesReport'];
+export type PagesSide = components['schemas']['PagesSide'];
+export type Part = components['schemas']['Part'];
+export type PartStatus = components['schemas']['PartStatus'];
 export type Perm = components['schemas']['Perm'];
 export type PhoneLoginRequest = components['schemas']['PhoneLoginRequest'];
 export type PhoneLoginResponse = components['schemas']['PhoneLoginResponse'];
@@ -2429,24 +3131,35 @@ export type PutProfileRequest = components['schemas']['PutProfileRequest'];
 export type ReadinessCheck = components['schemas']['ReadinessCheck'];
 export type ReadinessReport = components['schemas']['ReadinessReport'];
 export type ReasonCount = components['schemas']['ReasonCount'];
+export type RecentTraffic = components['schemas']['RecentTraffic'];
+export type RedisUsage = components['schemas']['RedisUsage'];
 export type RegisterRequest = components['schemas']['RegisterRequest'];
 export type ResetPasswordRequest = components['schemas']['ResetPasswordRequest'];
+export type ResourceKind = components['schemas']['ResourceKind'];
+export type ResourceUse = components['schemas']['ResourceUse'];
 export type RoleName = components['schemas']['RoleName'];
 export type RoleView = components['schemas']['RoleView'];
 export type RouteStats = components['schemas']['RouteStats'];
 export type SendPhoneCodeRequest = components['schemas']['SendPhoneCodeRequest'];
+export type ServerReport = components['schemas']['ServerReport'];
 export type Service = components['schemas']['Service'];
 export type SetContentMetadataRequest = components['schemas']['SetContentMetadataRequest'];
 export type SetInitialPasswordRequest = components['schemas']['SetInitialPasswordRequest'];
 export type SetRolesRequest = components['schemas']['SetRolesRequest'];
 export type Severity = components['schemas']['Severity'];
+export type SideTraffic = components['schemas']['SideTraffic'];
 export type SortOrder = components['schemas']['SortOrder'];
 export type SseStatus = components['schemas']['SseStatus'];
 export type StatBucket = components['schemas']['StatBucket'];
+export type StatementReport = components['schemas']['StatementReport'];
+export type StatementStats = components['schemas']['StatementStats'];
 export type SwitchTenantRequest = components['schemas']['SwitchTenantRequest'];
+export type TableSize = components['schemas']['TableSize'];
+export type TaskStatus = components['schemas']['TaskStatus'];
 export type TenantRoleName = components['schemas']['TenantRoleName'];
 export type TenantStatus = components['schemas']['TenantStatus'];
 export type TenantView = components['schemas']['TenantView'];
+export type TrafficPoint = components['schemas']['TrafficPoint'];
 export type TrafficSummary = components['schemas']['TrafficSummary'];
 export type TypeCount = components['schemas']['TypeCount'];
 export type UpdateContentRequest = components['schemas']['UpdateContentRequest'];
@@ -3619,6 +4332,87 @@ export interface operations {
             };
         };
     };
+    get_monitoring_dependencies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 数据库和其他依赖最近一次的状况 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DependenciesReport"];
+                };
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 无 ops:read 权限(系统所有者独占) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_monitoring_gauges: {
+        parameters: {
+            query?: {
+                /** @description 时间范围,默认 24h。 */
+                range?: components["schemas"]["HistoryRange"];
+                /** @description 哪一组,默认 server。 */
+                group?: components["schemas"]["GaugeGroup"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 一组读数的曲线 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GaugesReport"];
+                };
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 无 ops:read 权限(系统所有者独占) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     get_monitoring_history: {
         parameters: {
             query?: {
@@ -3714,6 +4508,85 @@ export interface operations {
             };
             /** @description 参数不合法(size 超出 1~200 / from 晚于 to) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_monitoring_pages: {
+        parameters: {
+            query?: {
+                /** @description 时间范围,默认 24h。 */
+                range?: components["schemas"]["HistoryRange"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 页面打开时间和前端报错 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagesReport"];
+                };
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 无 ops:read 权限(系统所有者独占) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    get_monitoring_server: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 服务器最近一次的状况 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerReport"];
+                };
+            };
+            /** @description 未认证 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 无 ops:read 权限(系统所有者独占) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6574,6 +7447,46 @@ export interface operations {
             };
         };
     };
+    report_page_timing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageTiming"];
+            };
+        };
+        responses: {
+            /** @description 已收下(超出限流的静默丢弃) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description JSON 格式不对,或请求体太大 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description 时间不是 0 ~ 120000 毫秒 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     health: {
         parameters: {
             query?: never;
@@ -6652,7 +7565,9 @@ export type DeleteWidgetPath = operations['delete_widget']['parameters']['path']
 export type DownloadContentPath = operations['download_content']['parameters']['path'];
 export type GetContentMetadataPath = operations['get_content_metadata']['parameters']['path'];
 export type GetContentPath = operations['get_content']['parameters']['path'];
+export type GetMonitoringGaugesQuery = operations['get_monitoring_gauges']['parameters']['query'];
 export type GetMonitoringHistoryQuery = operations['get_monitoring_history']['parameters']['query'];
+export type GetMonitoringPagesQuery = operations['get_monitoring_pages']['parameters']['query'];
 export type GetProfilePath = operations['get_profile']['parameters']['path'];
 export type GetTenantPath = operations['get_tenant']['parameters']['path'];
 export type GetUserAvatarPath = operations['get_user_avatar']['parameters']['path'];

@@ -60,11 +60,23 @@ export function setUserRoles(params: SetUserRolesPath): string {
 export function getMonitoring(): string {
     return "admin/monitoring";
 }
+export function getMonitoringDependencies(): string {
+    return "admin/monitoring/dependencies";
+}
+export function getMonitoringGauges(): string {
+    return "admin/monitoring/gauges";
+}
 export function getMonitoringHistory(): string {
     return "admin/monitoring/history";
 }
 export function listMonitoringLogs(): string {
     return "admin/monitoring/logs";
+}
+export function getMonitoringPages(): string {
+    return "admin/monitoring/pages";
+}
+export function getMonitoringServer(): string {
+    return "admin/monitoring/server";
 }
 export function listTenants(): string {
     return "admin/platform/tenants";
@@ -235,4 +247,7 @@ export function register(): string {
 }
 export function reportClientErrors(): string {
     return "public/client-errors";
+}
+export function reportPageTiming(): string {
+    return "public/page-timings";
 }

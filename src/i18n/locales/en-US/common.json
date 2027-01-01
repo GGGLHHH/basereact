@@ -407,79 +407,339 @@
     "title": "System monitoring",
     "loading": "Loading…",
     "updatedAt": "Updated {{time}}",
-    "loadFailed": "Failed to load monitoring data. Retrying automatically.",
+    "loadFailed": "Failed to load, retrying",
     "roles": {
       "app": "App process",
       "idm": "IdM process",
       "combined": "Single process (app + idm)"
     },
-    "health": {
+    "status": {
       "ok": "Healthy",
-      "warn": "Elevated errors",
-      "down": "Problem detected"
+      "warning": "Attention",
+      "critical": "Critical"
+    },
+    "units": {
+      "perMinute": "/min",
+      "people": ""
+    },
+    "verdict": {
+      "title": "Verdict",
+      "ok": "Everything is fine",
+      "warning_one": "{{count}} thing to look at",
+      "warning_other": "{{count}} things to look at",
+      "critical_one": "{{count}} thing to look at",
+      "critical_other": "{{count}} things to look at",
+      "open": "Open {{tab}}",
+      "markRead": "Mark as read",
+      "markUnread": "Mark as unread",
+      "showRead_one": "Show {{count}} read",
+      "showRead_other": "Show {{count}} read",
+      "hideRead_one": "Hide {{count}} read",
+      "hideRead_other": "Hide {{count}} read",
+      "count_one": "{{count}} thing to look at",
+      "count_other": "{{count}} things to look at",
+      "allRead": "Nothing unread"
     },
     "instance": {
       "version": "Version",
       "uptime": "Uptime",
-      "started": "Started",
-      "window": "Window",
+      "memory": "Memory",
+      "inFlight": "Concurrent requests",
+      "sse": "Live connections",
       "unreachable": "Could not fetch this process: {{reason}}"
     },
     "deps": {
       "title": "Dependencies",
       "none": "No external dependencies",
-      "down": "Down"
+      "down": "Down",
+      "broken": "A dependency is down"
     },
     "kpi": {
+      "online": "Online",
       "requests": "Requests",
-      "inFlight": "In flight: {{count}}",
-      "errorRate": "5xx rate",
-      "errorCounts": "5xx {{e5}} · 4xx {{e4}}",
-      "p95": "p95 latency",
-      "p50p99": "p50 {{p50}} · p99 {{p99}}",
-      "pool": "Pool usage",
-      "poolFoot": "Databases: {{count}}",
+      "errorRate": "Error rate",
+      "p95": "Response time",
+      "tightest": "Tightest resource",
+      "next": "Next: {{value}}"
+    },
+    "resources": {
+      "disk": "Disk",
       "memory": "Memory",
-      "threads": "Threads: {{count}}",
       "cpu": "CPU",
-      "cpuFoot": "Share of one core",
-      "sse": "SSE clients",
-      "dbCalls": "DB calls",
-      "dbOps": "Operations: {{count}}"
+      "connection_pool": "Pool {{subject}}",
+      "database_connections": "DB connections"
+    },
+    "compared": {
+      "1h": "Same time yesterday",
+      "24h": "Previous day",
+      "7d": "Previous week",
+      "30d": "Previous 30 days",
+      "90d": "Previous 90 days",
+      "1y": "Previous year"
+    },
+    "markers": {
+      "release": "Released {{label}}",
+      "rollback": "Rolled back to {{label}}",
+      "process_started": "{{label}} restarted",
+      "host_booted": "Server booted"
     },
     "charts": {
       "title": "Trends",
-      "requests": "Requests (per 15s)",
-      "errors": "5xx errors (per 15s)",
-      "p95": "p95 latency (ms)",
-      "dbP95": "DB p95 (ms)",
-      "memory": "Memory (MB)",
-      "cpu": "CPU (%)",
+      "range": "Time range",
+      "view": "Show as",
+      "views": {
+        "plot": "Curves",
+        "table": "Table"
+      },
+      "now": "Now",
+      "time": "Time",
+      "markers": "Release / restart",
+      "limit": "Limit {{value}}",
+      "alertLine": "Alert line {{value}}",
+      "errorRate": "Error rate",
+      "p95": "Response time P95",
+      "concurrency": "Concurrent requests",
+      "online": {
+        "frontend": "Online on the site",
+        "admin": "Online in the admin"
+      },
+      "dbP95": "Database operations P95",
+      "connections": "Database connections",
+      "memory": "Process memory",
+      "cpu": "Process CPU",
       "pool": "Pool connections in use",
-      "pipeline": "Outbox published (per 15s)",
-      "collecting": "Collecting",
-      "empty": "No data in this period.",
+      "empty": "No data",
       "notPersistent": "Last 24 hours only",
-      "detailsSince": "Details start at {{from}}"
+      "detailsSince": "Endpoint and database details start at {{from}}",
+      "pageLoad": "Page load P75",
+      "clientErrors": "Browser errors"
+    },
+    "parts": {
+      "title": "Parts",
+      "part": "Part",
+      "status": "Status",
+      "now": "Now",
+      "errorRate": "{{value}} errors",
+      "connections": "{{used}} / {{max}} connections",
+      "server": "Disk {{disk}} · memory {{memory}}",
+      "running": "{{count}} / {{total}} running",
+      "names": {
+        "web": "Website",
+        "app": "App process",
+        "idm": "IdM process",
+        "database": "Database",
+        "redis": "Redis",
+        "nats": "NATS",
+        "object_storage": "File storage",
+        "server": "Server",
+        "containers": "Containers",
+        "tasks": "Background tasks",
+        "backups": "Backups"
+      },
+      "pageLoad": "Pages load in {{value}}"
+    },
+    "issues": {
+      "started": "Started {{value}} ago",
+      "last_seen": "Last heard from {{value}} ago",
+      "days_left_one": "Full in about {{count}} day",
+      "days_left_other": "Full in about {{count}} days",
+      "longest_wait": "Longest {{value}}",
+      "blocked_by": "Blocked by: {{value}}",
+      "last_good_backup": "Last good one {{value}}",
+      "instance_unreachable": "Could not reach the {{subject}}",
+      "dependency_down": "{{subject}} is unreachable",
+      "error_rate_high": "{{side}}: {{value}} of requests fail",
+      "response_slow": "{{side}} is slow: P95 {{value}}",
+      "requests_unanswered_one": "{{side}}: {{count}} request got no answer",
+      "requests_unanswered_other": "{{side}}: {{count}} requests got no answer",
+      "pool_nearly_full": "Connection pool {{subject}} is nearly full: {{value}} / {{limit}}",
+      "connections_high": "Database connections are nearly used up: {{value}} / {{limit}}",
+      "lock_waiting_one": "{{count}} database request is waiting for a lock",
+      "lock_waiting_other": "{{count}} database requests are waiting for a lock",
+      "transaction_too_long": "A transaction has been open for {{value}}",
+      "backlog_high": "{{subject}} is {{value}} events behind",
+      "outbox_stalled": "{{subject}} has published no events for {{value}}",
+      "task_stopped": "Background task “{{subject}}” has stopped",
+      "task_restarted_one": "Background task “{{subject}}” failed and restarted {{count}} time in 24 hours",
+      "task_restarted_other": "Background task “{{subject}}” failed and restarted {{count}} times in 24 hours",
+      "host_report_stale": "No data from the server",
+      "disk_nearly_full": "The disk is {{value}} full",
+      "disk_filling_up": "The disk is filling up fast, {{value}} used",
+      "memory_high": "Server memory is {{value}} used",
+      "cpu_high": "CPU has stayed above {{value}}",
+      "container_down": "Container {{subject}} is not running properly",
+      "container_restarted_one": "Container {{subject}} crashed and restarted {{count}} time",
+      "container_restarted_other": "Container {{subject}} crashed and restarted {{count}} times",
+      "container_out_of_memory": "Container {{subject}} ran out of memory and was restarted",
+      "backup_failed": "The last backup failed",
+      "backup_overdue": "No good backup for more than a day",
+      "pages_slow": "{{side}}: pages open slowly, P75 {{value}}"
+    },
+    "server": {
+      "disk": "Disk",
+      "memory": "Memory",
+      "cpu": "CPU",
+      "received": "Network received",
+      "sent": "Network sent",
+      "waiting": "Waiting for server data",
+      "notConfigured": "No server data",
+      "summary": "{{cores}} cores · {{memory}} memory · {{disk}} disk · up {{uptime}}",
+      "backupDisk": "backup disk {{used}} / {{total}}",
+      "usage": {
+        "title": "Disk usage",
+        "kind": "Content",
+        "share": "Share",
+        "size": "Size",
+        "week": "Last 7 days",
+        "empty": "Measuring",
+        "left": "{{value}} left",
+        "leftDays_one": "{{value}} left, full in about {{count}} day",
+        "leftDays_other": "{{value}} left, full in about {{count}} days",
+        "kinds": {
+          "backups": "Backups",
+          "uploads": "Uploaded files",
+          "database": "Database",
+          "images": "Docker images",
+          "logs": "Container logs",
+          "other": "Other"
+        }
+      },
+      "containers": {
+        "title": "Containers",
+        "name": "Container",
+        "state": "State",
+        "memory": "Memory / limit",
+        "restarts": "Crashes",
+        "unlimited": "no limit",
+        "empty": "No containers",
+        "states": {
+          "running": "Running",
+          "unhealthy": "Unhealthy",
+          "restarting": "Restarting",
+          "stopped": "Stopped"
+        }
+      }
+    },
+    "database": {
+      "missing": "No database data",
+      "limited": "The monitoring account lacks permission; data is incomplete",
+      "item": "Item",
+      "connections": "Connections",
+      "lockWaiters": "Lock waits",
+      "lockWaitersLongest_one": "{{count}} ({{value}})",
+      "lockWaitersLongest_other": "{{count}} (longest {{value}})",
+      "longestTransaction": "Longest transaction",
+      "cacheHit": "Cache hit ratio",
+      "size": "Database size",
+      "sizeWithGrowth": "{{value}} ({{growth}} in 7 days)",
+      "locks": {
+        "title": "Lock waits",
+        "query": "Waiting statement",
+        "waited": "Waited",
+        "blockedBy": "Blocked by",
+        "blockerOpen": "Open for"
+      },
+      "statements": {
+        "title": "Most expensive SQL",
+        "query": "Statement",
+        "mean": "Average",
+        "share": "Time share",
+        "window": "Last {{value}}",
+        "empty": "Measuring",
+        "disabled": "Statement statistics are off",
+        "monitoring": "Monitoring itself",
+        "full": "Full SQL"
+      },
+      "tables": {
+        "title": "Largest tables",
+        "name": "Table",
+        "rows": "Rows"
+      }
+    },
+    "dependencies": {
+      "title": "Other dependencies",
+      "name": "Dependency",
+      "hitRatio": "{{value}} hits",
+      "evicted": "{{value}} keys evicted",
+      "natsUsage": "{{size}} · {{streams}} streams · {{consumers}} consumers",
+      "names": {
+        "redis": "Redis",
+        "nats": "NATS",
+        "object_storage": "File storage",
+        "database": "Database ({{schema}})"
+      }
+    },
+    "backups": {
+      "title": "Backups",
+      "result": "Result",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "duration": "Took",
+      "detail": "Content",
+      "schedule": "Daily at {{time}}",
+      "off": "Scheduled backups are off",
+      "empty": "No backups",
+      "scopes": {
+        "full": "Database + files",
+        "database_only": "Database only"
+      }
+    },
+    "tasks": {
+      "title": "Background tasks",
+      "name": "Task",
+      "running": "Running",
+      "stopped": "Stopped",
+      "last": "Last run",
+      "count": "Items",
+      "restarts": "Restarts in 24 h",
+      "names": {
+        "auth_event_projector": "Write the login log",
+        "auth_event_retention": "Clean up the login log",
+        "monitoring_log_writer": "Monitoring: store logs",
+        "monitoring_minute_flusher": "Monitoring: store history",
+        "monitoring_retention": "Monitoring: clean up history",
+        "monitoring_sampler": "Monitoring: sample",
+        "monitoring_watch": "Monitoring: watch server and database",
+        "outbox_relay": "Publish events",
+        "search_projector": "Update the search index",
+        "table_retention": "Clean up expired rows",
+        "widget_event_receiver": "Push live updates"
+      }
+    },
+    "tabs": {
+      "overview": "Overview",
+      "app": "App",
+      "database": "Database & dependencies",
+      "server": "Server",
+      "tasks": "Background tasks",
+      "logs": "Logs"
+    },
+    "range": {
+      "1h": "1 hour",
+      "24h": "24 hours",
+      "7d": "7 days",
+      "30d": "30 days",
+      "90d": "90 days",
+      "1y": "1 year"
     },
     "routes": {
       "title": "Endpoints",
-      "count": "{{count}} total",
       "path": "Path",
       "requests": "Requests",
       "empty": "No requests yet"
     },
     "db": {
       "title": "Database operations",
-      "count": "{{count}} total",
       "operation": "Operation",
       "calls": "Calls",
       "empty": "No data"
     },
     "pools": {
       "title": "Connection pools",
-      "usage": "{{inUse}} / {{max}} in use · {{idle}} idle",
-      "empty": "No data"
+      "empty": "No data",
+      "name": "Database",
+      "usageShare": "Usage",
+      "inUse": "In use / max"
     },
     "outbox": {
       "title": "Outbox relays",
@@ -499,18 +759,6 @@
       "lag": "Lag",
       "pending": "Pending",
       "empty": "Not enabled"
-    },
-    "tabs": {
-      "overview": "Overview",
-      "logs": "Logs"
-    },
-    "range": {
-      "1h": "1 hour",
-      "24h": "24 hours",
-      "7d": "7 days",
-      "30d": "30 days",
-      "90d": "90 days",
-      "1y": "1 year"
     },
     "logs": {
       "title": "Logs",
@@ -539,7 +787,7 @@
       "requestIdPlaceholder": "Request ID",
       "filterByRequest": "Only this request",
       "refresh": "Refresh",
-      "empty": "No warnings or errors in this period.",
+      "empty": "No logs",
       "detail": "Log details",
       "service": "Service",
       "allServices": "All services",
@@ -548,6 +796,21 @@
         "idm": "IdM",
         "web": "Web"
       }
+    },
+    "pages": {
+      "title": "Page load",
+      "page": "Page",
+      "visits": "Loads",
+      "load": "P75",
+      "errors": "Browser errors",
+      "other": "Other",
+      "empty": "No data"
+    },
+    "sides": {
+      "label": "Site or admin",
+      "all": "All",
+      "frontend": "Site",
+      "admin": "Admin"
     }
   },
   "unsavedChanges": {
@@ -559,5 +822,10 @@
   "filters": {
     "noMatch": "Nothing matches",
     "clear": "Clear filters"
+  },
+  "copy": {
+    "action": "Copy",
+    "done": "Copied",
+    "failed": "Could not copy"
   }
 }
