@@ -19,11 +19,6 @@ export function ms(v: number | null | undefined): string {
   return v < 10 ? `${v.toFixed(1)} ms` : `${NUM.format(Math.round(v))} ms`
 }
 
-/** 毫秒 → 秒,一位小数;没有样本显示 "—"。 */
-export function seconds(millis: number | null | undefined): string {
-  return millis == null ? '—' : `${(millis / 1000).toFixed(1)} s`
-}
-
 export function pct(x: number, digits = 1): string {
   return `${(x * 100).toFixed(digits)}%`
 }

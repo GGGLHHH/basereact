@@ -491,7 +491,7 @@ describe('monitoringPage', () => {
     h.search.tab = 'app'
     render(<MonitoringPage />)
     const pages = within(screen.getByRole('table', { name: 'Page load' }))
-    expect(pages.getByText('1.6 s')).toBeDefined()
+    expect(pages.getByText('1,640 ms')).toBeDefined()
     expect(pages.getByText('94')).toBeDefined()
   })
 })

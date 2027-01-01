@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { PageStats } from '@/generated/api-types'
 
-import { num, seconds } from './format'
+import { ms, num } from './format'
 import { NUMBER_COLUMN, SimpleTable } from './simple-table'
 
 /** 各页面:多少人打开、要多久、报了多少错。 */
@@ -34,7 +34,7 @@ export function PagesTable({ pages }: { pages: PageStats[] }) {
         header: t('monitoring.pages.load'),
         width: 130,
         className: NUMBER_COLUMN,
-        cell: row => seconds(row.p75_ms),
+        cell: row => ms(row.p75_ms),
       },
       {
         id: 'errors',

@@ -20,6 +20,7 @@ import type {
   HistoryRange,
   InstanceReport,
   Issue,
+  IssueCode,
   OnlineUsers,
   PartStatus,
   ResourceUse,
@@ -284,10 +285,10 @@ export function KeyFigures({
   const errors = recent.reduce((sum, one) => sum + (one?.traffic.errors_5xx ?? 0), 0)
   const minutes = Math.max(1, ...recent.map(one => (one?.window_secs ?? 0) / 60))
   const p95 = Math.max(0, ...recent.map(one => one?.traffic.p95_ms ?? 0))
-  const healthOf = (code: 'error_rate_high' | 'response_slow') => {
+  const healthOf = (...codes: IssueCode[]) => {
     // 重的在前。
     const issue = assessment.issues.find(
-      one => one.code === code && (side === 'all' || one.audience === side),
+      one => codes.includes(one.code) && (side === 'all' || one.audience === side),
     )
     return issue === undefined ? 'ok' : HEALTH_OF[issue.status]
   }
@@ -343,7 +344,7 @@ export function KeyFigures({
         value={pct(requests > 0 ? errors / requests : 0)}
       />
       <Tile
-        health={healthOf('response_slow')}
+        health={healthOf('response_slow', 'requests_unanswered')}
         label={t('monitoring.kpi.p95')}
         notes={[compared(curves.latency.previous, value => `${num(Math.round(value))} ms`)]}
         onOpen={openApp}

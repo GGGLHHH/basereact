@@ -420,7 +420,6 @@
     },
     "units": {
       "perMinute": "/min",
-      "seconds": "s",
       "people": ""
     },
     "verdict": {
@@ -551,6 +550,8 @@
       "dependency_down": "{{subject}} is unreachable",
       "error_rate_high": "{{side}}: {{value}} of requests fail",
       "response_slow": "{{side}} is slow: P95 {{value}}",
+      "requests_unanswered_one": "{{side}}: {{count}} request got no answer",
+      "requests_unanswered_other": "{{side}}: {{count}} requests got no answer",
       "pool_nearly_full": "Connection pool {{subject}} is nearly full: {{value}} / {{limit}}",
       "connections_high": "Database connections are nearly used up: {{value}} / {{limit}}",
       "lock_waiting_one": "{{count}} database request is waiting for a lock",

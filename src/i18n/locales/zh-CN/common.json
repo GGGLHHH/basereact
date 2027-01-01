@@ -420,7 +420,6 @@
     },
     "units": {
       "perMinute": "次/分",
-      "seconds": "秒",
       "people": "人"
     },
     "verdict": {
@@ -551,6 +550,8 @@
       "dependency_down": "{{subject}}连不上",
       "error_rate_high": "{{side}}错误率 {{value}}",
       "response_slow": "{{side}}变慢了，P95 {{value}}",
+      "requests_unanswered_one": "{{side}}有 {{count}} 个请求没等到结果",
+      "requests_unanswered_other": "{{side}}有 {{count}} 个请求没等到结果",
       "pool_nearly_full": "连接池 {{subject}} 快满了：{{value}} / {{limit}}",
       "connections_high": "数据库连接快满了：{{value}} / {{limit}}",
       "lock_waiting_one": "{{count}} 个数据库请求在等锁",

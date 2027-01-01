@@ -34,7 +34,7 @@ import {
   systemCurves,
 } from './-monitoring/curves'
 import { DatabaseDetails } from './-monitoring/database-tab'
-import { bytes, dayTime, hms, num, pct, seconds } from './-monitoring/format'
+import { bytes, dayTime, hms, ms, num, pct } from './-monitoring/format'
 import { HEALTH_OF, instanceHealth } from './-monitoring/health'
 import { InstanceHeader } from './-monitoring/instance-header'
 import { LogsPanel } from './-monitoring/logs-panel'
@@ -280,8 +280,7 @@ function OverviewTab({ report }: { report: MonitoringReport }) {
     const [backup] = server?.backups ?? []
     const slowest = pages?.points.at(-1)?.p75_ms
     return {
-      web:
-        slowest == null ? undefined : t('monitoring.parts.pageLoad', { value: seconds(slowest) }),
+      web: slowest == null ? undefined : t('monitoring.parts.pageLoad', { value: ms(slowest) }),
       app: errorRate(['app', 'combined']),
       idm: errorRate(['idm']),
       database:

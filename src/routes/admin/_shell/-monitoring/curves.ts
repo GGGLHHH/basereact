@@ -304,13 +304,10 @@ export function pageCurves(t: TFunction, report: PagesReport | undefined, side: 
     {
       key: 'pageLoad',
       title: t('monitoring.charts.pageLoad'),
-      unit: t('monitoring.units.seconds'),
-      ...both(p => (p.p75_ms == null ? null : p.p75_ms / 1000)),
-      format: value => value.toFixed(1),
-      limit: {
-        value: 2.5,
-        label: t('monitoring.charts.limit', { value: `2.5 ${t('monitoring.units.seconds')}` }),
-      },
+      unit: 'ms',
+      ...both(p => p.p75_ms),
+      format: whole,
+      limit: { value: 2500, label: t('monitoring.charts.limit', { value: '2,500 ms' }) },
     },
     {
       key: 'clientErrors',

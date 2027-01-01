@@ -1935,7 +1935,7 @@ export interface components {
          * @description 是件什么事。
          * @enum {string}
          */
-        IssueCode: "instance_unreachable" | "dependency_down" | "error_rate_high" | "response_slow" | "pages_slow" | "pool_nearly_full" | "connections_high" | "lock_waiting" | "transaction_too_long" | "backlog_high" | "outbox_stalled" | "task_stopped" | "task_restarted" | "host_report_stale" | "disk_nearly_full" | "disk_filling_up" | "memory_high" | "cpu_high" | "container_down" | "container_restarted" | "container_out_of_memory" | "backup_failed" | "backup_overdue";
+        IssueCode: "instance_unreachable" | "dependency_down" | "error_rate_high" | "response_slow" | "requests_unanswered" | "pages_slow" | "pool_nearly_full" | "connections_high" | "lock_waiting" | "transaction_too_long" | "backlog_high" | "outbox_stalled" | "task_stopped" | "task_restarted" | "host_report_stale" | "disk_nearly_full" | "disk_filling_up" | "memory_high" | "cpu_high" | "container_down" | "container_restarted" | "container_out_of_memory" | "backup_failed" | "backup_overdue";
         /** @description 一个在等锁的请求。 */
         LockWait: {
             /** @description 挡住它的那个事务最近执行的语句。 */
@@ -2584,7 +2584,13 @@ export interface components {
         /** @description 最近几分钟的请求。 */
         RecentTraffic: {
             most_failing?: components["schemas"]["RouteStats"] | null;
+            most_unanswered?: components["schemas"]["RouteStats"] | null;
             traffic: components["schemas"]["TrafficSummary"];
+            /**
+             * Format: int64
+             * @description 等了一秒以上也没有结果的:用户等不及走了,或者服务端超时。
+             */
+            unanswered?: number;
             /**
              * Format: int64
              * @description 统计了多长时间(秒);进程刚启动时比平时短。
@@ -2754,6 +2760,11 @@ export interface components {
              * @description 这一轮变慢从什么时候开始。
              */
             slow_since?: string | null;
+            /**
+             * Format: date-time
+             * @description 这一轮没等到结果从什么时候开始。
+             */
+            unanswered_since?: string | null;
         };
         /**
          * @description 排序方向(线格式)。默认 `Desc`(最新/最大在前)。

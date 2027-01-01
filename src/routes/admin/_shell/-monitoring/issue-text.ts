@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 
 import type { Issue } from '@/generated/api-types'
 
-import { dayTime, duration, ms, num, pct, seconds, secondsSince } from './format'
+import { dayTime, duration, ms, num, pct, secondsSince } from './format'
 import { dependencyName, processName, taskName } from './names'
 
 export interface IssueText {
@@ -53,9 +53,14 @@ export function issueText(t: TFunction, issue: Issue): IssueText {
         }),
         detail: join(processName(t, subject), started),
       }
+    case 'requests_unanswered':
+      return {
+        title: t('monitoring.issues.requests_unanswered', { count: value, side }),
+        detail: join(processName(t, subject), started, reason),
+      }
     case 'pages_slow':
       return {
-        title: t('monitoring.issues.pages_slow', { side, value: seconds(value) }),
+        title: t('monitoring.issues.pages_slow', { side, value: ms(value) }),
         detail: null,
       }
     case 'pool_nearly_full':
