@@ -82,6 +82,9 @@ export const Route = createFileRoute('/admin/_shell/monitoring')({
     if (tab === 'database' || tab === 'server') {
       startForRoute(queryClient, monitoringGaugesQueryOptions(range, tab), { preload })
     }
+    if (tab === 'overview') {
+      startForRoute(queryClient, monitoringGaugesQueryOptions(range, 'users'), { preload })
+    }
     if (tab === 'overview' || tab === 'database') {
       startForRoute(queryClient, monitoringDependenciesQueryOptions, { preload })
     }

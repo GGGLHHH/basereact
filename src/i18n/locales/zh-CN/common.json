@@ -420,7 +420,8 @@
     },
     "units": {
       "perMinute": "次/分",
-      "seconds": "秒"
+      "seconds": "秒",
+      "people": "人"
     },
     "verdict": {
       "title": "结论",
@@ -430,6 +431,14 @@
       "critical_one": "正在出故障，有 {{count}} 件事要处理",
       "critical_other": "正在出故障，有 {{count}} 件事要处理",
       "open": "看{{tab}}",
+      "warning_all_read": "能正常用，提醒都读过了",
+      "critical_all_read": "正在出故障，提醒都读过了",
+      "markRead": "标为已读",
+      "markUnread": "标为未读",
+      "showRead_one": "查看 {{count}} 条已读",
+      "showRead_other": "查看 {{count}} 条已读",
+      "hideRead_one": "收起 {{count}} 条已读",
+      "hideRead_other": "收起 {{count}} 条已读",
       "count_one": "{{count}} 件事要处理",
       "count_other": "{{count}} 件事要处理"
     },
@@ -438,7 +447,7 @@
       "uptime": "已运行",
       "started": "启动于",
       "memory": "内存",
-      "inFlight": "处理中",
+      "inFlight": "并发数",
       "sse": "实时连接",
       "unreachable": "拉不到这个进程的数据：{{reason}}"
     },
@@ -449,6 +458,12 @@
       "broken": "有依赖不可用"
     },
     "kpi": {
+      "online": "在线人数",
+      "onlineSide": {
+        "frontend": "前台",
+        "admin": "后台"
+      },
+      "onlineNote": "最近 5 分钟有请求的登录用户，不含系统所有者",
       "requests": "请求量",
       "requestsNote": "没有上限，看和平时差多少",
       "errorRate": "错误率",
@@ -496,6 +511,11 @@
       "alertLine": "提醒线 {{value}}",
       "errorRate": "错误率（5xx）",
       "p95": "响应时间（95% 的请求快于它）",
+      "concurrency": "并发数（同时处理的请求，取最高）",
+      "online": {
+        "frontend": "前台在线人数",
+        "admin": "后台在线人数"
+      },
       "dbP95": "数据库操作耗时（95% 快于它）",
       "connections": "数据库连接数",
       "memory": "进程内存",

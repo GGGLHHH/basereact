@@ -420,7 +420,8 @@
     },
     "units": {
       "perMinute": "/min",
-      "seconds": "s"
+      "seconds": "s",
+      "people": ""
     },
     "verdict": {
       "title": "Verdict",
@@ -430,6 +431,14 @@
       "critical_one": "Something is broken: {{count}} thing to look at",
       "critical_other": "Something is broken: {{count}} things to look at",
       "open": "Open {{tab}}",
+      "warning_all_read": "Working, nothing unread",
+      "critical_all_read": "Something is broken, nothing unread",
+      "markRead": "Mark as read",
+      "markUnread": "Mark as unread",
+      "showRead_one": "Show {{count}} read",
+      "showRead_other": "Show {{count}} read",
+      "hideRead_one": "Hide {{count}} read",
+      "hideRead_other": "Hide {{count}} read",
       "count_one": "{{count}} thing to look at",
       "count_other": "{{count}} things to look at"
     },
@@ -438,7 +447,7 @@
       "uptime": "Uptime",
       "started": "Started",
       "memory": "Memory",
-      "inFlight": "In flight",
+      "inFlight": "Concurrent requests",
       "sse": "Live connections",
       "unreachable": "Could not fetch this process: {{reason}}"
     },
@@ -449,6 +458,12 @@
       "broken": "A dependency is down"
     },
     "kpi": {
+      "online": "Online",
+      "onlineSide": {
+        "frontend": "site",
+        "admin": "admin"
+      },
+      "onlineNote": "Signed-in users active in the last 5 minutes, without the system owner",
       "requests": "Requests",
       "requestsNote": "No limit: compare with the usual",
       "errorRate": "Error rate",
@@ -496,6 +511,11 @@
       "alertLine": "Alert line {{value}}",
       "errorRate": "Error rate (5xx)",
       "p95": "Response time (95% are faster)",
+      "concurrency": "Concurrent requests (peak)",
+      "online": {
+        "frontend": "Online on the site",
+        "admin": "Online in the admin"
+      },
       "dbP95": "Database operations (95% are faster)",
       "connections": "Database connections",
       "memory": "Process memory",

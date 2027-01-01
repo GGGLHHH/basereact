@@ -1672,12 +1672,12 @@ export interface components {
          * @description 读数的种类。**闭集**:一种一条曲线,存储里按名字存,改名 = 旧数据断开。
          * @enum {string}
          */
-        Gauge: "host_cpu_percent" | "host_memory_percent" | "host_disk_percent" | "host_disk_used_bytes" | "host_network_received_bytes" | "host_network_sent_bytes" | "disk_backups_bytes" | "disk_uploads_bytes" | "disk_database_bytes" | "disk_images_bytes" | "disk_logs_bytes" | "disk_other_bytes" | "database_connections" | "database_lock_waiters" | "database_bytes" | "redis_memory_bytes";
+        Gauge: "host_cpu_percent" | "host_memory_percent" | "host_disk_percent" | "host_disk_used_bytes" | "host_network_received_bytes" | "host_network_sent_bytes" | "disk_backups_bytes" | "disk_uploads_bytes" | "disk_database_bytes" | "disk_images_bytes" | "disk_logs_bytes" | "disk_other_bytes" | "database_connections" | "database_lock_waiters" | "database_bytes" | "redis_memory_bytes" | "online_frontend_users" | "online_admin_users";
         /**
          * @description 看哪一组读数。
          * @enum {string}
          */
-        GaugeGroup: "server" | "database";
+        GaugeGroup: "server" | "database" | "users";
         /** @description 这一格里的最大值。 */
         GaugePoint: {
             /** Format: date-time */
@@ -1738,7 +1738,10 @@ export interface components {
             errors_4xx: number;
             /** Format: int64 */
             errors_5xx: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description 并发数:这一格里同时在处理的请求最多有几个。
+             */
             in_flight: number;
             /** Format: int64 */
             outbox_published: number;
@@ -2026,6 +2029,7 @@ export interface components {
             /** Format: date-time */
             generated_at: string;
             instances: components["schemas"]["InstanceReport"][];
+            online?: components["schemas"]["OnlineUsers"] | null;
         };
         /**
          * @description `GET /permissions/me` 响应。`roles` 来自 token claim;`permissions` 是**有效**集:
@@ -2085,6 +2089,13 @@ export interface components {
          * @enum {string}
          */
         ObjectStatusView: "created" | "uploading" | "uploaded" | "processing" | "processed" | "failed";
+        /** @description 在线人数。不含隐藏账号(系统所有者)。 */
+        OnlineUsers: {
+            /** Format: int64 */
+            admin: number;
+            /** Format: int64 */
+            frontend: number;
+        };
         /** @description outbox relay(把发件箱里的事件发到 JetStream)。 */
         OutboxStatus: {
             /** Format: int64 */
@@ -3012,6 +3023,7 @@ export type MyTenantView = components['schemas']['MyTenantView'];
 export type NatsUsage = components['schemas']['NatsUsage'];
 export type ObjectResponse = components['schemas']['ObjectResponse'];
 export type ObjectStatusView = components['schemas']['ObjectStatusView'];
+export type OnlineUsers = components['schemas']['OnlineUsers'];
 export type OutboxStatus = components['schemas']['OutboxStatus'];
 export type PageInfo = components['schemas']['PageInfo'];
 export type PagePoint = components['schemas']['PagePoint'];

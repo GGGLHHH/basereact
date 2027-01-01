@@ -59,6 +59,7 @@ vi.mock('@/api/monitoring', () => ({
   useMonitoringServer: () => ({ data: h.server }),
   useMonitoringLogs: () => ({ data: undefined, isPending: true }),
 }))
+vi.mock('@/lib/use-current-session', () => ({ useCurrentUserId: () => 'u1' }))
 vi.mock('./-monitoring/trend-plot', () => ({
   default: () => {
     h.plots += 1
@@ -239,6 +240,7 @@ beforeEach(() => {
   h.server = server
   h.navigate.mockClear()
   h.tables.clear()
+  window.localStorage.clear()
 })
 
 afterEach(() => {
@@ -259,7 +261,7 @@ describe('monitoringPage', () => {
 
     render(<Opened />)
     expect(plotsInFirstFrame).toHaveBeenCalledExactlyOnceWith(0)
-    expect(screen.getAllByTestId('plot')).toHaveLength(3)
+    expect(screen.getAllByTestId('plot')).toHaveLength(4)
   })
 
   it('redraws only what a new report changed', async () => {
@@ -315,6 +317,42 @@ describe('monitoringPage', () => {
       range: '7d',
       tab: 'server',
     })
+  })
+
+  it('folds away what was read, without calling it fixed', () => {
+    h.report = poll(0, [diskIssue])
+    const view = render(<MonitoringPage />)
+    const verdict = within(screen.getByRole('region', { name: 'Verdict' }))
+    act(() => verdict.getByRole('button', { name: 'Mark as read' }).click())
+
+    expect(verdict.queryByText('The disk is 86% full')).toBeNull()
+    expect(verdict.getByText('Working, nothing unread')).toBeDefined()
+    expect(verdict.getByText('Attention')).toBeDefined()
+    expect(screen.getByRole('tab', { name: /Server/ }).textContent).toBe('Server')
+
+    act(() => verdict.getByRole('button', { name: 'Show 1 read' }).click())
+    expect(verdict.getByText('The disk is 86% full')).toBeDefined()
+    act(() => verdict.getByRole('button', { name: 'Mark as unread' }).click())
+    expect(screen.getByRole('tab', { name: /Server/ }).textContent).toBe('Server1')
+
+    // 好了以后再犯,是新的一次。
+    act(() => verdict.getByRole('button', { name: 'Mark as read' }).click())
+    for (const report of [poll(5), poll(10, [diskIssue])]) {
+      h.report = report
+      view.rerender(<MonitoringPage />)
+    }
+    expect(verdict.getByText('The disk is 86% full')).toBeDefined()
+  })
+
+  it('tells how many people are online on each side', () => {
+    const view = render(<MonitoringPage />)
+    const tile = () => screen.getByText('Online').parentElement?.textContent
+    expect(tile()).toContain('—')
+
+    h.report = { ...poll(5), online: { admin: 3, frontend: 1200 } }
+    view.rerender(<MonitoringPage />)
+    expect(tile()).toContain('1,200 site')
+    expect(tile()).toContain('3 admin')
   })
 
   it('says so when nothing is wrong', () => {

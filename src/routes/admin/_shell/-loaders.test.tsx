@@ -175,6 +175,7 @@ describe('opening a page', () => {
       [
         'admin/monitoring',
         'admin/monitoring/dependencies',
+        'admin/monitoring/gauges',
         'admin/monitoring/history',
         'admin/monitoring/pages',
         'admin/monitoring/server',

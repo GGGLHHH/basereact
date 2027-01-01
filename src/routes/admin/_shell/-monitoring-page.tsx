@@ -17,6 +17,7 @@ import type {
   HistoryRange,
   HistoryReport,
   InstanceRole,
+  Issue,
   MonitoringReport,
   Part,
 } from '@/generated/api-types'
@@ -24,6 +25,7 @@ import { cn } from '@/lib/utils'
 
 import {
   databaseCurves,
+  onlineCurves,
   pageCurves,
   periodOf,
   processCurves,
@@ -37,6 +39,7 @@ import { InstanceHeader } from './-monitoring/instance-header'
 import { LogsPanel } from './-monitoring/logs-panel'
 import { KeyFigures, PartsTable, Verdict } from './-monitoring/overview-tab'
 import { PagesTable } from './-monitoring/pages-table'
+import { useReadIssues } from './-monitoring/read-issues'
 import { ServerDetails, ServerMissing } from './-monitoring/server-tab'
 import { HealthDot } from './-monitoring/status'
 import { DbTable, RoutesTable } from './-monitoring/tables'
@@ -92,6 +95,7 @@ export function MonitoringPage() {
   const { openTab } = useMonitoringNavigation()
   const live = useMonitoring()
   const report = live.data
+  const { isRead } = useReadIssues(report)
   const tabListRef = useRef<HTMLDivElement>(null)
   const { isPending } = live
 
@@ -136,7 +140,13 @@ export function MonitoringPage() {
           {MONITORING_TABS.map(one => (
             <TabsTab key={one} className='gap-1.5' value={one}>
               {t(`monitoring.tabs.${one}`)}
-              <IssueCount report={report} tab={one} />
+              <IssueCount
+                issues={
+                  report?.assessment.issues.filter(
+                    issue => TAB_OF[issue.part] === one && !isRead(issue),
+                  ) ?? NONE
+                }
+              />
             </TabsTab>
           ))}
         </TabsList>
@@ -153,10 +163,9 @@ export function MonitoringPage() {
   )
 }
 
-/** 这一页里有几件事要处理。 */
-function IssueCount({ report, tab }: { report: MonitoringReport | undefined; tab: MonitoringTab }) {
+/** 这一页里有几件事要处理(读过的不算)。 */
+function IssueCount({ issues }: { issues: Issue[] }) {
   const { t } = useTranslation('common')
-  const issues = report?.assessment.issues.filter(issue => TAB_OF[issue.part] === tab) ?? NONE
   const [worst] = issues
   if (worst === undefined) return null
   return (
@@ -216,9 +225,22 @@ function OverviewTab({ report }: { report: MonitoringReport }) {
   const server = useMonitoringServer().data
   const dependencies = useMonitoringDependencies().data
   const pages = useMonitoringPages(range).data
+  const gauges = useMonitoringGauges(range, 'users').data
   const curves = useMemo(() => systemCurves(t, history.data), [history.data, t])
-  const curveList = useMemo(() => [curves.requests, curves.errors, curves.latency], [curves])
+  const online = useMemo(() => onlineCurves(t, gauges), [gauges, t])
+  const curveList = useMemo(
+    () => [
+      curves.requests,
+      curves.errors,
+      curves.latency,
+      curves.concurrency,
+      online.frontend,
+      online.admin,
+    ],
+    [curves, online],
+  )
   const { assessment, instances } = report
+  const readIssues = useReadIssues(report)
 
   const readings = useMemo((): Partial<Record<Part, ReactNode>> => {
     const errorRate = (roles: InstanceRole[]) => {
@@ -286,8 +308,15 @@ function OverviewTab({ report }: { report: MonitoringReport }) {
 
   return (
     <>
-      <Verdict assessment={assessment} onOpen={openTab} />
-      <KeyFigures assessment={assessment} curves={curves} instances={instances} range={range} />
+      <Verdict assessment={assessment} readIssues={readIssues} onOpen={openTab} />
+      <KeyFigures
+        assessment={assessment}
+        curves={curves}
+        instances={instances}
+        online={report.online}
+        onlineBefore={online}
+        range={range}
+      />
       <StableTrendCharts
         curves={curveList}
         isLoading={history.isPending}

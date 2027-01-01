@@ -1,8 +1,17 @@
+import { ChevronDownIcon } from '@gedatou/cadenza-icons'
 import type { DataTableColumn } from '@gedatou/cadenza-ui'
-import { Button, DataTable, DataTableEmpty } from '@gedatou/cadenza-ui'
+import {
+  Button,
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+  DataTable,
+  DataTableEmpty,
+  ScrollArea,
+} from '@gedatou/cadenza-ui'
 import type { TFunction } from 'i18next'
 import type { ReactNode } from 'react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Card } from '@/components/ui/card'
@@ -10,6 +19,8 @@ import type {
   Assessment,
   HistoryRange,
   InstanceReport,
+  Issue,
+  OnlineUsers,
   PartStatus,
   ResourceUse,
 } from '@/generated/api-types'
@@ -17,10 +28,12 @@ import { cn } from '@/lib/utils'
 
 import type { CurvePoint } from './curve'
 import { lastWhere } from './curve'
-import type { SystemCurves } from './curves'
+import type { OnlineCurves, SystemCurves } from './curves'
 import { num, pct } from './format'
 import { HEALTH_OF } from './health'
 import { issueText } from './issue-text'
+import type { ReadIssues } from './read-issues'
+import { issueKey } from './read-issues'
 import { SectionTitle } from './section-title'
 import type { Health } from './status'
 import { StatusMark } from './status'
@@ -33,49 +46,122 @@ const VERDICT_TONE: Record<Health, string> = {
   down: 'bg-auth-fail/10',
 }
 
-/** 结论:正不正常,有哪几件事要处理、去哪看。 */
+/** 展开的已读列表最多这么高,再多就在里面滚。 */
+const READ_MAX_HEIGHT = 'max-h-72'
+
+function IssueRow({
+  issue,
+  read,
+  onOpen,
+  onRead,
+}: {
+  issue: Issue
+  read: boolean
+  onOpen: (tab: MonitoringTab) => void
+  onRead: (issue: Issue, read: boolean) => void
+}) {
+  const { t } = useTranslation('common')
+  const { title, detail } = issueText(t, issue)
+  return (
+    <div className='flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3'>
+      <StatusMark
+        className='w-20 shrink-0'
+        health={HEALTH_OF[issue.status]}
+        label={t(`monitoring.status.${issue.status}`)}
+      />
+      <div className='min-w-0 flex-1 basis-64'>
+        <p className={cn('text-sm font-medium', read && 'text-muted-foreground')}>{title}</p>
+        {detail === null ? null : (
+          <p className='text-sm wrap-anywhere text-muted-foreground'>{detail}</p>
+        )}
+      </div>
+      <div className='flex gap-2'>
+        <Button size='sm' variant='ghost' onClick={() => onRead(issue, !read)}>
+          {t(read ? 'monitoring.verdict.markUnread' : 'monitoring.verdict.markRead')}
+        </Button>
+        <Button size='sm' variant='outline' onClick={() => onOpen(TAB_OF[issue.part])}>
+          {t('monitoring.verdict.open', { tab: t(`monitoring.tabs.${TAB_OF[issue.part]}`) })}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+/** 结论:正不正常,有哪几件事要处理、去哪看。读过的收在最下面,状态不因为读过就变好。 */
 export function Verdict({
   assessment,
+  readIssues: { isRead, setRead },
   onOpen,
 }: {
   assessment: Assessment
+  readIssues: ReadIssues
   onOpen: (tab: MonitoringTab) => void
 }) {
   const { t } = useTranslation('common')
-  const health = HEALTH_OF[assessment.status]
+  const [showsRead, setShowsRead] = useState(false)
+  const { issues, status } = assessment
+  const health = HEALTH_OF[status]
+  const unread = issues.filter(issue => !isRead(issue))
+  const read = issues.filter(isRead)
+  const allRead = unread.length === 0 && read.length > 0
   return (
     <section aria-label={t('monitoring.verdict.title')}>
       <Card className='gap-0 overflow-hidden p-0'>
-        <div className={cn('flex flex-wrap items-center gap-3 px-4 py-3.5', VERDICT_TONE[health])}>
-          <StatusMark health={health} label={t(`monitoring.status.${assessment.status}`)} />
+        <div
+          className={cn(
+            'flex flex-wrap items-center gap-3 px-4 py-3.5',
+            allRead && health === 'warn' ? 'bg-muted/50' : VERDICT_TONE[health],
+          )}
+        >
+          <StatusMark health={health} label={t(`monitoring.status.${status}`)} />
           <span className='text-base font-semibold'>
-            {t(`monitoring.verdict.${assessment.status}`, { count: assessment.issues.length })}
+            {allRead && status !== 'ok'
+              ? t(`monitoring.verdict.${status}_all_read`)
+              : t(`monitoring.verdict.${status}`, { count: unread.length })}
           </span>
         </div>
-        {assessment.issues.map(issue => {
-          const { title, detail } = issueText(t, issue)
-          return (
-            <div
-              key={`${issue.code} ${issue.subject ?? ''}`}
-              className='flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-3'
-            >
-              <StatusMark
-                className='w-20 shrink-0'
-                health={HEALTH_OF[issue.status]}
-                label={t(`monitoring.status.${issue.status}`)}
-              />
-              <div className='min-w-0 flex-1 basis-64'>
-                <p className='text-sm font-medium'>{title}</p>
-                {detail === null ? null : (
-                  <p className='text-sm wrap-anywhere text-muted-foreground'>{detail}</p>
-                )}
-              </div>
-              <Button size='sm' variant='outline' onClick={() => onOpen(TAB_OF[issue.part])}>
-                {t('monitoring.verdict.open', { tab: t(`monitoring.tabs.${TAB_OF[issue.part]}`) })}
-              </Button>
+        {unread.map(issue => (
+          <IssueRow
+            key={issueKey(issue)}
+            issue={issue}
+            read={false}
+            onOpen={onOpen}
+            onRead={setRead}
+          />
+        ))}
+        {read.length === 0 ? null : (
+          <Collapsible
+            className='border-t border-border'
+            open={showsRead}
+            onOpenChange={setShowsRead}
+          >
+            <div className='px-2 py-1.5'>
+              <CollapsibleTrigger
+                render={
+                  <Button className='group text-muted-foreground' size='sm' variant='ghost' />
+                }
+              >
+                {t(showsRead ? 'monitoring.verdict.hideRead' : 'monitoring.verdict.showRead', {
+                  count: read.length,
+                })}
+                <ChevronDownIcon className='transition-transform duration-200 group-data-panel-open:rotate-180' />
+              </CollapsibleTrigger>
             </div>
-          )
-        })}
+            <CollapsiblePanel>
+              <ScrollArea fade viewportClassName={READ_MAX_HEIGHT}>
+                {read.map(issue => (
+                  <IssueRow
+                    key={issueKey(issue)}
+                    issue={issue}
+                    read
+                    onOpen={onOpen}
+                    onRead={setRead}
+                  />
+                ))}
+              </ScrollArea>
+            </CollapsiblePanel>
+          </Collapsible>
+        )}
       </Card>
     </section>
   )
@@ -87,16 +173,18 @@ function Tile({
   unit,
   health = 'ok',
   notes,
+  className,
 }: {
   label: string
-  value: string
+  value: ReactNode
   unit?: string
   health?: Health
   notes: (string | null)[]
+  className?: string
 }) {
   const { t } = useTranslation('common')
   return (
-    <Card className='gap-1 p-4'>
+    <Card className={cn('gap-1 p-4', className)}>
       <div className='flex flex-wrap items-center gap-2 text-sm text-muted-foreground'>
         {label}
         {health === 'ok' ? null : (
@@ -127,15 +215,20 @@ function lastValue(points: CurvePoint[]): number | null {
   return lastWhere(points, point => point.value !== null)?.value ?? null
 }
 
-/** 第一屏的四个数。现在的数取自最近几分钟(后端下结论用的也是它),对比取自曲线的上一段。 */
+/** 第一屏的几个数。现在的数取自最近几分钟(后端下结论用的也是它),对比取自曲线的上一段。 */
 export function KeyFigures({
   assessment,
   instances,
+  online,
+  onlineBefore,
   curves,
   range,
 }: {
   assessment: Assessment
   instances: InstanceReport[]
+  /** 空 = 还没数过。 */
+  online: OnlineUsers | null | undefined
+  onlineBefore: OnlineCurves
   curves: SystemCurves
   range: HistoryRange
 }) {
@@ -153,11 +246,41 @@ export function KeyFigures({
     const before = lastValue(points)
     return before === null ? null : `${t(`monitoring.compared.${range}`)} ${format(before)}`
   }
+  const before = {
+    admin: lastValue(onlineBefore.admin.previous),
+    frontend: lastValue(onlineBefore.frontend.previous),
+  }
   const [tightest, next] = assessment.tightest
   const tooFew = assessment.too_few_requests
 
   return (
-    <div className='grid grid-cols-2 gap-4 xl:grid-cols-4'>
+    <div className='grid grid-cols-2 gap-4 xl:grid-cols-5'>
+      <Tile
+        className='col-span-2 xl:col-span-1'
+        label={t('monitoring.kpi.online')}
+        notes={[
+          t('monitoring.kpi.onlineNote'),
+          before.frontend === null || before.admin === null
+            ? null
+            : `${t(`monitoring.compared.${range}`)} ${num(before.frontend)} / ${num(before.admin)}`,
+        ]}
+        value={
+          online == null ? (
+            '—'
+          ) : (
+            <span className='flex flex-wrap gap-x-4'>
+              {(['frontend', 'admin'] as const).map(side => (
+                <span key={side}>
+                  {num(online[side])}{' '}
+                  <span className='text-sm font-normal text-muted-foreground'>
+                    {t(`monitoring.kpi.onlineSide.${side}`)}
+                  </span>
+                </span>
+              ))}
+            </span>
+          )
+        }
+      />
       <Tile
         label={t('monitoring.kpi.requests')}
         notes={[

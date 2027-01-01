@@ -107,12 +107,12 @@ describe('wholeSystem', () => {
     })
     const [both, alone] = wholeSystem(
       [
-        instance([point(0, { p95_ms: 10, requests: 1 }), point(1, { requests: 5 })]),
-        instance([point(0, { errors_5xx: 1, p95_ms: 90, requests: 2 })]),
+        instance([point(0, { in_flight: 2, p95_ms: 10, requests: 1 }), point(1, { requests: 5 })]),
+        instance([point(0, { errors_5xx: 1, in_flight: 3, p95_ms: 90, requests: 2 })]),
       ],
       'points',
     )
-    expect(both).toMatchObject({ errors_5xx: 1, p95_ms: 90, requests: 3 })
+    expect(both).toMatchObject({ errors_5xx: 1, in_flight: 5, p95_ms: 90, requests: 3 })
     expect(alone).toMatchObject({ requests: 5 })
   })
 })

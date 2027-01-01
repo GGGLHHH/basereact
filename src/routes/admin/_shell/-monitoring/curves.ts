@@ -23,6 +23,7 @@ export interface SystemCurves {
   requests: Curve
   errors: Curve
   latency: Curve
+  concurrency: Curve
 }
 
 /** 全系统的三条曲线(各进程合在一起)。 */
@@ -47,7 +48,46 @@ export function systemCurves(t: TFunction, history: HistoryReport | undefined): 
       pick(now, p => p.p95_ms),
       pick(before, p => p.p95_ms),
     ),
+    concurrency: concurrencyCurve(
+      t,
+      pick(now, p => p.in_flight),
+      pick(before, p => p.in_flight),
+    ),
   }
+}
+
+function concurrencyCurve(t: TFunction, points: CurvePoint[], previous: CurvePoint[]): Curve {
+  return {
+    key: 'concurrency',
+    title: t('monitoring.charts.concurrency'),
+    unit: '',
+    points,
+    previous,
+    format: whole,
+    isCount: true,
+  }
+}
+
+export interface OnlineCurves {
+  frontend: Curve
+  admin: Curve
+}
+
+/** 在线人数,前台、后台各一条。 */
+export function onlineCurves(t: TFunction, report: GaugesReport | undefined): OnlineCurves {
+  const of = (side: 'frontend' | 'admin'): Curve => {
+    const series = report?.series.find(one => one.gauge === `online_${side}_users`)
+    return {
+      key: `online-${side}`,
+      title: t(`monitoring.charts.online.${side}`),
+      unit: t('monitoring.units.people'),
+      points: gaugePoints(series?.points),
+      previous: gaugePoints(series?.previous),
+      format: whole,
+      isCount: true,
+    }
+  }
+  return { frontend: of('frontend'), admin: of('admin') }
 }
 
 export function errorCurve(t: TFunction, points: CurvePoint[], previous: CurvePoint[]): Curve {
@@ -101,6 +141,11 @@ export function processCurves(
       t,
       pick(now, p => p.p95_ms),
       pick(before, p => p.p95_ms),
+    ),
+    concurrencyCurve(
+      t,
+      pick(now, p => p.in_flight),
+      pick(before, p => p.in_flight),
     ),
     {
       key: 'memory',

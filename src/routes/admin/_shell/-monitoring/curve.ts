@@ -127,9 +127,12 @@ export function gaugePoints(points: GaugePoint[] | undefined, scale = 1): CurveP
   return (points ?? []).map(p => ({ at: p.at, value: p.value / scale }))
 }
 
-type Totals = Pick<HistoryPoint, 'at' | 'requests' | 'errors_5xx' | 'p95_ms'>
+type Totals = Pick<HistoryPoint, 'at' | 'requests' | 'errors_5xx' | 'in_flight' | 'p95_ms'>
 
-/** 几个进程合成一条:请求和错误相加,响应时间取慢的那个(分位数没法相加)。 */
+/**
+ * 几个进程合成一条:请求、错误、并发数相加,响应时间取慢的那个(分位数没法相加)。
+ * 各进程的并发高峰不一定在同一刻,加起来是上限。
+ */
 export function wholeSystem(
   instances: HistoryInstance[],
   which: 'points' | 'previous',
@@ -145,6 +148,7 @@ export function wholeSystem(
             ...point,
             requests: known.requests + point.requests,
             errors_5xx: known.errors_5xx + point.errors_5xx,
+            in_flight: known.in_flight + point.in_flight,
             p95_ms: Math.max(known.p95_ms ?? 0, point.p95_ms ?? 0) || null,
           },
     )
