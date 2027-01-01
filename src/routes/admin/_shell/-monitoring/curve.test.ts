@@ -8,7 +8,9 @@ import {
   isolatedPoints,
   perMinute,
   placeMarkers,
-  wholeSystem,
+  trafficOf,
+  wholeConcurrency,
+  wholeTraffic,
 } from './curve'
 
 const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString()
@@ -95,24 +97,36 @@ describe('rates', () => {
   })
 })
 
-describe('wholeSystem', () => {
+describe('whole system', () => {
+  const instance = (points: HistoryPoint[], sides: HistoryInstance['sides'] = []) => ({
+    db_operations: [],
+    points,
+    previous: [],
+    role: 'app' as const,
+    routes: [],
+    sides,
+    traffic: { errors_4xx: 0, errors_5xx: 0, requests: 0 },
+  })
+  const admin = {
+    audience: 'admin' as const,
+    points: [{ at: at(0), errors_5xx: 1, p95_ms: 90, requests: 2 }],
+    previous: [],
+    routes: [],
+  }
+  const instances = [
+    instance([point(0, { in_flight: 2, p95_ms: 10, requests: 1 }), point(1, { requests: 5 })]),
+    instance([point(0, { errors_5xx: 1, in_flight: 3, p95_ms: 90, requests: 2 })], [admin]),
+  ]
+
   it('adds the processes up and takes the slower one', () => {
-    const instance = (points: HistoryPoint[]): HistoryInstance => ({
-      db_operations: [],
-      points,
-      previous: [],
-      role: 'app',
-      routes: [],
-      traffic: { errors_4xx: 0, errors_5xx: 0, requests: 0 },
-    })
-    const [both, alone] = wholeSystem(
-      [
-        instance([point(0, { in_flight: 2, p95_ms: 10, requests: 1 }), point(1, { requests: 5 })]),
-        instance([point(0, { errors_5xx: 1, in_flight: 3, p95_ms: 90, requests: 2 })]),
-      ],
-      'points',
-    )
-    expect(both).toMatchObject({ errors_5xx: 1, in_flight: 5, p95_ms: 90, requests: 3 })
+    const [both, alone] = wholeTraffic(instances, 'all', 'points')
+    expect(both).toMatchObject({ errors_5xx: 1, p95_ms: 90, requests: 3 })
     expect(alone).toMatchObject({ requests: 5 })
+    expect(wholeConcurrency(instances, 'points')[0]?.value).toBe(5)
+  })
+
+  it('looks at one side only', () => {
+    expect(wholeTraffic(instances, 'admin', 'points')).toStrictEqual(admin.points)
+    expect(trafficOf(instances[1], 'frontend', 'points')).toStrictEqual([])
   })
 })

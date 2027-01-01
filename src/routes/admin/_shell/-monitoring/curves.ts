@@ -10,8 +10,17 @@ import type {
 } from '@/generated/api-types'
 
 import type { Curve, CurvePoint, Period } from './curve'
-import { errorPercent, gaugePoints, perMinute, pick, wholeSystem } from './curve'
+import {
+  errorPercent,
+  gaugePoints,
+  perMinute,
+  pick,
+  trafficOf,
+  wholeConcurrency,
+  wholeTraffic,
+} from './curve'
 import { num } from './format'
+import type { Side } from './side'
 
 const MB = 1024 * 1024
 
@@ -26,12 +35,16 @@ export interface SystemCurves {
   concurrency: Curve
 }
 
-/** 全系统的三条曲线(各进程合在一起)。 */
-export function systemCurves(t: TFunction, history: HistoryReport | undefined): SystemCurves {
+/** 全系统的曲线(各进程合在一起)。并发数挤的是同一份资源,不分前后台。 */
+export function systemCurves(
+  t: TFunction,
+  history: HistoryReport | undefined,
+  side: Side,
+): SystemCurves {
   const instances = history?.instances ?? []
   const stepSecs = history?.step_secs ?? 60
-  const now = wholeSystem(instances, 'points')
-  const before = wholeSystem(instances, 'previous')
+  const now = wholeTraffic(instances, side, 'points')
+  const before = wholeTraffic(instances, side, 'previous')
   return {
     requests: {
       key: 'requests',
@@ -50,8 +63,8 @@ export function systemCurves(t: TFunction, history: HistoryReport | undefined): 
     ),
     concurrency: concurrencyCurve(
       t,
-      pick(now, p => p.in_flight),
-      pick(before, p => p.in_flight),
+      wholeConcurrency(instances, 'points'),
+      wholeConcurrency(instances, 'previous'),
     ),
   }
 }
@@ -114,12 +127,15 @@ export function latencyCurve(t: TFunction, points: CurvePoint[], previous: Curve
   }
 }
 
-/** 单个进程的曲线。 */
+/** 单个进程的曲线。请求的三条跟着 `side` 走,资源的不分前后台。 */
 export function processCurves(
   t: TFunction,
   history: HistoryInstance | undefined,
   stepSecs: number,
+  side: Side,
 ): Curve[] {
+  const traffic = trafficOf(history, side, 'points')
+  const trafficBefore = trafficOf(history, side, 'previous')
   const now = history?.points ?? []
   const before = history?.previous ?? []
   const both = (of: (p: HistoryPoint) => number | null | undefined) => ({
@@ -131,16 +147,16 @@ export function processCurves(
       key: 'requests',
       title: t('monitoring.kpi.requests'),
       unit: t('monitoring.units.perMinute'),
-      points: perMinute(now, stepSecs),
-      previous: perMinute(before, stepSecs),
+      points: perMinute(traffic, stepSecs),
+      previous: perMinute(trafficBefore, stepSecs),
       format: whole,
       isCount: true,
     },
-    errorCurve(t, errorPercent(now), errorPercent(before)),
+    errorCurve(t, errorPercent(traffic), errorPercent(trafficBefore)),
     latencyCurve(
       t,
-      pick(now, p => p.p95_ms),
-      pick(before, p => p.p95_ms),
+      pick(traffic, p => p.p95_ms),
+      pick(trafficBefore, p => p.p95_ms),
     ),
     concurrencyCurve(
       t,
@@ -277,11 +293,12 @@ export function serverCurves(t: TFunction, report: GaugesReport | undefined): Cu
 }
 
 /** 用户那边:页面打开时间、前端报错。 */
-export function pageCurves(t: TFunction, report: PagesReport | undefined): Curve[] {
+export function pageCurves(t: TFunction, report: PagesReport | undefined, side: Side): Curve[] {
+  const source = side === 'all' ? report : report?.sides.find(one => one.audience === side)
   const both = (of: (p: PagePoint) => number | null | undefined) => {
     const points = (list: PagePoint[] | undefined) =>
       (list ?? []).map(p => ({ at: p.at, value: of(p) ?? null }))
-    return { points: points(report?.points), previous: points(report?.previous) }
+    return { points: points(source?.points), previous: points(source?.previous) }
   }
   return [
     {

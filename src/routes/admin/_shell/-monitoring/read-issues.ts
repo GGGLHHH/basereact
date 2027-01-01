@@ -18,8 +18,10 @@ export type ReadMarks = Record<string, ReadMark | undefined>
 const REMEMBERED_MS = 7 * 24 * 60 * 60 * 1000
 const SEVERITY: Record<HealthStatus, number> = { ok: 0, warning: 1, critical: 2 }
 
-/** 同一件事的标识:什么事、出在谁身上。 */
-export const issueKey = (issue: Issue) => `${issue.code} ${issue.subject ?? ''}`
+/** 同一件事的标识:什么事、哪一边、出在谁身上。 */
+export function issueKey({ audience, code, subject }: Issue): string {
+  return [code, audience, subject].filter(part => part != null).join(' ')
+}
 
 export function isIssueRead(marks: ReadMarks, issue: Issue, now: string): boolean {
   const mark = marks[issueKey(issue)]

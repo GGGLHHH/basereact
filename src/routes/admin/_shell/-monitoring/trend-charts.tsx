@@ -1,6 +1,6 @@
-import { DataTable, DataTableEmpty, ToggleGroup, ToggleGroupItem } from '@gedatou/cadenza-ui'
+import { DataTable, DataTableEmpty } from '@gedatou/cadenza-ui'
 import type { ReactNode } from 'react'
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { lazyPart } from '@/components/lazy-part'
@@ -10,17 +10,16 @@ import type { HistoryRange, Marker } from '@/generated/api-types'
 import type { Curve, CurveRow, Period } from './curve'
 import { curveRows, lastWhere, placeMarkers } from './curve'
 import { dayTime, hm } from './format'
-import { TREND_RANGES } from './ranges'
+import type { TrendView } from './trend-toolbar'
 
 const PLOT_SIZE = 'h-40 w-full'
 const TrendPlot = lazyPart(() => import('./trend-plot'), { className: PLOT_SIZE })
-const VIEWS = ['plot', 'table'] as const
 
 interface TrendChartsProps {
   curves: Curve[]
   markers: Marker[]
   range: HistoryRange
-  onRangeChange: (range: HistoryRange) => void
+  view: TrendView
   /** 点了图上某个点:那一段时间是 [at, at + stepSecs)。 */
   onPick: (at: string, stepSecs: number) => void
   /** 覆盖的整段时间;还没取到时为空。 */
@@ -35,69 +34,18 @@ export function TrendCharts({
   curves,
   markers,
   range,
-  onRangeChange,
+  view,
   onPick,
   period,
   isLoading,
   notice,
 }: TrendChartsProps) {
   const { t } = useTranslation('common')
-  const [view, setView] = useState<(typeof VIEWS)[number]>('plot')
   // 几张图画一遍,慢的机器上要零点几秒:页面其余的先露面(点了菜单马上有反应),紧接着在后台画它们。
   const drawsPlots = useDeferredValue(true, false)
 
   return (
     <section aria-label={t('monitoring.charts.title')} className='flex flex-col gap-3'>
-      <div className='flex flex-wrap items-center gap-3'>
-        <ToggleGroup
-          aria-label={t('monitoring.charts.range')}
-          value={[range]}
-          onValueChange={value => {
-            const next = TREND_RANGES.find(one => one === value[0])
-            if (next !== undefined) onRangeChange(next)
-          }}
-          variant='outline'
-          size='sm'
-          spacing={0}
-        >
-          {TREND_RANGES.map(one => (
-            <ToggleGroupItem key={one} value={one}>
-              {t(`monitoring.range.${one}`)}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        <ToggleGroup
-          aria-label={t('monitoring.charts.view')}
-          value={[view]}
-          onValueChange={value => {
-            const next = VIEWS.find(one => one === value[0])
-            if (next !== undefined) setView(next)
-          }}
-          variant='outline'
-          size='sm'
-          spacing={0}
-        >
-          {VIEWS.map(one => (
-            <ToggleGroupItem key={one} value={one}>
-              {t(`monitoring.charts.views.${one}`)}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        <div className='ms-auto flex flex-wrap items-center gap-4 text-xs text-muted-foreground'>
-          <span className='flex items-center gap-1.5'>
-            <span aria-hidden className='h-0.5 w-3.5 rounded-full bg-auth-accent' />
-            {t('monitoring.charts.now')}
-          </span>
-          <span className='flex items-center gap-1.5'>
-            <span aria-hidden className='h-0.5 w-3.5 rounded-full bg-muted-foreground/50' />
-            {t(`monitoring.compared.${range}`)}
-          </span>
-          <span className='flex items-center gap-1.5'>
-            <span aria-hidden className='h-3 w-px bg-foreground/60' />
-            {t('monitoring.charts.markers')}
-          </span>
-        </div>
-      </div>
       {notice != null ? <p className='text-xs text-muted-foreground'>{notice}</p> : null}
       <div className='grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(22rem,1fr))]'>
         {curves.map(curve => (
@@ -132,7 +80,7 @@ function TrendCard({
   markers: Marker[]
   period: Period | undefined
   range: HistoryRange
-  view: (typeof VIEWS)[number]
+  view: TrendView
   isDrawn: boolean
   isLoading: boolean
   onPick: (at: string) => void

@@ -457,10 +457,6 @@
     },
     "kpi": {
       "online": "在线人数",
-      "onlineSide": {
-        "frontend": "前台",
-        "admin": "后台"
-      },
       "requests": "请求量",
       "errorRate": "错误率",
       "p95": "响应时间",
@@ -553,8 +549,8 @@
       "last_good_backup": "上次成功 {{value}}",
       "instance_unreachable": "拉不到{{subject}}的数据",
       "dependency_down": "{{subject}}连不上",
-      "error_rate_high": "{{subject}}的错误率 {{value}}",
-      "response_slow": "{{subject}}变慢了，P95 {{value}}",
+      "error_rate_high": "{{side}}错误率 {{value}}",
+      "response_slow": "{{side}}变慢了，P95 {{value}}",
       "pool_nearly_full": "连接池 {{subject}} 快满了：{{value}} / {{limit}}",
       "connections_high": "数据库连接快满了：{{value}} / {{limit}}",
       "lock_waiting_one": "{{count}} 个数据库请求在等锁",
@@ -576,7 +572,7 @@
       "container_out_of_memory": "容器 {{subject}} 内存超限，被杀掉重启过",
       "backup_failed": "最近一次备份失败了",
       "backup_overdue": "超过一天没有成功的备份",
-      "pages_slow": "页面打开变慢了，要 {{value}}"
+      "pages_slow": "{{side}}页面打开变慢了，P75 {{value}}"
     },
     "server": {
       "disk": "磁盘",
@@ -649,7 +645,9 @@
         "share": "耗时占比",
         "window": "最近 {{value}}",
         "empty": "统计中",
-        "disabled": "语句统计未开启"
+        "disabled": "语句统计未开启",
+        "monitoring": "监控自身",
+        "full": "完整 SQL"
       },
       "tables": {
         "title": "最大的表",
@@ -806,6 +804,12 @@
       "errors": "前端报错",
       "other": "其他",
       "empty": "暂无数据"
+    },
+    "sides": {
+      "label": "前台或后台",
+      "all": "全部",
+      "frontend": "前台",
+      "admin": "后台"
     }
   },
   "unsavedChanges": {
@@ -817,5 +821,10 @@
   "filters": {
     "noMatch": "没有符合条件的",
     "clear": "清除筛选"
+  },
+  "copy": {
+    "action": "复制",
+    "done": "已复制",
+    "failed": "复制失败"
   }
 }

@@ -5,7 +5,7 @@ import type { Issue } from '@/generated/api-types'
 import { isIssueRead, parseMarks } from './read-issues'
 
 const issue: Issue = { code: 'backup_failed', part: 'backups', status: 'warning' }
-const marks = { 'backup_failed ': { at: '2026-01-01T12:00:00Z', status: 'warning' as const } }
+const marks = { backup_failed: { at: '2026-01-01T12:00:00Z', status: 'warning' as const } }
 
 describe('isIssueRead', () => {
   it.each([

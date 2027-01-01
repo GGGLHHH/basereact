@@ -22,6 +22,7 @@ export function issueText(t: TFunction, issue: Issue): IssueText {
   const value = issue.value ?? 0
   const limit = issue.limit ?? 0
   const { since } = issue
+  const side = t(`monitoring.sides.${issue.audience ?? 'all'}`)
   const reason = issue.detail == null || issue.detail === '' ? null : issue.detail
   const started = since == null ? null : t('monitoring.issues.started', { value: ago(since) })
 
@@ -39,22 +40,22 @@ export function issueText(t: TFunction, issue: Issue): IssueText {
     case 'error_rate_high':
       return {
         title: t('monitoring.issues.error_rate_high', {
-          subject: processName(t, subject),
+          side,
           value: pct(value),
         }),
-        detail: join(started, reason),
+        detail: join(processName(t, subject), started, reason),
       }
     case 'response_slow':
       return {
         title: t('monitoring.issues.response_slow', {
-          subject: processName(t, subject),
+          side,
           value: ms(value),
         }),
-        detail: started,
+        detail: join(processName(t, subject), started),
       }
     case 'pages_slow':
       return {
-        title: t('monitoring.issues.pages_slow', { value: seconds(value) }),
+        title: t('monitoring.issues.pages_slow', { side, value: seconds(value) }),
         detail: null,
       }
     case 'pool_nearly_full':

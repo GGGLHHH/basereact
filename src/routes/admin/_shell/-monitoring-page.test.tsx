@@ -30,7 +30,7 @@ const h = vi.hoisted(() => ({
   plots: 0,
   report: undefined as unknown,
   server: undefined as unknown,
-  search: { page: 1, range: '1h', size: 20, tab: 'overview' },
+  search: { page: 1, range: '1h', side: 'all', size: 20, tab: 'overview' },
   /** 每张表画了几次,按表的名字分。 */
   tables: new Map<string, number>(),
 }))
@@ -150,6 +150,7 @@ const history: HistoryReport = {
       previous: [{ ...point, requests: 9 }],
       role: 'combined',
       routes: [],
+      sides: [{ audience: 'admin', points: [], previous: [{ ...point, requests: 2 }], routes: [] }],
       traffic: { errors_4xx: 0, errors_5xx: 0, requests: 3 },
     },
   ],
@@ -235,7 +236,7 @@ beforeEach(() => {
   h.dependencies = dependencies
   h.history = history
   h.report = poll(0)
-  h.search = { page: 1, range: '1h', size: 20, tab: 'overview' }
+  h.search = { page: 1, range: '1h', side: 'all', size: 20, tab: 'overview' }
   h.server = server
   h.navigate.mockClear()
   h.tables.clear()
@@ -350,8 +351,8 @@ describe('monitoringPage', () => {
 
     h.report = { ...poll(5), online: { admin: 3, frontend: 1200 } }
     view.rerender(<MonitoringPage />)
-    expect(tile()).toContain('1,200 site')
-    expect(tile()).toContain('3 admin')
+    expect(tile()).toContain('1,200 Site')
+    expect(tile()).toContain('3 Admin')
   })
 
   it('opens the details from a figure or a part', () => {
@@ -370,6 +371,44 @@ describe('monitoringPage', () => {
         .click(),
     )
     expect(opened()).toMatchObject({ tab: 'server' })
+  })
+
+  it('keeps the figures of one side apart', () => {
+    const broken: Issue = {
+      audience: 'admin',
+      code: 'error_rate_high',
+      limit: 0.01,
+      part: 'app',
+      status: 'critical',
+      subject: 'combined',
+      value: 0.5,
+    }
+    const report = poll(0, [broken])
+    const recent = {
+      traffic: { errors_4xx: 0, errors_5xx: 5, requests: 10 },
+      window_secs: 300,
+    }
+    h.report = {
+      ...report,
+      instances: [{ ...instance, sides: [{ audience: 'admin', recent, routes: [] }] }],
+    }
+    h.search.side = 'admin'
+    const view = render(<MonitoringPage />)
+    const errors = () =>
+      screen.getByRole('button', { name: 'Error rate' }).closest('[data-slot=card]')?.textContent
+    expect(errors()).toContain('50.0%')
+    expect(errors()).toContain('Critical')
+    expect(screen.getByText('Admin: 50.0% of requests fail')).toBeDefined()
+    expect(screen.getByText('Same time yesterday 2', { exact: false })).toBeDefined()
+
+    // 从提醒进去,直接看出事的那一边。
+    act(() => screen.getByRole('button', { name: 'Open App' }).click())
+    const [options] = h.navigate.mock.lastCall as [{ search: (prev: object) => object }]
+    expect(options.search({ side: 'all' })).toMatchObject({ side: 'admin', tab: 'app' })
+
+    h.search.side = 'frontend'
+    view.rerender(<MonitoringPage />)
+    expect(errors()).not.toContain('Critical')
   })
 
   it('sends failed tasks to the logs', () => {
@@ -409,6 +448,35 @@ describe('monitoringPage', () => {
     expect(locks.getByText('update a')).toBeDefined()
     expect(locks.getByText('update b')).toBeDefined()
     expect(screen.getByText('Statement statistics are off')).toBeDefined()
+  })
+
+  it('shows a whole statement to copy, and what monitoring itself costs', async () => {
+    const copied = vi.fn<(text: string) => Promise<void>>(async () => {})
+    vi.spyOn(navigator.clipboard, 'writeText').mockImplementation(copied)
+    const query = `select ${'x, '.repeat(200)}y`
+    h.dependencies = {
+      ...dependencies,
+      database: {
+        ...dependencies.database,
+        statements: {
+          monitoring: { calls: 40, mean_ms: 1, share: 0.3 },
+          statements: [{ calls: 2, mean_ms: 9, query, share: 0.7 }],
+          window_secs: 600,
+        },
+      },
+    }
+    h.search.tab = 'database'
+    render(<MonitoringPage />)
+    const rows = within(screen.getByRole('table', { name: 'Most expensive SQL' })).getAllByRole(
+      'row',
+    )
+    expect(rows.at(-1)?.textContent).toContain('Monitoring itself')
+
+    act(() => screen.getByText(query).click())
+    const dialog = within(await screen.findByRole('dialog'))
+    await act(async () => dialog.getByRole('button', { name: 'Copy' }).click())
+    expect(copied).toHaveBeenCalledExactlyOnceWith(query)
+    expect(dialog.getByRole('button', { name: 'Copied' })).toBeDefined()
   })
 
   it('shows failed backups with the reason', () => {

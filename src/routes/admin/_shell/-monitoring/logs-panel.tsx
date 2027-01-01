@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useMonitoringLogs } from '@/api/monitoring'
+import { CopyButton } from '@/components/copy-button'
 import { DialogPopup } from '@/components/feedback/dialog-popup'
 import { Hint } from '@/components/hint'
 import { FilterSelect } from '@/components/select/filter-select'
@@ -188,6 +189,9 @@ function LogDetail({ log, onClose }: { log: LogRecordView | null; onClose: () =>
       ? {}
       : Object.fromEntries(Object.entries(log.attributes).filter(([k]) => k !== 'stack'))
   const attrs = Object.keys(rest).length > 0 ? JSON.stringify(rest, null, 2) : null
+  const text = [log?.body, ...rows.map(([name, value]) => `${name}: ${value}`), stack, attrs]
+    .filter(part => part != null)
+    .join('\n')
   return (
     <Dialog
       open={log != null}
@@ -195,7 +199,7 @@ function LogDetail({ log, onClose }: { log: LogRecordView | null; onClose: () =>
         if (!open) onClose()
       }}
     >
-      <DialogPopup className='sm:max-w-2xl'>
+      <DialogPopup className='sm:max-inline-2xl'>
         <DialogHeader>
           <DialogTitle>{t('monitoring.logs.detail')}</DialogTitle>
         </DialogHeader>
@@ -220,6 +224,9 @@ function LogDetail({ log, onClose }: { log: LogRecordView | null; onClose: () =>
                 <pre className='p-3 font-mono text-xs break-all whitespace-pre-wrap'>{attrs}</pre>
               </ScrollArea>
             ) : null}
+            <div className='flex justify-end'>
+              <CopyButton text={text} />
+            </div>
           </div>
         ) : null}
       </DialogPopup>

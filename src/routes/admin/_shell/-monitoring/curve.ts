@@ -1,4 +1,12 @@
-import type { GaugePoint, HistoryInstance, HistoryPoint, Marker } from '@/generated/api-types'
+import type {
+  GaugePoint,
+  HistoryInstance,
+  HistoryPoint,
+  Marker,
+  TrafficPoint,
+} from '@/generated/api-types'
+
+import type { Side } from './side'
 
 /** 一张趋势图画什么。 */
 export interface Curve {
@@ -104,21 +112,21 @@ export function placeMarkers(rows: CurveRow[], markers: Marker[]): PlacedMarker[
 }
 
 /** 每分钟多少次。 */
-export function perMinute(points: HistoryPoint[], stepSecs: number): CurvePoint[] {
+export function perMinute(points: TrafficPoint[], stepSecs: number): CurvePoint[] {
   return points.map(p => ({ at: p.at, value: (p.requests * 60) / stepSecs }))
 }
 
 /** 5xx 的百分比;没有请求就没有这个点。 */
-export function errorPercent(points: HistoryPoint[]): CurvePoint[] {
+export function errorPercent(points: TrafficPoint[]): CurvePoint[] {
   return points.map(p => ({
     at: p.at,
     value: p.requests > 0 ? (p.errors_5xx / p.requests) * 100 : null,
   }))
 }
 
-export function pick(
-  points: HistoryPoint[],
-  of: (p: HistoryPoint) => number | null | undefined,
+export function pick<Point extends { at: string }>(
+  points: Point[],
+  of: (p: Point) => number | null | undefined,
 ): CurvePoint[] {
   return points.map(p => ({ at: p.at, value: of(p) ?? null }))
 }
@@ -127,31 +135,53 @@ export function gaugePoints(points: GaugePoint[] | undefined, scale = 1): CurveP
   return (points ?? []).map(p => ({ at: p.at, value: p.value / scale }))
 }
 
-type Totals = Pick<HistoryPoint, 'at' | 'requests' | 'errors_5xx' | 'in_flight' | 'p95_ms'>
-
-/**
- * 几个进程合成一条:请求、错误、并发数相加,响应时间取慢的那个(分位数没法相加)。
- * 各进程的并发高峰不一定在同一刻,加起来是上限。
- */
-export function wholeSystem(
-  instances: HistoryInstance[],
+/** 一个进程的请求:整个的,或者只看一边。 */
+export function trafficOf(
+  instance: HistoryInstance | undefined,
+  side: Side,
   which: 'points' | 'previous',
-): HistoryPoint[] {
-  const total = new Map<string, HistoryPoint>()
-  for (const point of instances.flatMap(instance => instance[which])) {
-    const known: Totals | undefined = total.get(point.at)
-    total.set(
-      point.at,
-      known === undefined
-        ? point
-        : {
-            ...point,
-            requests: known.requests + point.requests,
-            errors_5xx: known.errors_5xx + point.errors_5xx,
-            in_flight: known.in_flight + point.in_flight,
-            p95_ms: Math.max(known.p95_ms ?? 0, point.p95_ms ?? 0) || null,
-          },
-    )
+): TrafficPoint[] {
+  const source = side === 'all' ? instance : instance?.sides.find(one => one.audience === side)
+  return source?.[which] ?? []
+}
+
+function addUp<Point extends { at: string }>(
+  points: Point[],
+  add: (one: Point, other: Point) => Point,
+): Point[] {
+  const total = new Map<string, Point>()
+  for (const point of points) {
+    const known = total.get(point.at)
+    total.set(point.at, known === undefined ? point : add(known, point))
   }
   return [...total.values()].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+}
+
+/** 几个进程的请求合成一条:请求和错误相加,响应时间取慢的那个(分位数没法相加)。 */
+export function wholeTraffic(
+  instances: HistoryInstance[],
+  side: Side,
+  which: 'points' | 'previous',
+): TrafficPoint[] {
+  return addUp(
+    instances.flatMap(instance => trafficOf(instance, side, which)),
+    (one, other) => ({
+      at: one.at,
+      requests: one.requests + other.requests,
+      errors_5xx: one.errors_5xx + other.errors_5xx,
+      p95_ms: Math.max(one.p95_ms ?? 0, other.p95_ms ?? 0) || null,
+    }),
+  )
+}
+
+/** 几个进程的并发数相加。各进程的高峰不一定在同一刻,加起来是上限。 */
+export function wholeConcurrency(
+  instances: HistoryInstance[],
+  which: 'points' | 'previous',
+): CurvePoint[] {
+  const points: Pick<HistoryPoint, 'at' | 'in_flight'>[] = addUp(
+    instances.flatMap((instance): Pick<HistoryPoint, 'at' | 'in_flight'>[] => instance[which]),
+    (one, other) => ({ at: one.at, in_flight: one.in_flight + other.in_flight }),
+  )
+  return pick(points, p => p.in_flight)
 }

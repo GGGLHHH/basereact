@@ -1310,6 +1310,11 @@ export interface components {
             tightest: components["schemas"]["ResourceUse"][];
         };
         /**
+         * @description 在用哪一边。请求算在发出它的页面那一边:后台页面也调公共接口,只看接口地址会算错。
+         * @enum {string}
+         */
+        Audience: "frontend" | "admin";
+        /**
          * @description 认证渠道闭集(`public` 前台 / `admin` 后台)。同 `AuthEventType` 头注:存储值不变,只加读侧
          *     强类型;无 `#[serde(other)]` 兜底,原因同上(唯一写者是本仓 emit)。
          * @enum {string}
@@ -1720,6 +1725,8 @@ export interface components {
             previous: components["schemas"]["HistoryPoint"][];
             role: components["schemas"]["InstanceRole"];
             routes: components["schemas"]["RouteStats"][];
+            /** @description 前台、后台分开的请求。还没有数据的(升级之前的历史)不出现。 */
+            sides: components["schemas"]["HistorySide"][];
             traffic: components["schemas"]["TrafficSummary"];
         };
         /** @description 历史曲线上的一个点。 */
@@ -1787,6 +1794,13 @@ export interface components {
             step_secs: number;
             /** Format: date-time */
             to: string;
+        };
+        /** @description 一个进程里前台或后台的请求曲线。点的规则同 [`HistoryInstance`]。 */
+        HistorySide: {
+            audience: components["schemas"]["Audience"];
+            points: components["schemas"]["TrafficPoint"][];
+            previous: components["schemas"]["TrafficPoint"][];
+            routes: components["schemas"]["RouteStats"][];
         };
         /** @description 服务器最近一次的读数。 */
         HostReport: {
@@ -1868,6 +1882,8 @@ export interface components {
              * @description 历史曲线的采样间隔(秒)。
              */
             sample_interval_secs: number;
+            /** @description 前台、后台分开的请求。 */
+            sides?: components["schemas"]["SideTraffic"][];
             sse: components["schemas"]["SseStatus"][];
             /** Format: date-time */
             started_at?: string | null;
@@ -1897,6 +1913,7 @@ export interface components {
         };
         /** @description 一件要处理的事。文案由前端按 `code` 拼。 */
         Issue: {
+            audience?: components["schemas"]["Audience"] | null;
             code: components["schemas"]["IssueCode"];
             /** Format: double */
             days_left?: number | null;
@@ -2019,6 +2036,18 @@ export interface components {
             roles: components["schemas"]["TenantRoleName"][];
             status: components["schemas"]["MemberStatus"];
             username: string;
+        };
+        /** @description 监控自己花了数据库多少时间。 */
+        MonitoringCost: {
+            /** Format: int64 */
+            calls: number;
+            /** Format: double */
+            mean_ms: number;
+            /**
+             * Format: double
+             * @description 占全部语句总耗时的比例(0~1)。
+             */
+            share: number;
         };
         /** @description 整体报告:每个进程一份。 */
         MonitoringReport: {
@@ -2153,6 +2182,7 @@ export interface components {
             visits: number;
         };
         PageStats: {
+            audience?: components["schemas"]["Audience"] | null;
             /** Format: int64 */
             errors: number;
             /** Format: double */
@@ -2359,6 +2389,8 @@ export interface components {
             /** @description 用来对比的上一段,时间已经挪到和 `points` 对齐。 */
             previous: components["schemas"]["PagePoint"][];
             range: components["schemas"]["HistoryRange"];
+            /** @description 前台、后台分开。 */
+            sides: components["schemas"]["PagesSide"][];
             /**
              * Format: int64
              * @description 曲线上一个点代表的秒数。
@@ -2366,6 +2398,11 @@ export interface components {
             step_secs: number;
             /** Format: date-time */
             to: string;
+        };
+        PagesSide: {
+            audience: components["schemas"]["Audience"];
+            points: components["schemas"]["PagePoint"][];
+            previous: components["schemas"]["PagePoint"][];
         };
         /**
          * @description 系统的各个部分。
@@ -2702,6 +2739,22 @@ export interface components {
          * @enum {string}
          */
         Severity: "WARN" | "ERROR";
+        /** @description 一个进程里前台或后台的请求。 */
+        SideTraffic: {
+            audience: components["schemas"]["Audience"];
+            /**
+             * Format: date-time
+             * @description 这一轮 5xx 从什么时候开始;最近没有就为空。
+             */
+            failing_since?: string | null;
+            recent: components["schemas"]["RecentTraffic"];
+            routes: components["schemas"]["RouteStats"][];
+            /**
+             * Format: date-time
+             * @description 这一轮变慢从什么时候开始。
+             */
+            slow_since?: string | null;
+        };
         /**
          * @description 排序方向(线格式)。默认 `Desc`(最新/最大在前)。
          * @enum {string}
@@ -2724,6 +2777,9 @@ export interface components {
         };
         /** @description 最近一段时间最花时间的语句。 */
         StatementReport: {
+            /** @description 监控自己的语句合在一起。 */
+            monitoring: components["schemas"]["MonitoringCost"];
+            /** @description 耗时多的在前,不含监控自己的。 */
             statements: components["schemas"]["StatementStats"][];
             /**
              * Format: int64
@@ -2807,6 +2863,16 @@ export interface components {
             status: components["schemas"]["TenantStatus"];
             /** Format: date-time */
             updated_at: string;
+        };
+        TrafficPoint: {
+            /** Format: date-time */
+            at: string;
+            /** Format: int64 */
+            errors_5xx: number;
+            /** Format: double */
+            p95_ms?: number | null;
+            /** Format: int64 */
+            requests: number;
         };
         /** @description 窗口内的请求汇总。 */
         TrafficSummary: {
@@ -2956,6 +3022,7 @@ export interface components {
 export type AddMemberRequest = components['schemas']['AddMemberRequest'];
 export type AdminUserView = components['schemas']['AdminUserView'];
 export type Assessment = components['schemas']['Assessment'];
+export type Audience = components['schemas']['Audience'];
 export type AuthChannel = components['schemas']['AuthChannel'];
 export type AuthEventRow = components['schemas']['AuthEventRow'];
 export type AuthEventType = components['schemas']['AuthEventType'];
@@ -3000,6 +3067,7 @@ export type HistoryInstance = components['schemas']['HistoryInstance'];
 export type HistoryPoint = components['schemas']['HistoryPoint'];
 export type HistoryRange = components['schemas']['HistoryRange'];
 export type HistoryReport = components['schemas']['HistoryReport'];
+export type HistorySide = components['schemas']['HistorySide'];
 export type HostReport = components['schemas']['HostReport'];
 export type InstanceReport = components['schemas']['InstanceReport'];
 export type InstanceRole = components['schemas']['InstanceRole'];
@@ -3015,6 +3083,7 @@ export type MemberRolesRequest = components['schemas']['MemberRolesRequest'];
 export type MemberSortField = components['schemas']['MemberSortField'];
 export type MemberStatus = components['schemas']['MemberStatus'];
 export type MemberView = components['schemas']['MemberView'];
+export type MonitoringCost = components['schemas']['MonitoringCost'];
 export type MonitoringReport = components['schemas']['MonitoringReport'];
 export type MyPermissionsResponse = components['schemas']['MyPermissionsResponse'];
 export type MyTenantView = components['schemas']['MyTenantView'];
@@ -3035,6 +3104,7 @@ export type Page_RoleView = components['schemas']['Page_RoleView'];
 export type Page_TenantView = components['schemas']['Page_TenantView'];
 export type Page_WidgetView = components['schemas']['Page_WidgetView'];
 export type PagesReport = components['schemas']['PagesReport'];
+export type PagesSide = components['schemas']['PagesSide'];
 export type Part = components['schemas']['Part'];
 export type PartStatus = components['schemas']['PartStatus'];
 export type Perm = components['schemas']['Perm'];
@@ -3066,6 +3136,7 @@ export type SetContentMetadataRequest = components['schemas']['SetContentMetadat
 export type SetInitialPasswordRequest = components['schemas']['SetInitialPasswordRequest'];
 export type SetRolesRequest = components['schemas']['SetRolesRequest'];
 export type Severity = components['schemas']['Severity'];
+export type SideTraffic = components['schemas']['SideTraffic'];
 export type SortOrder = components['schemas']['SortOrder'];
 export type SseStatus = components['schemas']['SseStatus'];
 export type StatBucket = components['schemas']['StatBucket'];
@@ -3077,6 +3148,7 @@ export type TaskStatus = components['schemas']['TaskStatus'];
 export type TenantRoleName = components['schemas']['TenantRoleName'];
 export type TenantStatus = components['schemas']['TenantStatus'];
 export type TenantView = components['schemas']['TenantView'];
+export type TrafficPoint = components['schemas']['TrafficPoint'];
 export type TrafficSummary = components['schemas']['TrafficSummary'];
 export type TypeCount = components['schemas']['TypeCount'];
 export type UpdateContentRequest = components['schemas']['UpdateContentRequest'];

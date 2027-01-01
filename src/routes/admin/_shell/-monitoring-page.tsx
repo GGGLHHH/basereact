@@ -21,6 +21,7 @@ import type {
   MonitoringReport,
   Part,
 } from '@/generated/api-types'
+import { defined } from '@/lib/defined'
 import { cn } from '@/lib/utils'
 
 import {
@@ -41,12 +42,17 @@ import { KeyFigures, PartsTable, Verdict } from './-monitoring/overview-tab'
 import { PagesTable } from './-monitoring/pages-table'
 import { useReadIssues } from './-monitoring/read-issues'
 import { ServerDetails, ServerMissing } from './-monitoring/server-tab'
+import type { Side } from './-monitoring/side'
+import { liveTraffic } from './-monitoring/side'
+import { SideSwitch } from './-monitoring/side-switch'
 import { HealthDot } from './-monitoring/status'
 import { DbTable, RoutesTable } from './-monitoring/tables'
 import type { MonitoringTab } from './-monitoring/tabs'
 import { MONITORING_TABS, TAB_OF } from './-monitoring/tabs'
 import { BackupsTable, TasksTables } from './-monitoring/tasks-tab'
 import { TrendCharts } from './-monitoring/trend-charts'
+import type { TrendView } from './-monitoring/trend-toolbar'
+import { TrendToolbar } from './-monitoring/trend-toolbar'
 
 // 组件与路由定义分文件:路由文件只导出 Route(代码分割 / fast refresh),见 tanstack-route-page-split。
 const routeApi = getRouteApi('/admin/_shell/monitoring')
@@ -64,16 +70,27 @@ const StablePagesTable = memo(PagesTable)
 function useMonitoringNavigation() {
   const navigate = routeApi.useNavigate()
   const openTab = useCallback(
-    (tab: MonitoringTab) =>
+    (tab: MonitoringTab, side?: Side) =>
       void navigate({
         resetScroll: true,
-        search: prev => ({ ...prev, from: undefined, page: 1, tab, to: undefined }),
+        search: prev => ({
+          ...prev,
+          ...defined({ side }),
+          from: undefined,
+          page: 1,
+          tab,
+          to: undefined,
+        }),
       }),
     [navigate],
   )
   const changeRange = useCallback(
     (range: HistoryRange) =>
       void navigate({ resetScroll: false, search: prev => ({ ...prev, range }) }),
+    [navigate],
+  )
+  const changeSide = useCallback(
+    (side: Side) => void navigate({ resetScroll: false, search: prev => ({ ...prev, side }) }),
     [navigate],
   )
   const openLogsAt = useCallback(
@@ -86,7 +103,7 @@ function useMonitoringNavigation() {
     },
     [navigate],
   )
-  return { changeRange, openLogsAt, openTab }
+  return { changeRange, changeSide, openLogsAt, openTab }
 }
 
 export function MonitoringPage() {
@@ -219,14 +236,15 @@ function useHistoryNotice(history: HistoryReport | undefined): string | undefine
 
 function OverviewTab({ report }: { report: MonitoringReport }) {
   const { t } = useTranslation('common')
-  const { range } = routeApi.useSearch()
-  const { changeRange, openLogsAt, openTab } = useMonitoringNavigation()
+  const { range, side } = routeApi.useSearch()
+  const { changeRange, changeSide, openLogsAt, openTab } = useMonitoringNavigation()
+  const [view, setView] = useState<TrendView>('plot')
   const history = useMonitoringHistory(range)
   const server = useMonitoringServer().data
   const dependencies = useMonitoringDependencies().data
   const pages = useMonitoringPages(range).data
   const gauges = useMonitoringGauges(range, 'users').data
-  const curves = useMemo(() => systemCurves(t, history.data), [history.data, t])
+  const curves = useMemo(() => systemCurves(t, history.data, side), [history.data, side, t])
   const online = useMemo(() => onlineCurves(t, gauges), [gauges, t])
   const curveList = useMemo(
     () => [
@@ -309,6 +327,9 @@ function OverviewTab({ report }: { report: MonitoringReport }) {
   return (
     <>
       <Verdict assessment={assessment} readIssues={readIssues} onOpen={openTab} />
+      <TrendToolbar range={range} view={view} onRangeChange={changeRange} onViewChange={setView}>
+        <SideSwitch side={side} onChange={changeSide} />
+      </TrendToolbar>
       <KeyFigures
         assessment={assessment}
         curves={curves}
@@ -316,6 +337,7 @@ function OverviewTab({ report }: { report: MonitoringReport }) {
         online={report.online}
         onlineBefore={online}
         range={range}
+        side={side}
         onOpen={openTab}
       />
       <StableTrendCharts
@@ -325,8 +347,8 @@ function OverviewTab({ report }: { report: MonitoringReport }) {
         notice={useHistoryNotice(history.data)}
         range={range}
         period={usePeriod(history.data)}
+        view={view}
         onPick={openLogsAt}
-        onRangeChange={changeRange}
       />
       <PartsTable parts={assessment.parts} readings={readings} onOpen={openTab} />
     </>
@@ -335,8 +357,9 @@ function OverviewTab({ report }: { report: MonitoringReport }) {
 
 function AppTab({ report }: { report: MonitoringReport }) {
   const { t } = useTranslation('common')
-  const { range } = routeApi.useSearch()
-  const { changeRange, openLogsAt } = useMonitoringNavigation()
+  const { range, side } = routeApi.useSearch()
+  const { changeRange, changeSide, openLogsAt } = useMonitoringNavigation()
+  const [view, setView] = useState<TrendView>('plot')
   const history = useMonitoringHistory(range)
   const [selected, setSelected] = useState<InstanceRole | null>(null)
   const { instances } = report
@@ -345,14 +368,20 @@ function AppTab({ report }: { report: MonitoringReport }) {
   const stepSecs = history.data?.step_secs ?? 60
   const pages = useMonitoringPages(range).data
   const curves = useMemo(
-    () => [...processCurves(t, past, stepSecs), ...pageCurves(t, pages)],
-    [pages, past, stepSecs, t],
+    () => [...processCurves(t, past, stepSecs, side), ...pageCurves(t, pages, side)],
+    [pages, past, side, stepSecs, t],
+  )
+  const shownPages = useMemo(
+    () => pages?.pages.filter(page => side === 'all' || page.audience === side) ?? NONE,
+    [pages, side],
   )
   const notPersistent = useHistoryNotice(history.data)
   const period = usePeriod(history.data)
   // 明细按小时存:一小时的范围用进程内存里实时的那份,更长的才读历史。
   const isLive = range === '1h'
-  const routes = (isLive ? current?.routes : past?.routes) ?? NONE
+  const pastTraffic = side === 'all' ? past : past?.sides.find(one => one.audience === side)
+  const liveRoutes = current === undefined ? undefined : liveTraffic(current, side)?.routes
+  const routes = (isLive ? liveRoutes : pastTraffic?.routes) ?? NONE
   const operations = (isLive ? current?.db_operations : past?.db_operations) ?? NONE
   const isPartial =
     history.data !== undefined && !isLive && history.data.details_from > history.data.from
@@ -378,6 +407,9 @@ function AppTab({ report }: { report: MonitoringReport }) {
         </Tabs>
       ) : null}
       <InstanceHeader instance={current} />
+      <TrendToolbar range={range} view={view} onRangeChange={changeRange} onViewChange={setView}>
+        <SideSwitch side={side} onChange={changeSide} />
+      </TrendToolbar>
       <StableTrendCharts
         curves={curves}
         isLoading={history.isPending}
@@ -390,8 +422,8 @@ function AppTab({ report }: { report: MonitoringReport }) {
         }
         range={range}
         period={period}
+        view={view}
         onPick={openLogsAt}
-        onRangeChange={changeRange}
       />
       <div className='grid grid-cols-1 gap-4 2xl:grid-cols-5'>
         <div className='min-w-0 2xl:col-span-3'>
@@ -401,7 +433,7 @@ function AppTab({ report }: { report: MonitoringReport }) {
           <StableDbTable ops={operations} />
         </div>
       </div>
-      <StablePagesTable pages={pages?.pages ?? NONE} />
+      <StablePagesTable pages={shownPages} />
     </>
   )
 }
@@ -410,6 +442,7 @@ function DatabaseTab({ report }: { report: MonitoringReport }) {
   const { t } = useTranslation('common')
   const { range } = routeApi.useSearch()
   const { changeRange, openLogsAt } = useMonitoringNavigation()
+  const [view, setView] = useState<TrendView>('plot')
   const gauges = useMonitoringGauges(range, 'database')
   const history = useMonitoringHistory(range)
   const dependencies = useMonitoringDependencies()
@@ -420,6 +453,7 @@ function DatabaseTab({ report }: { report: MonitoringReport }) {
   )
   return (
     <>
+      <TrendToolbar range={range} view={view} onRangeChange={changeRange} onViewChange={setView} />
       <StableTrendCharts
         curves={curves}
         isLoading={gauges.isPending || history.isPending}
@@ -427,8 +461,8 @@ function DatabaseTab({ report }: { report: MonitoringReport }) {
         notice={useHistoryNotice(history.data)}
         range={range}
         period={usePeriod(gauges.data)}
+        view={view}
         onPick={openLogsAt}
-        onRangeChange={changeRange}
       />
       {dependencies.data === undefined ? null : (
         <DatabaseDetails
@@ -445,6 +479,7 @@ function ServerTab() {
   const { t } = useTranslation('common')
   const { range } = routeApi.useSearch()
   const { changeRange, openLogsAt } = useMonitoringNavigation()
+  const [view, setView] = useState<TrendView>('plot')
   const gauges = useMonitoringGauges(range, 'server')
   const server = useMonitoringServer().data
   const period = usePeriod(gauges.data)
@@ -453,14 +488,15 @@ function ServerTab() {
   if (server.report == null) return <ServerMissing server={server} />
   return (
     <>
+      <TrendToolbar range={range} view={view} onRangeChange={changeRange} onViewChange={setView} />
       <StableTrendCharts
         curves={curves}
         isLoading={gauges.isPending}
         markers={gauges.data?.markers ?? NONE}
         range={range}
         period={period}
+        view={view}
         onPick={openLogsAt}
-        onRangeChange={changeRange}
       />
       <ServerDetails server={server} />
     </>

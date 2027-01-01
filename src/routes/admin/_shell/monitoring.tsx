@@ -15,6 +15,7 @@ import type { PagedSearch } from '@/lib/search-params'
 import { oneOf, pagedSearchParsers, parseSearch, stringOr } from '@/lib/search-params'
 
 import { MonitoringPage } from './-monitoring-page'
+import type { Side } from './-monitoring/side'
 import type { MonitoringTab } from './-monitoring/tabs'
 
 // 不从 -monitoring/tabs 引:路由文件随入口块走,引了它,页面的块就会反过来依赖入口块,每次发版都跟着改名。
@@ -28,6 +29,7 @@ const TABS = [
   'logs',
 ] as const satisfies readonly MonitoringTab[]
 const RANGES = ['1h', '24h', '7d', '30d', '90d', '1y'] as const
+const SIDES = ['all', 'frontend', 'admin'] as const satisfies readonly Side[]
 const LEVELS = ['all', 'ERROR'] as const
 // 服务筛选的取值跟着生成的 Service 走(写错 / 后端改名就编译报错)
 const SERVICE_FILTERS = ['all', 'app', 'idm', 'web'] as const satisfies readonly ('all' | Service)[]
@@ -36,6 +38,7 @@ const SPANS = ['1h', '24h', '7d', '15d'] as const
 interface MonitoringSearch extends PagedSearch {
   tab: (typeof TABS)[number]
   range: (typeof RANGES)[number]
+  side: (typeof SIDES)[number]
   level: (typeof LEVELS)[number]
   service: (typeof SERVICE_FILTERS)[number]
   q: string
@@ -53,6 +56,7 @@ function validateMonitoringSearch(
   return parseSearch<MonitoringSearch>(search, {
     tab: value => oneOf(value, TABS, 'overview'),
     range: value => oneOf(value, RANGES, '1h'),
+    side: value => oneOf(value, SIDES, 'all'),
     level: value => oneOf(value, LEVELS, 'all'),
     service: value => oneOf(value, SERVICE_FILTERS, 'all'),
     q: value => stringOr(value, ''),

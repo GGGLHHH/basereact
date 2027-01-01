@@ -2,6 +2,8 @@ import type { DataTableColumn } from '@gedatou/cadenza-ui'
 import { DataTable, DataTableEmpty } from '@gedatou/cadenza-ui'
 import type { ReactNode } from 'react'
 
+import { defined } from '@/lib/defined'
+
 import { SectionTitle } from './section-title'
 
 export const NUMBER_COLUMN = 'text-right font-mono tabular-nums'
@@ -15,6 +17,7 @@ export function SimpleTable<Row extends object>({
   getRowId,
   empty,
   maxHeight,
+  onRowAction,
 }: {
   title: string
   extra?: ReactNode
@@ -23,6 +26,7 @@ export function SimpleTable<Row extends object>({
   getRowId: (row: Row) => string
   empty: string
   maxHeight?: number
+  onRowAction?: (row: Row) => void
 }) {
   return (
     <section className='flex min-w-0 flex-col gap-3'>
@@ -32,7 +36,7 @@ export function SimpleTable<Row extends object>({
         columns={columns}
         getRowId={getRowId}
         items={items}
-        {...(maxHeight === undefined ? {} : { maxHeight })}
+        {...defined({ maxHeight, onRowAction })}
       >
         <DataTableEmpty>{empty}</DataTableEmpty>
       </DataTable>

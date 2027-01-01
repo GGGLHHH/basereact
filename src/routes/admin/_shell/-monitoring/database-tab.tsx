@@ -1,6 +1,6 @@
 import type { DataTableColumn } from '@gedatou/cadenza-ui'
 import type { TFunction } from 'i18next'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Hint } from '@/components/hint'
@@ -21,9 +21,15 @@ import { bytes, duration, ms, num, pct, signedBytes } from './format'
 import { HEALTH_OF } from './health'
 import { dependencyName } from './names'
 import { NUMBER_COLUMN, SimpleTable } from './simple-table'
+import type { Statement } from './statement-dialog'
+import { StatementDialog } from './statement-dialog'
 import type { Health } from './status'
 import { StatusMark } from './status'
 import { UsageBar } from './usage-bar'
+
+interface StatementRow extends StatementStats {
+  isMonitoring: boolean
+}
 
 interface Fact {
   key: string
@@ -44,6 +50,24 @@ export function DatabaseDetails({
   const { t } = useTranslation('common')
   const { database } = dependencies
   const pools = useMemo(() => instances.flatMap(one => one.pools), [instances])
+
+  const [shown, setShown] = useState<Statement[] | null>(null)
+  // 监控自己的放最后,不和业务的抢位置。
+  const statements = useMemo((): StatementRow[] => {
+    const report = database?.statements
+    if (report == null) return []
+    const rows = report.statements.map(row => ({ ...row, isMonitoring: false }))
+    return report.monitoring.calls === 0
+      ? rows
+      : [
+          ...rows,
+          {
+            ...report.monitoring,
+            isMonitoring: true,
+            query: t('monitoring.database.statements.monitoring'),
+          },
+        ]
+  }, [database?.statements, t])
 
   const facts = useMemo((): Fact[] => {
     if (database == null) return []
@@ -139,6 +163,14 @@ export function DatabaseDetails({
               getRowId={row => `${row.waited_secs} ${row.query}`}
               items={database.waiting}
               title={t('monitoring.database.locks.title')}
+              onRowAction={row =>
+                setShown([
+                  { title: t('monitoring.database.locks.query'), text: row.query },
+                  ...(row.blocked_by == null
+                    ? []
+                    : [{ title: t('monitoring.database.locks.blockedBy'), text: row.blocked_by }]),
+                ])
+              }
             />
           )}
           <SimpleTable
@@ -156,8 +188,18 @@ export function DatabaseDetails({
                   })
             }
             getRowId={row => row.query}
-            items={database.statements?.statements ?? []}
+            items={statements}
             title={t('monitoring.database.statements.title')}
+            onRowAction={row => {
+              if (!row.isMonitoring) {
+                setShown([{ title: t('monitoring.database.statements.query'), text: row.query }])
+              }
+            }}
+          />
+          <StatementDialog
+            statements={shown}
+            title={t('monitoring.database.statements.full')}
+            onClose={() => setShown(null)}
           />
         </>
       )}
@@ -281,12 +323,9 @@ function OtherDependencies({
   )
 }
 
+/** 只露开头,点这一行看全文。 */
 function Query({ text }: { text: string }) {
-  return (
-    <Hint text={text}>
-      <code className='block truncate font-mono text-xs'>{text}</code>
-    </Hint>
-  )
+  return <code className='block truncate font-mono text-xs'>{text}</code>
 }
 
 function factColumns(t: TFunction): DataTableColumn<Fact>[] {
@@ -349,14 +388,19 @@ function lockColumns(t: TFunction): DataTableColumn<LockWait>[] {
   ]
 }
 
-function statementColumns(t: TFunction): DataTableColumn<StatementStats>[] {
+function statementColumns(t: TFunction): DataTableColumn<StatementRow>[] {
   return [
     {
       id: 'query',
       header: t('monitoring.database.statements.query'),
       rowHeader: true,
       maxWidth: 560,
-      cell: row => <Query text={row.query} />,
+      cell: row =>
+        row.isMonitoring ? (
+          <span className='text-muted-foreground'>{row.query}</span>
+        ) : (
+          <Query text={row.query} />
+        ),
     },
     {
       id: 'calls',

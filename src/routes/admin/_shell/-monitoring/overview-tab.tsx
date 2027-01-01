@@ -35,6 +35,8 @@ import { issueText } from './issue-text'
 import type { ReadIssues } from './read-issues'
 import { issueKey } from './read-issues'
 import { SectionTitle } from './section-title'
+import type { Side } from './side'
+import { liveTraffic } from './side'
 import type { Health } from './status'
 import { StatusMark } from './status'
 import type { MonitoringTab } from './tabs'
@@ -62,7 +64,7 @@ function IssueRow({
 }: {
   issue: Issue
   read: boolean
-  onOpen: (tab: MonitoringTab) => void
+  onOpen: (tab: MonitoringTab, side?: Side) => void
   onRead: (issue: Issue, read: boolean) => void
 }) {
   const { t } = useTranslation('common')
@@ -85,7 +87,11 @@ function IssueRow({
         <Button size='sm' variant='ghost' onClick={() => onRead(issue, !read)}>
           {t(read ? 'monitoring.verdict.markUnread' : 'monitoring.verdict.markRead')}
         </Button>
-        <Button size='sm' variant='outline' onClick={() => onOpen(target)}>
+        <Button
+          size='sm'
+          variant='outline'
+          onClick={() => onOpen(target, issue.audience ?? undefined)}
+        >
           {t('monitoring.verdict.open', { tab: t(`monitoring.tabs.${target}`) })}
         </Button>
       </div>
@@ -101,7 +107,7 @@ export function Verdict({
 }: {
   assessment: Assessment
   readIssues: ReadIssues
-  onOpen: (tab: MonitoringTab) => void
+  onOpen: (tab: MonitoringTab, side?: Side) => void
 }) {
   const { t } = useTranslation('common')
   const [showsRead, setShowsRead] = useState(false)
@@ -257,6 +263,7 @@ export function KeyFigures({
   onlineBefore,
   curves,
   range,
+  side,
   onOpen,
 }: {
   assessment: Assessment
@@ -266,17 +273,22 @@ export function KeyFigures({
   onlineBefore: OnlineCurves
   curves: SystemCurves
   range: HistoryRange
+  /** 请求的三个数看哪一边。 */
+  side: Side
   onOpen: (tab: MonitoringTab) => void
 }) {
   const { t } = useTranslation('common')
-  const recent = instances.filter(one => one.reachable).map(one => one.recent)
+  const recent = instances.filter(one => one.reachable).map(one => liveTraffic(one, side)?.recent)
   const requests = recent.reduce((sum, one) => sum + (one?.traffic.requests ?? 0), 0)
   const openApp = () => onOpen('app')
   const errors = recent.reduce((sum, one) => sum + (one?.traffic.errors_5xx ?? 0), 0)
   const minutes = Math.max(1, ...recent.map(one => (one?.window_secs ?? 0) / 60))
   const p95 = Math.max(0, ...recent.map(one => one?.traffic.p95_ms ?? 0))
   const healthOf = (code: 'error_rate_high' | 'response_slow') => {
-    const issue = assessment.issues.find(one => one.code === code)
+    // 重的在前。
+    const issue = assessment.issues.find(
+      one => one.code === code && (side === 'all' || one.audience === side),
+    )
     return issue === undefined ? 'ok' : HEALTH_OF[issue.status]
   }
   const compared = (points: CurvePoint[], format: (value: number) => string) => {
@@ -304,11 +316,11 @@ export function KeyFigures({
             '—'
           ) : (
             <span className='flex flex-wrap gap-x-4'>
-              {(['frontend', 'admin'] as const).map(side => (
-                <span key={side}>
-                  {num(online[side])}{' '}
+              {(['frontend', 'admin'] as const).map(audience => (
+                <span key={audience}>
+                  {num(online[audience])}{' '}
                   <span className='text-sm font-normal text-muted-foreground'>
-                    {t(`monitoring.kpi.onlineSide.${side}`)}
+                    {t(`monitoring.sides.${audience}`)}
                   </span>
                 </span>
               ))}

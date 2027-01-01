@@ -457,10 +457,6 @@
     },
     "kpi": {
       "online": "Online",
-      "onlineSide": {
-        "frontend": "site",
-        "admin": "admin"
-      },
       "requests": "Requests",
       "errorRate": "Error rate",
       "p95": "Response time",
@@ -553,8 +549,8 @@
       "last_good_backup": "Last good one {{value}}",
       "instance_unreachable": "Could not reach the {{subject}}",
       "dependency_down": "{{subject}} is unreachable",
-      "error_rate_high": "{{subject}}: {{value}} of requests fail",
-      "response_slow": "{{subject}} is slow: P95 {{value}}",
+      "error_rate_high": "{{side}}: {{value}} of requests fail",
+      "response_slow": "{{side}} is slow: P95 {{value}}",
       "pool_nearly_full": "Connection pool {{subject}} is nearly full: {{value}} / {{limit}}",
       "connections_high": "Database connections are nearly used up: {{value}} / {{limit}}",
       "lock_waiting_one": "{{count}} database request is waiting for a lock",
@@ -576,7 +572,7 @@
       "container_out_of_memory": "Container {{subject}} ran out of memory and was restarted",
       "backup_failed": "The last backup failed",
       "backup_overdue": "No good backup for more than a day",
-      "pages_slow": "Pages have become slow to open: {{value}}"
+      "pages_slow": "{{side}}: pages open slowly, P75 {{value}}"
     },
     "server": {
       "disk": "Disk",
@@ -649,7 +645,9 @@
         "share": "Time share",
         "window": "Last {{value}}",
         "empty": "Measuring",
-        "disabled": "Statement statistics are off"
+        "disabled": "Statement statistics are off",
+        "monitoring": "Monitoring itself",
+        "full": "Full SQL"
       },
       "tables": {
         "title": "Largest tables",
@@ -806,6 +804,12 @@
       "errors": "Browser errors",
       "other": "Other",
       "empty": "No data"
+    },
+    "sides": {
+      "label": "Site or admin",
+      "all": "All",
+      "frontend": "Site",
+      "admin": "Admin"
     }
   },
   "unsavedChanges": {
@@ -817,5 +821,10 @@
   "filters": {
     "noMatch": "Nothing matches",
     "clear": "Clear filters"
+  },
+  "copy": {
+    "action": "Copy",
+    "done": "Copied",
+    "failed": "Could not copy"
   }
 }
